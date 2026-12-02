@@ -1,0 +1,26 @@
+node_modules/
+.next/
+.expo/
+dist/
+build/
+coverage/
+
+.env
+.env.*
+!.env.example
+
+# Local secrets — never commit
+ADMIN_CREDENTIALS.md
+apps/mobile/credentials.json
+*.keystore
+*.jks
+
+# Local APK artifacts; release builds are attached to GitHub Releases
+apps/web/public/downloads/
+
+*.log
+.DS_Store
+Thumbs.db
+*.tsbuildinfo
+
+.vercel
