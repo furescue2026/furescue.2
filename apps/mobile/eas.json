@@ -8,7 +8,7 @@
       "distribution": "internal",
       "credentialsSource": "local",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://web-erud.vercel.app",
+        "EXPO_PUBLIC_API_URL": "https://furescue-web.vercel.app",
         "EXPO_PUBLIC_RESCUER_API": "true"
       },
       "android": {
@@ -17,7 +17,7 @@
     },
     "production": {
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://web-erud.vercel.app",
+        "EXPO_PUBLIC_API_URL": "https://furescue-web.vercel.app",
         "EXPO_PUBLIC_RESCUER_API": "true"
       },
       "android": {
