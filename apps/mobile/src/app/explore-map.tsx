@@ -1,18 +1,15 @@
 import * as Location from "expo-location";
 import { useRouter } from "expo-router";
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   ActivityIndicator,
   Linking,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
-import MapView, { Circle, Marker, UrlTile } from "react-native-maps";
-import type { Region } from "react-native-maps";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
@@ -30,6 +27,11 @@ import {
   type ReportStatusCounts,
   type ReportStatusFilter,
 } from "@/domain/report-map";
+import {
+  LeafletReportMap,
+  type LeafletReportMapHandle,
+  type MapMode,
+} from "@/features/explore/LeafletReportMap";
 import { useExploreMapViewModel } from "@/features/explore/useExploreMapViewModel";
 import {
   REPORT_TYPE_LABEL,
@@ -38,27 +40,6 @@ import {
   URGENCY_LABEL,
 } from "@/features/rescuer/presentation";
 import { RescuerScreenHeader } from "@/features/rescuer/RescuerScreenHeader";
-
-/** Same tile source as the admin web rescues map. */
-const TILE_URL =
-  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
-
-const INITIAL_REGION = {
-  latitude: 7.0731,
-  longitude: 125.6128,
-  latitudeDelta: 0.075,
-  longitudeDelta: 0.075,
-};
-
-const FIT_PADDING = { top: 90, right: 56, bottom: 210, left: 56 };
-
-type MapMode = "pins" | "heatmap";
-
-/** Heat density rings are sized from the visible latitude span. */
-function heatRadii(region: Region): [number, number, number] {
-  const base = Math.max(140, region.latitudeDelta * 111_320 * 0.045);
-  return [base * 1.7, base, base * 0.55];
-}
 
 export default function ExploreMapScreen() {
   const router = useRouter();
@@ -75,31 +56,10 @@ export default function ExploreMapScreen() {
     error,
   } = useExploreMapViewModel();
 
-  const mapRef = useRef<MapView | null>(null);
-  const [mapReady, setMapReady] = useState(false);
+  const mapRef = useRef<LeafletReportMapHandle | null>(null);
   const [mode, setMode] = useState<MapMode>("pins");
-  const [region, setRegion] = useState<Region>(INITIAL_REGION);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
-
-  const fitToMarkers = useCallback(
-    (markers: ReportMapMarker[], animated: boolean) => {
-      if (markers.length === 0) return;
-      mapRef.current?.fitToCoordinates(
-        markers.map((marker) => ({
-          latitude: marker.latitude,
-          longitude: marker.longitude,
-        })),
-        { edgePadding: FIT_PADDING, animated },
-      );
-    },
-    [],
-  );
-
-  useEffect(() => {
-    if (!mapReady || visible.length === 0) return;
-    fitToMarkers(visible, false);
-  }, [mapReady, filter, visible, fitToMarkers]);
 
   const locateMe = async () => {
     if (locating) return;
@@ -117,14 +77,9 @@ export default function ExploreMapScreen() {
         accuracy: Location.Accuracy.Balanced,
       });
 
-      mapRef.current?.animateToRegion(
-        {
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-          latitudeDelta: 0.02,
-          longitudeDelta: 0.02,
-        },
-        450,
+      mapRef.current?.flyTo(
+        position.coords.latitude,
+        position.coords.longitude,
       );
     } catch {
       setLocationError("Couldn't get your location.");
@@ -135,7 +90,6 @@ export default function ExploreMapScreen() {
 
   const activeFilterLabel =
     filter === "all" ? "All" : REPORT_STATUS_META[filter].label;
-  const [heatOuter, heatMid, heatInner] = heatRadii(region);
 
   return (
     <View style={styles.root}>
@@ -149,94 +103,14 @@ export default function ExploreMapScreen() {
         />
 
         <View style={styles.mapWrap}>
-          <MapView
+          <LeafletReportMap
             ref={mapRef}
+            markers={visible}
+            selectedId={selectedId}
+            mode={mode}
+            onSelect={select}
             style={StyleSheet.absoluteFill}
-            initialRegion={INITIAL_REGION}
-            mapType={Platform.OS === "android" ? "none" : "standard"}
-            toolbarEnabled={false}
-            showsUserLocation
-            showsMyLocationButton={false}
-            showsCompass={false}
-            showsPointsOfInterests={false}
-            showsBuildings={false}
-            mapPadding={{
-              top: 70,
-              right: 12,
-              bottom: selected ? 270 : 170,
-              left: 12,
-            }}
-            onMapReady={() => setMapReady(true)}
-            onRegionChangeComplete={setRegion}
-          >
-            <UrlTile urlTemplate={TILE_URL} maximumZ={19} flipY={false} />
-
-            {mode === "heatmap"
-              ? visible.map((marker) => {
-                  const meta = REPORT_STATUS_META[marker.reportStatus];
-                  const center = {
-                    latitude: marker.latitude,
-                    longitude: marker.longitude,
-                  };
-
-                  return (
-                    <Fragment key={marker.id}>
-                      <Circle
-                        center={center}
-                        radius={heatOuter}
-                        fillColor={`${meta.pin}1A`}
-                        strokeColor="transparent"
-                        strokeWidth={0}
-                      />
-                      <Circle
-                        center={center}
-                        radius={heatMid}
-                        fillColor={`${meta.pin}38`}
-                        strokeColor="transparent"
-                        strokeWidth={0}
-                      />
-                      <Circle
-                        center={center}
-                        radius={heatInner}
-                        fillColor={`${meta.pin}7A`}
-                        strokeColor="transparent"
-                        strokeWidth={0}
-                      />
-                    </Fragment>
-                  );
-                })
-              : visible.map((marker) => {
-                  const meta = REPORT_STATUS_META[marker.reportStatus];
-                  const active = marker.id === selectedId;
-
-                  return (
-                    <Marker
-                      key={marker.id}
-                      coordinate={{
-                        latitude: marker.latitude,
-                        longitude: marker.longitude,
-                      }}
-                      onPress={() => select(marker.id)}
-                      zIndex={active ? 1000 : 0}
-                      anchor={{ x: 0.5, y: 0.5 }}
-                      accessibilityLabel={`${marker.reportCode}, ${meta.label}`}
-                    >
-                      <View style={styles.pinTouch}>
-                        <View
-                          style={[
-                            styles.pin,
-                            {
-                              backgroundColor: meta.pin,
-                              borderColor: Brand.paper,
-                            },
-                            active && styles.pinActive,
-                          ]}
-                        />
-                      </View>
-                    </Marker>
-                  );
-                })}
-          </MapView>
+          />
 
           <View style={styles.filterBar}>
             <ScrollView
@@ -300,7 +174,7 @@ export default function ExploreMapScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Fit all reports"
-              onPress={() => fitToMarkers(visible, true)}
+              onPress={() => mapRef.current?.fitAll()}
               style={({ pressed }) => [
                 styles.mapButton,
                 pressed && styles.pressed,
@@ -735,29 +609,6 @@ const styles = StyleSheet.create({
   },
   disabled: {
     opacity: 0.5,
-  },
-  pinTouch: {
-    width: 30,
-    height: 30,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  pin: {
-    width: 15,
-    height: 15,
-    borderRadius: 8,
-    borderWidth: 2.5,
-    shadowColor: "#062014",
-    shadowOpacity: 0.4,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 4,
-  },
-  pinActive: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 3,
   },
   notice: {
     position: "absolute",
