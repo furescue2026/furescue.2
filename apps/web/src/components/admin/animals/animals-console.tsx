@@ -1250,7 +1250,7 @@ function actionDescription(action: AnimalAction | null): string {
     case "archive":
       return `${code} will be removed from the active lists. Its medical notes and history are kept.`;
     case "model3d":
-      return `${code}'s primary photo will be sent to Tripo AI to build a 3D model. It can take a few minutes and appears in the mobile app when ready.`;
+      return `${code}'s primary photo will be the basis of the 3D model.`;
     case "status":
       return `${code} will move from ${MOVE_LABELS[action.animal.lifecycleStatus].toLowerCase()} to ${MOVE_LABELS[action.status].toLowerCase()}.`;
   }
