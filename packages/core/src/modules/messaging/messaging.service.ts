@@ -325,6 +325,11 @@ export class MessagingService {
     if (userId === current.userId) {
       throw new ConflictError("Choose someone else to message");
     }
+    // An existing thread stays reachable even after the assignment or listing
+    // that first connected the two people is gone.
+    if (await this.repo.findDirectConversation(current.userId, userId)) {
+      return this.getDirectThread(current, userId);
+    }
     await this.assertRescuerCanMessage(current, userId);
 
     return this.getDirectThread(current, userId);
@@ -338,6 +343,11 @@ export class MessagingService {
     const current = requireRole(actor, "community_user");
     if (userId === current.userId) {
       throw new ConflictError("Choose someone else to message");
+    }
+    // A thread started from the community feed must stay readable on the
+    // resident's side, even if no report links the two people yet.
+    if (await this.repo.findDirectConversation(current.userId, userId)) {
+      return this.getDirectThread(current, userId);
     }
     await this.assertResidentCanMessage(current, userId);
 
@@ -513,7 +523,46 @@ export class MessagingService {
     return [...contacts.values()];
   }
 
+  /**
+   * People a rescuer can chat with directly: every City Vet admin, so a
+   * rescuer always has a dispatcher to reach, regardless of assignments.
+   */
+  async listRescuerContacts(actor?: Actor): Promise<ResidentContactRow[]> {
+    requireRole(actor, "rescuer");
+
+    const admins = await prisma.user.findMany({
+      where: {
+        deletedAt: null,
+        accountStatus: "active",
+        role: { roleName: "admin" },
+      },
+      orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        profilePhotoUrl: true,
+      },
+    });
+
+    return admins.map((admin) => ({
+      userId: admin.id,
+      fullName: fullName(admin),
+      role: "admin",
+      profilePhotoUrl: admin.profilePhotoUrl,
+      reportCodes: [],
+    }));
+  }
+
   private async assertRescuerCanMessage(current: Actor, userId: string) {
+    const target = await prisma.user.findFirst({
+      where: { id: userId, deletedAt: null, accountStatus: "active" },
+      select: { role: { select: { roleName: true } } },
+    });
+    if (!target) throw new NotFoundError("Person");
+    // Every rescuer can message the City Vet team directly.
+    if (target.role.roleName === "admin") return;
+
     const [operation, publishedPoster] = await Promise.all([
       prisma.rescueOperation.findFirst({
         where: {

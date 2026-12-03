@@ -60,8 +60,8 @@ function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
   return sorted.length % 2 === 0
-    ? (sorted[middle - 1] + sorted[middle]) / 2
-    : sorted[middle];
+    ? (sorted[middle - 1]! + sorted[middle]!) / 2
+    : sorted[middle]!;
 }
 
 function round(value: number, digits = 0): number {
@@ -194,21 +194,21 @@ export class AnalyticsService {
     for (const report of data.reports) {
       const key = monthly ? monthKey(report.submittedAt) : dayKey(report.submittedAt);
       const position = index.get(key);
-      if (position !== undefined) reports[position] += 1;
+      if (position !== undefined) reports[position]! += 1;
     }
     for (const request of data.adoptions) {
       if (!ADOPTED.has(request.status) && request.releaseDate == null) continue;
       const when = request.releaseDate ?? request.reviewedAt ?? request.createdAt;
       const key = monthly ? monthKey(when) : dayKey(when);
       const position = index.get(key);
-      if (position !== undefined) adoptions[position] += 1;
+      if (position !== undefined) adoptions[position]! += 1;
     }
 
     return buckets.map((bucket, position) => ({
       label: bucket.label,
       fullLabel: bucket.fullLabel,
-      reports: reports[position],
-      adoptions: adoptions[position],
+      reports: reports[position]!,
+      adoptions: adoptions[position]!,
     }));
   }
 
@@ -224,9 +224,9 @@ export class AnalyticsService {
       const key = monthly ? monthKey(request.createdAt) : dayKey(request.createdAt);
       const position = index.get(key);
       if (position === undefined) continue;
-      submitted[position] += 1;
-      if (ADOPTED.has(request.status) || request.releaseDate != null) approved[position] += 1;
-      if (REJECTED.has(request.status)) rejected[position] += 1;
+      submitted[position]! += 1;
+      if (ADOPTED.has(request.status) || request.releaseDate != null) approved[position]! += 1;
+      if (REJECTED.has(request.status)) rejected[position]! += 1;
     }
 
     const ranks = ["submitted", "under_review", "interview_scheduled", "approved", "completed"];
@@ -289,9 +289,9 @@ export class AnalyticsService {
       series: buckets.map((bucket, position) => ({
         label: bucket.label,
         fullLabel: bucket.fullLabel,
-        submitted: submitted[position],
-        approved: approved[position],
-        rejected: rejected[position],
+        submitted: submitted[position]!,
+        approved: approved[position]!,
+        rejected: rejected[position]!,
       })),
       funnel,
       timeToAdoption: bucketsDays.map((bucket) => ({
@@ -380,13 +380,13 @@ export class AnalyticsService {
       if (!RESOLVED_RESCUE.has(report.status)) continue;
       const key = monthly ? monthKey(report.submittedAt) : dayKey(report.submittedAt);
       const position = index.get(key);
-      if (position !== undefined) resolved[position] += 1;
+      if (position !== undefined) resolved[position]! += 1;
     }
     for (const rescue of rescues) {
       if (rescue.completedAt == null) continue;
       const key = monthly ? monthKey(rescue.completedAt) : dayKey(rescue.completedAt);
       const position = index.get(key);
-      if (position !== undefined) completed[position] += 1;
+      if (position !== undefined) completed[position]! += 1;
     }
 
     const outcomes = slicesFromCounts(
@@ -441,8 +441,8 @@ export class AnalyticsService {
       throughput: buckets.map((bucket, position) => ({
         label: bucket.label,
         fullLabel: bucket.fullLabel,
-        resolved: resolved[position],
-        completed: completed[position],
+        resolved: resolved[position]!,
+        completed: completed[position]!,
       })),
       outcomes,
       workload: Array.from(workload.entries())

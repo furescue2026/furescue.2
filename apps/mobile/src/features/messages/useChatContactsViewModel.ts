@@ -65,15 +65,30 @@ export function useChatContactsViewModel({
     const role = (user?.role as ViewerRole) ?? null;
     setViewerRole(role);
 
-    const [base, latest] = await Promise.all([
+    const base =
       role === "rescuer"
-        ? assignments
-            .loadHome()
-            .then((snapshot) => selectRescuerContacts(snapshot.assignments))
-        : residents.loadContacts().then((items) => items.map((item) => ({ ...item }))),
-      // Previews are an enhancement: the list still renders without them.
-      previews.loadPreviews().catch(() => []),
-    ]);
+        ? await Promise.all([
+            assignments
+              .loadHome()
+              .then((snapshot) => selectRescuerContacts(snapshot.assignments)),
+            // Admins come from the API so a rescuer can always reach the City
+            // Vet team, even when no assignment names a dispatcher.
+            residents.loadContacts().catch(() => []),
+          ]).then(([assigned, admins]) => {
+            const seen = new Set(assigned.map((contact) => contact.userId));
+            return [
+              ...assigned,
+              ...admins
+                .filter((admin) => !seen.has(admin.userId))
+                .map((admin) => ({ ...admin, reportCodes: [...admin.reportCodes] })),
+            ];
+          })
+        : await residents
+            .loadContacts()
+            .then((items) => items.map((item) => ({ ...item })));
+
+    // Previews are an enhancement: the list still renders without them.
+    const latest = await previews.loadPreviews().catch(() => []);
 
     const previewByContact = new Map(
       latest.map((preview) => [preview.contactUserId, preview]),
@@ -89,6 +104,24 @@ export function useChatContactsViewModel({
         unreadCount: preview?.unreadCount ?? 0,
       };
     });
+
+    // A chat started from the feed must stay in the list even when the other
+    // person is not part of this viewer's usual contacts.
+    const known = new Set(merged.map((contact) => contact.userId));
+    for (const preview of latest) {
+      if (known.has(preview.contactUserId)) continue;
+      merged.push({
+        userId: preview.contactUserId,
+        fullName: preview.contactName,
+        role: preview.contactRole,
+        profilePhotoUrl: preview.contactPhotoUrl,
+        reportCodes: [],
+        lastMessage: preview.lastMessage,
+        lastMessageAt: preview.lastMessageAt,
+        lastMessageMine: preview.lastMessageMine,
+        unreadCount: preview.unreadCount,
+      });
+    }
 
     merged.sort((a, b) => {
       const aTime = a.lastMessageAt ? Date.parse(a.lastMessageAt) : 0;

@@ -27,6 +27,9 @@ export interface ResidentContact {
 /** Latest activity with one contact, used to preview the chat list. */
 export interface ChatPreview {
   contactUserId: string;
+  contactName: string;
+  contactPhotoUrl: string | null;
+  contactRole: "admin" | "rescuer" | "reporter";
   lastMessage: string | null;
   lastMessageAt: string | null;
   /** True when the signed-in person sent the last message. */

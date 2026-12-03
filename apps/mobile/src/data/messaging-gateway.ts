@@ -42,6 +42,7 @@ interface ThreadPreviewPayload {
   participants: {
     userId: string;
     fullName: string;
+    role: string;
     profilePhotoUrl: string | null;
   }[];
   lastMessage: {
@@ -203,6 +204,14 @@ export class HttpMessagingGateway
       return [
         {
           contactUserId: contact.userId,
+          contactName: contact.fullName,
+          contactPhotoUrl: contact.profilePhotoUrl,
+          contactRole:
+            contact.role === "admin"
+              ? "admin"
+              : contact.role === "rescuer"
+                ? "rescuer"
+                : "reporter",
           lastMessage: thread.lastMessage?.body ?? null,
           lastMessageAt: thread.lastMessage?.sentAt ?? thread.updatedAt,
           lastMessageMine: thread.lastMessage?.senderUserId === userId,
