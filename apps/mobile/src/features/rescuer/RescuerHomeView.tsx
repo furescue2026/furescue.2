@@ -17,6 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
   ArrowUpRightIcon,
+  BellIcon,
   ChartIcon,
   ChatIcon,
   CompassIcon,
