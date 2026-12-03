@@ -1,4 +1,4 @@
-import Constants from "expo-constants";
+import Constants, { ExecutionEnvironment } from "expo-constants";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
@@ -17,6 +17,12 @@ function projectId(): string | undefined {
 export async function getDevicePushToken(): Promise<string | null> {
   if (Platform.OS === "web" || !Device.isDevice) return null;
 
+  // Remote push is unavailable in Expo Go (SDK 53+); the native channel
+  // module is null there, so skip it entirely until we run a dev build.
+  if (Constants.executionEnvironment === ExecutionEnvironment.StoreClient) {
+    return null;
+  }
+
   const current = await Notifications.getPermissionsAsync();
   const status =
     current.status === "granted"
@@ -26,10 +32,14 @@ export async function getDevicePushToken(): Promise<string | null> {
   if (status !== "granted") return null;
 
   if (Platform.OS === "android") {
-    await Notifications.setNotificationChannelAsync("default", {
-      name: "Default",
-      importance: Notifications.AndroidImportance.DEFAULT,
-    });
+    try {
+      await Notifications.setNotificationChannelAsync("default", {
+        name: "Default",
+        importance: Notifications.AndroidImportance.DEFAULT,
+      });
+    } catch {
+      return null;
+    }
   }
 
   const id = projectId();
