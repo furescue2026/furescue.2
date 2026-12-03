@@ -17,7 +17,8 @@
 FurRescue connects residents, rescuers, and administrators in one system: residents
 report animals in need and apply to adopt, rescuers get assigned cases and update them
 in the field, and admins verify reports, manage animals, review adoptions, and monitor
-community health. The same domain logic powers both the web app and the mobile app.
+community health. The web app and API share one domain layer; the Expo app consumes the
+same REST API.
 
 ---
 
@@ -25,35 +26,37 @@ community health. The same domain logic powers both the web app and the mobile a
 
 | Area | Description |
 | --- | --- |
-| **Accounts & auth** | Email/password and Google sign-in, OTP email verification, pending-account approval, JWT sessions, role-based access (resident, rescuer, admin). |
-| **Rescue reports** | Residents submit reports with photos, location, and details. Admins verify or reject them; verified reports are assigned to rescuers and tracked through a lifecycle (pending → verified → assigned → in progress → resolved). |
+| **Accounts & auth** | Email/password and Google sign-in, JWT sessions, role-based access (`community_user`, `rescuer`, `admin`). Rescuer accounts start `pending` until an admin approves them. |
+| **Rescue reports** | Residents submit reports with photos, location, and details. Admins verify or reject them; verified reports are assigned to rescuers and move through `submitted → verified → assigned → in_progress → rescued`, with `unable_to_locate`, `rejected`, and `closed` as terminal states. |
 | **Rescues** | Field cases for rescuers, including assignment, status updates, and case history. |
-| **Animals** | Intake records, profiles, photos, listing moderation, and lifecycle (available, reserved, adopted, etc.). |
+| **Animals** | Intake records, profiles, photos, and listings. Lifecycle is `reported → rescued → under_care → available → adoption_pending → adopted` (plus `returned_to_owner` and `deceased`); listings are moderated as `draft → pending_review → published` / `rejected` / `archived`. |
 | **Adoptions** | Applications, review and approval, and post-adoption follow-ups. |
 | **Health** | Medical records, vaccinations, treatments, and heart-rate logging for animals under care. |
-| **Community** | Posts, comments, and interactions from residents and rescuers. |
+| **Community** | Resident-submitted pet posts in a shared feed, backed by animal records created with `originType: community_post` (with owner edit/delete). |
 | **Messaging** | Conversations between residents, rescuers, and admins, with assignment and realtime updates. |
-| **Learning** | Articles and resources on animal care and welfare. |
-| **Notifications** | In-app feed plus push notifications. The app shows a branded pre-permission explainer before the OS prompt. |
+| **Learning** | Learning modules with lessons and quizzes, plus per-user progress. |
+| **Notifications** | In-app feed plus Expo push notifications (best-effort; a delivery failure never fails the write). The app shows a branded pre-permission explainer before the OS prompt. |
 | **Analytics & audit** | Admin dashboards plus an audit trail of sensitive actions. |
-| **Settings** | Platform and account configuration. |
+| **Settings** | Admin profile and password settings. |
 
 ### Architecture at a glance
 
 FurRescue is a **modular monolith**:
 
 ```
-HTTP route (apps/web/src/app/api/**)  ·  Expo screen
-        │
-        ▼
-   zod schema  →  service  →  repository  →  Prisma  →  Supabase PostgreSQL
+Expo screen ──HTTP──▶ apps/web/src/app/api/**
+                              │
+                              ▼
+                    zod schema → service → repository → Prisma → Supabase PostgreSQL
 ```
 
 - **Route / controller** parses input and calls a service. No SQL, no business rules.
 - **Service** enforces permissions, lifecycle transitions, validation, notifications,
   audit trails, and transactions.
 - **Repository** holds thin, typed Prisma queries.
-- **Shared schemas** (`zod`) are used by both web and mobile, so the clients can't drift.
+- **Shared `zod` contracts** live in `@furescue/core` and are used by the web app and API.
+- **Mobile** has no direct database access: its typed gateways under `apps/mobile/src/data`
+  call the REST API.
 - All business logic lives in `@furescue/core`; nothing there imports HTTP.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for layering rules and the module template.
@@ -100,10 +103,10 @@ learning, notifications, analytics, audit, settings), and the REST API.
 | Media | **expo-image**, **expo-image-picker**, **expo-file-system** |
 | Secure storage | **expo-secure-store** (session tokens) |
 | Notifications | **expo-notifications** (remote push, lazily loaded; unavailable in Expo Go) |
-| Fonts / assets | **expo-font**, **@expo-google-fonts** (Geist, Instrument Serif, Material Symbols) |
+| Fonts / assets | **expo-font**, **@expo-google-fonts** (Geist, Instrument Serif) |
 | Linking / OAuth | **expo-linking**, **expo-web-browser**, **expo-constants** |
 | Builds | **EAS** (`eas.json`, `preview` = APK) + `expo run:android` / `expo run:ios` |
-| Domain layer | `@furescue/core` (shared services and contracts) |
+| Data layer | Typed REST gateways under `src/data/*` (no direct database access) |
 
 The mobile app covers resident and rescuer flows: onboarding, auth, report submission,
 assignments, field rescue updates, animal browsing, adoptions, community, chat, learning,
@@ -117,10 +120,10 @@ and profile — laid out under `src/features/*` and `src/app/*`.
 | ORM | **Prisma 7** (`@prisma/client`, `@prisma/adapter-pg`) |
 | Database | **Supabase PostgreSQL** (pooled + direct connections) |
 | Auth primitives | **bcryptjs**, **jsonwebtoken** |
-| Realtime | **Supabase Realtime** (messaging, audit) |
+| Realtime | **Supabase Realtime** broadcast for admin console refresh; **SSE** stream for direct messages |
 | Storage | **Supabase Storage** (animal/report media) |
 | Validation | **zod 4** |
-| Runtime | **Node.js 20.9+**, **npm workspaces** |
+| Runtime | **Node.js 20+**, **npm workspaces** |
 | Tooling | **tsx** (scripts), **Prisma Studio**, **ESLint**, **TypeScript** |
 
 ---
@@ -138,7 +141,7 @@ The client mark lives in [`logo/MONO ICON.png`](logo/MONO%20ICON.png) and is use
 
 ## Requirements
 
-- **Node.js 20.9 or later**
+- **Node.js 20 or later**
 - **npm** (workspace-aware; npm 10+ recommended)
 - A **Supabase** project (PostgreSQL + Storage + Auth)
 - Optional: Android Studio / Xcode for native builds
@@ -189,14 +192,18 @@ Notes:
 
 - URL-encode special characters in the database password.
 - Never commit `.env`; it is git-ignored. `.env.example` is the template.
-- The mobile app has its own `.env`/`.env.example` under `apps/mobile`:
+- The mobile app has its own `.env`/`.env.example` under `apps/mobile` for **local**
+  development (point it at your machine's LAN/Tailscale IP). Release builds get the
+  deployed API URL from the `env` block of the matching profile in `eas.json`, not from
+  the committed `.env`:
 
   ```bash
-  EXPO_PUBLIC_API_URL=https://furescue-web.vercel.app
+  # apps/mobile/.env — local development only
+  EXPO_PUBLIC_API_URL=http://192.168.1.10:3000
   EXPO_PUBLIC_RESCUER_API=true
   ```
 
-  Leave `EXPO_PUBLIC_API_URL` empty to auto-detect the Metro LAN host in development.
+  Leave `EXPO_PUBLIC_API_URL` empty to auto-detect the Metro LAN host.
 
 ---
 
@@ -204,11 +211,11 @@ Notes:
 
 ```bash
 npm run db:generate    # regenerate the Prisma client
-npm run db:deploy      # apply prisma/migrations to Supabase (needs port 5432)
-npm run db:apply-init  # fallback: apply prisma/supabase-init.sql over port 6543
+npm run db:deploy      # apply prisma/migrations to Supabase (uses DIRECT_URL)
+npm run db:apply-init  # fallback: apply prisma/supabase-init.sql over the pooled connection
 npm run db:seed        # seed roles + 26 Mati barangays
 npm run db:seed-clinic # demo data for a small vet clinic (staff, animals, cases)
-npm run db:verify      # print table count, roles, barangay count
+npm run db:verify      # print user, role, and barangay counts
 npm run db:studio      # browse data in Prisma Studio
 npm run db:migrate     # create a new migration during development
 npm run db:reset       # reset the database (development only)
@@ -223,7 +230,7 @@ npm run db:seed-report        # pending rescue report
 npm run db:seed-adoption      # adoption application
 npm run db:seed-messaging     # conversations and messages
 npm run db:seed-notifications # sample notifications
-npm run db:seed-learning      # learning articles
+npm run db:seed-learning      # learning modules
 npm run db:seed-community     # community posts
 npm run db:create-admin       # create an admin account
 ```
@@ -292,7 +299,7 @@ npx eas-cli build --platform android --profile preview
 ```
 
 When the build finishes, EAS prints a build URL with an **Install / Download** button.
-The artifact link expires after 14 days; the build page stays available under
+The artifact download link is time-limited; the build page stays available under
 `expo.dev → Projects → furescue → Builds`.
 
 Other profiles:
@@ -329,7 +336,7 @@ scheme (`MOBILE_APP_SCHEME`, default `mobile`).
 | --- | --- | --- |
 | **Web + API** | **Vercel** — https://furescue-web.vercel.app | Set the server env vars from `.env.example` (`DATABASE_URL`, `JWT_SECRET`, Supabase keys). |
 | **Database** | **Supabase** | Run `npm run db:deploy` then `npm run db:seed` against the production project. |
-| **Mobile** | **EAS Build** | Use the `production` profile; update `apps/mobile/.env` so `EXPO_PUBLIC_API_URL` points at the deployed API. |
+| **Mobile** | **EAS Build** | Use the `production` profile; its `env` block already pins `EXPO_PUBLIC_API_URL` to the deployed API. |
 
 Because the mobile app talks to the deployed API, run migrations and deploy the web app
 before shipping a new APK.
@@ -342,8 +349,8 @@ before shipping a new APK.
 apps/web              Next.js site, resident experience, admin/rescuer console, API routes
 apps/mobile           Expo app (resident + rescuer field app)
 packages/core         @furescue/core — domain modules: auth, reports, rescues, animals,
-                      adoptions, health, messaging, community, learning, notifications,
-                      analytics, audit, settings
+                      adoptions, health, messaging, learning, notifications, analytics,
+                      audit, settings
 prisma/schema.prisma  Full data dictionary → Supabase
 prisma/migrations     Versioned schema migrations
 prisma/seed.ts        Roles + 26 Mati barangays
@@ -358,7 +365,7 @@ docs/ARCHITECTURE.md  Layering, conventions, integration guide
 
 | Role | Capabilities |
 | --- | --- |
-| **Resident** | Report animals, apply to adopt, message, post in community, read learning content, receive notifications. |
+| **Resident** (`community_user`) | Report animals, apply to adopt, message, post in community, read learning content, receive notifications. |
 | **Rescuer** | Everything a resident can do, plus assigned rescues, field status updates, and health logging. |
 | **Admin** | Verify/reject reports, assign rescues, manage animals and listings, review adoptions, manage users and settings, view analytics and audit logs. |
 
@@ -367,8 +374,9 @@ docs/ARCHITECTURE.md  Layering, conventions, integration guide
 ## Troubleshooting
 
 - **Prisma client errors after pulling changes** — run `npm run db:generate`.
-- **Cannot connect during migrations** — `db:deploy` needs the direct connection
-  (`DIRECT_URL`); on restricted networks use `db:apply-init` over the pooled port.
+- **Cannot connect during migrations** — `db:deploy` uses the direct connection
+  (`DIRECT_URL`). On restricted networks, apply the SQL with `db:apply-init` or
+  `db:apply-migration` over the pooled port instead.
 - **Mobile can't reach the API** — set the API base URL to your machine's LAN IP, not
   `localhost`, when testing on a physical device.
 - **Google sign-in redirect error** — confirm the callback URLs in both Supabase and
