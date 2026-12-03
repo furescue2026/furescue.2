@@ -2,7 +2,6 @@ import * as Location from "expo-location";
 import { useRouter } from "expo-router";
 import { useMemo, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Linking,
   Pressable,
   ScrollView,
@@ -15,7 +14,6 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import {
   ArrowUpRightIcon,
   CloseIcon,
-  LocateIcon,
 } from "@/components/icons";
 import { Skeleton } from "@/components/skeleton";
 import { Brand, FontFamily } from "@/constants/theme";
@@ -32,6 +30,7 @@ import {
   type LeafletReportMapHandle,
   type MapMode,
 } from "@/features/explore/LeafletReportMap";
+import { MapControls } from "@/features/explore/MapControls";
 import { useExploreMapViewModel } from "@/features/explore/useExploreMapViewModel";
 import {
   REPORT_TYPE_LABEL,
@@ -83,7 +82,9 @@ export default function ExploreMapScreen() {
     try {
       const permission = await Location.requestForegroundPermissionsAsync();
       if (permission.status !== "granted") {
-        setLocationError("Location access is off.");
+        setLocationError(
+          "Location access is off. Turn on location to see your position.",
+        );
         return;
       }
 
@@ -178,25 +179,13 @@ export default function ExploreMapScreen() {
             />
           </View>
 
-          <View style={styles.mapActions}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Show my location"
-              onPress={() => void locateMe()}
-              disabled={locating}
-              style={({ pressed }) => [
-                styles.mapButton,
-                pressed && styles.pressed,
-                locating && styles.disabled,
-              ]}
-            >
-              {locating ? (
-                <ActivityIndicator size="small" color={Brand.moss} />
-              ) : (
-                <LocateIcon size={18} color={Brand.moss} />
-              )}
-            </Pressable>
-          </View>
+          <MapControls
+            onZoomIn={() => mapRef.current?.zoomIn()}
+            onZoomOut={() => mapRef.current?.zoomOut()}
+            onLocate={() => void locateMe()}
+            locating={locating}
+            style={styles.mapActions}
+          />
 
           {locationError ? (
             <View style={styles.notice}>

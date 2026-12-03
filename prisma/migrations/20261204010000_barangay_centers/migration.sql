@@ -1,0 +1,27 @@
+-- Known barangay centers used to infer the barangay from a report's GPS pin.
+UPDATE "barangays" SET "center_latitude" = 6.9356, "center_longitude" = 126.1826 WHERE "barangay_name" = 'Badas';
+UPDATE "barangays" SET "center_latitude" = 6.8667, "center_longitude" = 126.3251 WHERE "barangay_name" = 'Bobon';
+UPDATE "barangays" SET "center_latitude" = 7.0078, "center_longitude" = 126.2350 WHERE "barangay_name" = 'Buso';
+UPDATE "barangays" SET "center_latitude" = 6.5185, "center_longitude" = 126.2153 WHERE "barangay_name" = 'Cabuaya';
+UPDATE "barangays" SET "center_latitude" = 6.9577, "center_longitude" = 126.2071 WHERE "barangay_name" = 'Central (City Proper)';
+UPDATE "barangays" SET "center_latitude" = 6.9713, "center_longitude" = 126.1710 WHERE "barangay_name" = 'Culian';
+UPDATE "barangays" SET "center_latitude" = 6.9363, "center_longitude" = 126.2742 WHERE "barangay_name" = 'Dahican';
+UPDATE "barangays" SET "center_latitude" = 6.9204, "center_longitude" = 126.1280 WHERE "barangay_name" = 'Danao';
+UPDATE "barangays" SET "center_latitude" = 6.9148, "center_longitude" = 126.1569 WHERE "barangay_name" = 'Dawan';
+UPDATE "barangays" SET "center_latitude" = 6.9695, "center_longitude" = 126.3047 WHERE "barangay_name" = 'Don Enrique Lopez';
+UPDATE "barangays" SET "center_latitude" = 6.9865, "center_longitude" = 126.2537 WHERE "barangay_name" = 'Don Martin Marundan';
+UPDATE "barangays" SET "center_latitude" = 7.0080, "center_longitude" = 126.2853 WHERE "barangay_name" = 'Don Salvador Lopez, Sr.';
+UPDATE "barangays" SET "center_latitude" = 6.3550, "center_longitude" = 126.1988 WHERE "barangay_name" = 'Langka';
+UPDATE "barangays" SET "center_latitude" = 6.8022, "center_longitude" = 126.3311 WHERE "barangay_name" = 'Lawigan';
+UPDATE "barangays" SET "center_latitude" = 6.9433, "center_longitude" = 126.1339 WHERE "barangay_name" = 'Libudon';
+UPDATE "barangays" SET "center_latitude" = 6.4319, "center_longitude" = 126.2206 WHERE "barangay_name" = 'Luban';
+UPDATE "barangays" SET "center_latitude" = 6.8332, "center_longitude" = 126.1963 WHERE "barangay_name" = 'Macambol';
+UPDATE "barangays" SET "center_latitude" = 6.8779, "center_longitude" = 126.1703 WHERE "barangay_name" = 'Mamali';
+UPDATE "barangays" SET "center_latitude" = 6.9448, "center_longitude" = 126.2326 WHERE "barangay_name" = 'Matiao';
+UPDATE "barangays" SET "center_latitude" = 7.0097, "center_longitude" = 126.3196 WHERE "barangay_name" = 'Mayo';
+UPDATE "barangays" SET "center_latitude" = 6.9602, "center_longitude" = 126.2201 WHERE "barangay_name" = 'Sainz';
+UPDATE "barangays" SET "center_latitude" = 6.9744, "center_longitude" = 126.1378 WHERE "barangay_name" = 'Sanghay';
+UPDATE "barangays" SET "center_latitude" = 7.0103, "center_longitude" = 126.3556 WHERE "barangay_name" = 'Tagabakid';
+UPDATE "barangays" SET "center_latitude" = 7.0341, "center_longitude" = 126.2328 WHERE "barangay_name" = 'Tagbinonga';
+UPDATE "barangays" SET "center_latitude" = 7.0334, "center_longitude" = 126.2071 WHERE "barangay_name" = 'Taguibo';
+UPDATE "barangays" SET "center_latitude" = 6.8448, "center_longitude" = 126.2961 WHERE "barangay_name" = 'Tamisan';

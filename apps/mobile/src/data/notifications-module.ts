@@ -1,4 +1,5 @@
 import Constants, { ExecutionEnvironment } from "expo-constants";
+import { requireOptionalNativeModule } from "expo-modules-core";
 import { Platform } from "react-native";
 
 type NotificationsModule = typeof import("expo-notifications");
@@ -19,8 +20,20 @@ export function loadNotifications(): Promise<NotificationsModule | null> {
     return Promise.resolve(null);
   }
 
+  if (!requireOptionalNativeModule("ExpoApplication")) {
+    // The running binary was built before expo-application was linked.
+    // Importing expo-notifications here would throw and crash the app.
+    return Promise.resolve(null);
+  }
+
   if (!modulePromise) {
-    modulePromise = import("expo-notifications").catch(() => null);
+    modulePromise = import("expo-notifications")
+      .then((module) =>
+        // Metro can resolve a partially initialized namespace when a native
+        // dependency (ExpoApplication) is missing, so verify the API exists.
+        typeof module.setNotificationHandler === "function" ? module : null,
+      )
+      .catch(() => null);
   }
 
   return modulePromise;

@@ -34,7 +34,7 @@ export class ReportsService {
     const duplicateOf = nearby[0];
 
     const report = await prisma.$transaction(async (tx) => {
-      const reportCode = await this.repo.nextReportCode(tx);
+      const reportCode = await this.repo.generateReportCode(tx);
 
       const created = await this.repo.create(
         {
@@ -42,6 +42,7 @@ export class ReportsService {
           reporterUserId: actor?.userId ?? null,
           reportType: input.reportType,
           species: input.species,
+          breed: input.breed,
           description: input.description,
           urgencyLevel: input.urgencyLevel,
           animalCount: input.animalCount ?? 1,

@@ -1,10 +1,4 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import { useState, type ReactNode } from "react";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import {
@@ -19,15 +13,7 @@ import {
   Text,
   TextInput,
   View,
-  type StyleProp,
-  type ViewStyle,
 } from "react-native";
-import MapView, {
-  Marker,
-  UrlTile,
-  type MapPressEvent,
-  type MarkerDragStartEndEvent,
-} from "react-native-maps";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
@@ -47,6 +33,7 @@ import type {
 import { MAX_REPORT_PHOTOS } from "@/domain/report-submission";
 
 import { useReportViewModel } from "./useReportViewModel";
+import { ReportLocationPicker } from "./ReportLocationPicker";
 
 const REPORT_TYPE_OPTIONS: Array<{ value: ReportType; label: string }> = [
   { value: "stray", label: "Stray" },
@@ -70,66 +57,6 @@ const URGENCY_OPTIONS: Array<{
   { value: "high", label: "High", tone: "#C4791B" },
   { value: "critical", label: "Critical", tone: "#B4462F" },
 ];
-
-/** Same tile source as the explore map, so Android works without a Maps key. */
-const TILE_URL =
-  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
-
-const DEFAULT_REGION = {
-  latitude: 7.0731,
-  longitude: 125.6128,
-  latitudeDelta: 0.02,
-  longitudeDelta: 0.02,
-};
-
-interface MapCanvasProps {
-  coordinates: { latitude: number; longitude: number } | null;
-  style?: StyleProp<ViewStyle>;
-  mapRef?: RefObject<MapView | null>;
-  onPress: (event: MapPressEvent) => void;
-  onDragEnd: (event: MarkerDragStartEndEvent) => void;
-}
-
-/** Shared tiled map with the draggable report pin. */
-function MapCanvas({
-  coordinates,
-  style,
-  mapRef,
-  onPress,
-  onDragEnd,
-}: MapCanvasProps) {
-  return (
-    <MapView
-      ref={mapRef}
-      style={style}
-      initialRegion={{
-        latitude: coordinates?.latitude ?? DEFAULT_REGION.latitude,
-        longitude: coordinates?.longitude ?? DEFAULT_REGION.longitude,
-        latitudeDelta: DEFAULT_REGION.latitudeDelta,
-        longitudeDelta: DEFAULT_REGION.longitudeDelta,
-      }}
-      onPress={onPress}
-      showsUserLocation
-      showsMyLocationButton={false}
-      toolbarEnabled={false}
-    >
-      <UrlTile
-        urlTemplate={TILE_URL}
-        maximumZ={19}
-        flipY={false}
-        shouldReplaceMapContent
-      />
-      {coordinates ? (
-        <Marker
-          coordinate={coordinates}
-          draggable
-          onDragEnd={onDragEnd}
-          pinColor={Brand.clay}
-        />
-      ) : null}
-    </MapView>
-  );
-}
 
 export function ReportFormView() {
   const router = useRouter();
@@ -164,7 +91,6 @@ export function ReportFormView() {
   const [description, setDescription] = useState("");
   const [landmark, setLandmark] = useState("");
   const [mapExpanded, setMapExpanded] = useState(false);
-  const mapRef = useRef<MapView | null>(null);
 
   const descriptionReady = description.trim().length >= 10;
   const canSubmit =
@@ -174,32 +100,10 @@ export function ReportFormView() {
     !uploadingPhotos;
   const remainingPhotos = MAX_REPORT_PHOTOS - photos.length;
 
-  // Recenter once the device fixes its position (or the user retries).
-  useEffect(() => {
-    if (!coordinates) return;
-    mapRef.current?.animateToRegion(
-      {
-        latitude: coordinates.latitude,
-        longitude: coordinates.longitude,
-        latitudeDelta: DEFAULT_REGION.latitudeDelta,
-        longitudeDelta: DEFAULT_REGION.longitudeDelta,
-      },
-      400,
-    );
-  }, [coordinates]);
-
+  // The picker creates its pin when coordinates first arrive, so no recenter
+  // effect is needed here.
   const pinAt = (latitude: number, longitude: number) => {
     setCoordinates({ latitude, longitude });
-  };
-
-  const handleMapPress = (event: MapPressEvent) => {
-    const { latitude, longitude } = event.nativeEvent.coordinate;
-    pinAt(latitude, longitude);
-  };
-
-  const handleMarkerDrag = (event: MarkerDragStartEndEvent) => {
-    const { latitude, longitude } = event.nativeEvent.coordinate;
-    pinAt(latitude, longitude);
   };
 
   const handleSubmit = async () => {
@@ -310,12 +214,10 @@ export function ReportFormView() {
             </View>
 
             <View style={styles.mapCard}>
-              <MapCanvas
-                mapRef={mapRef}
+              <ReportLocationPicker
                 style={styles.map}
-                coordinates={coordinates}
-                onPress={handleMapPress}
-                onDragEnd={handleMarkerDrag}
+                value={coordinates}
+                onPick={({ latitude, longitude }) => pinAt(latitude, longitude)}
               />
               <Pressable
                 accessibilityRole="button"
@@ -340,12 +242,10 @@ export function ReportFormView() {
               statusBarTranslucent
             >
               <View style={styles.fullscreenRoot}>
-                <MapCanvas
-                  key={`${coordinates?.latitude ?? "x"}-${coordinates?.longitude ?? "y"}`}
+                <ReportLocationPicker
                   style={styles.fullscreenMap}
-                  coordinates={coordinates}
-                  onPress={handleMapPress}
-                  onDragEnd={handleMarkerDrag}
+                  value={coordinates}
+                  onPick={({ latitude, longitude }) => pinAt(latitude, longitude)}
                 />
                 <SafeAreaView
                   style={styles.fullscreenOverlay}

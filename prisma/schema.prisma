@@ -569,6 +569,7 @@ model Report {
   reporterUserId      String?       @map("reporter_user_id") @db.Uuid
   reportType          ReportType    @map("report_type")
   species             ReportSpecies
+  breed               BreedType?
   description         String
   urgencyLevel        UrgencyLevel  @map("urgency_level")
   animalCount         Int           @default(1) @map("animal_count") @db.SmallInt

@@ -46,6 +46,7 @@ export type ReportMinAggregateOutputType = {
   reporterUserId: string | null
   reportType: $Enums.ReportType | null
   species: $Enums.ReportSpecies | null
+  breed: $Enums.BreedType | null
   description: string | null
   urgencyLevel: $Enums.UrgencyLevel | null
   animalCount: number | null
@@ -71,6 +72,7 @@ export type ReportMaxAggregateOutputType = {
   reporterUserId: string | null
   reportType: $Enums.ReportType | null
   species: $Enums.ReportSpecies | null
+  breed: $Enums.BreedType | null
   description: string | null
   urgencyLevel: $Enums.UrgencyLevel | null
   animalCount: number | null
@@ -96,6 +98,7 @@ export type ReportCountAggregateOutputType = {
   reporterUserId: number
   reportType: number
   species: number
+  breed: number
   description: number
   urgencyLevel: number
   animalCount: number
@@ -137,6 +140,7 @@ export type ReportMinAggregateInputType = {
   reporterUserId?: true
   reportType?: true
   species?: true
+  breed?: true
   description?: true
   urgencyLevel?: true
   animalCount?: true
@@ -162,6 +166,7 @@ export type ReportMaxAggregateInputType = {
   reporterUserId?: true
   reportType?: true
   species?: true
+  breed?: true
   description?: true
   urgencyLevel?: true
   animalCount?: true
@@ -187,6 +192,7 @@ export type ReportCountAggregateInputType = {
   reporterUserId?: true
   reportType?: true
   species?: true
+  breed?: true
   description?: true
   urgencyLevel?: true
   animalCount?: true
@@ -299,6 +305,7 @@ export type ReportGroupByOutputType = {
   reporterUserId: string | null
   reportType: $Enums.ReportType
   species: $Enums.ReportSpecies
+  breed: $Enums.BreedType | null
   description: string
   urgencyLevel: $Enums.UrgencyLevel
   animalCount: number
@@ -347,6 +354,7 @@ export type ReportWhereInput = {
   reporterUserId?: Prisma.UuidNullableFilter<"Report"> | string | null
   reportType?: Prisma.EnumReportTypeFilter<"Report"> | $Enums.ReportType
   species?: Prisma.EnumReportSpeciesFilter<"Report"> | $Enums.ReportSpecies
+  breed?: Prisma.EnumBreedTypeNullableFilter<"Report"> | $Enums.BreedType | null
   description?: Prisma.StringFilter<"Report"> | string
   urgencyLevel?: Prisma.EnumUrgencyLevelFilter<"Report"> | $Enums.UrgencyLevel
   animalCount?: Prisma.IntFilter<"Report"> | number
@@ -381,6 +389,7 @@ export type ReportOrderByWithRelationInput = {
   reporterUserId?: Prisma.SortOrderInput | Prisma.SortOrder
   reportType?: Prisma.SortOrder
   species?: Prisma.SortOrder
+  breed?: Prisma.SortOrderInput | Prisma.SortOrder
   description?: Prisma.SortOrder
   urgencyLevel?: Prisma.SortOrder
   animalCount?: Prisma.SortOrder
@@ -418,6 +427,7 @@ export type ReportWhereUniqueInput = Prisma.AtLeast<{
   reporterUserId?: Prisma.UuidNullableFilter<"Report"> | string | null
   reportType?: Prisma.EnumReportTypeFilter<"Report"> | $Enums.ReportType
   species?: Prisma.EnumReportSpeciesFilter<"Report"> | $Enums.ReportSpecies
+  breed?: Prisma.EnumBreedTypeNullableFilter<"Report"> | $Enums.BreedType | null
   description?: Prisma.StringFilter<"Report"> | string
   urgencyLevel?: Prisma.EnumUrgencyLevelFilter<"Report"> | $Enums.UrgencyLevel
   animalCount?: Prisma.IntFilter<"Report"> | number
@@ -452,6 +462,7 @@ export type ReportOrderByWithAggregationInput = {
   reporterUserId?: Prisma.SortOrderInput | Prisma.SortOrder
   reportType?: Prisma.SortOrder
   species?: Prisma.SortOrder
+  breed?: Prisma.SortOrderInput | Prisma.SortOrder
   description?: Prisma.SortOrder
   urgencyLevel?: Prisma.SortOrder
   animalCount?: Prisma.SortOrder
@@ -485,6 +496,7 @@ export type ReportScalarWhereWithAggregatesInput = {
   reporterUserId?: Prisma.UuidNullableWithAggregatesFilter<"Report"> | string | null
   reportType?: Prisma.EnumReportTypeWithAggregatesFilter<"Report"> | $Enums.ReportType
   species?: Prisma.EnumReportSpeciesWithAggregatesFilter<"Report"> | $Enums.ReportSpecies
+  breed?: Prisma.EnumBreedTypeNullableWithAggregatesFilter<"Report"> | $Enums.BreedType | null
   description?: Prisma.StringWithAggregatesFilter<"Report"> | string
   urgencyLevel?: Prisma.EnumUrgencyLevelWithAggregatesFilter<"Report"> | $Enums.UrgencyLevel
   animalCount?: Prisma.IntWithAggregatesFilter<"Report"> | number
@@ -509,6 +521,7 @@ export type ReportCreateInput = {
   reportCode: string
   reportType: $Enums.ReportType
   species: $Enums.ReportSpecies
+  breed?: $Enums.BreedType | null
   description: string
   urgencyLevel: $Enums.UrgencyLevel
   animalCount?: number
@@ -540,6 +553,7 @@ export type ReportUncheckedCreateInput = {
   reporterUserId?: string | null
   reportType: $Enums.ReportType
   species: $Enums.ReportSpecies
+  breed?: $Enums.BreedType | null
   description: string
   urgencyLevel: $Enums.UrgencyLevel
   animalCount?: number
@@ -569,6 +583,7 @@ export type ReportUpdateInput = {
   reportCode?: Prisma.StringFieldUpdateOperationsInput | string
   reportType?: Prisma.EnumReportTypeFieldUpdateOperationsInput | $Enums.ReportType
   species?: Prisma.EnumReportSpeciesFieldUpdateOperationsInput | $Enums.ReportSpecies
+  breed?: Prisma.NullableEnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   urgencyLevel?: Prisma.EnumUrgencyLevelFieldUpdateOperationsInput | $Enums.UrgencyLevel
   animalCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -600,6 +615,7 @@ export type ReportUncheckedUpdateInput = {
   reporterUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportType?: Prisma.EnumReportTypeFieldUpdateOperationsInput | $Enums.ReportType
   species?: Prisma.EnumReportSpeciesFieldUpdateOperationsInput | $Enums.ReportSpecies
+  breed?: Prisma.NullableEnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   urgencyLevel?: Prisma.EnumUrgencyLevelFieldUpdateOperationsInput | $Enums.UrgencyLevel
   animalCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -630,6 +646,7 @@ export type ReportCreateManyInput = {
   reporterUserId?: string | null
   reportType: $Enums.ReportType
   species: $Enums.ReportSpecies
+  breed?: $Enums.BreedType | null
   description: string
   urgencyLevel: $Enums.UrgencyLevel
   animalCount?: number
@@ -654,6 +671,7 @@ export type ReportUpdateManyMutationInput = {
   reportCode?: Prisma.StringFieldUpdateOperationsInput | string
   reportType?: Prisma.EnumReportTypeFieldUpdateOperationsInput | $Enums.ReportType
   species?: Prisma.EnumReportSpeciesFieldUpdateOperationsInput | $Enums.ReportSpecies
+  breed?: Prisma.NullableEnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   urgencyLevel?: Prisma.EnumUrgencyLevelFieldUpdateOperationsInput | $Enums.UrgencyLevel
   animalCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -676,6 +694,7 @@ export type ReportUncheckedUpdateManyInput = {
   reporterUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportType?: Prisma.EnumReportTypeFieldUpdateOperationsInput | $Enums.ReportType
   species?: Prisma.EnumReportSpeciesFieldUpdateOperationsInput | $Enums.ReportSpecies
+  breed?: Prisma.NullableEnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   urgencyLevel?: Prisma.EnumUrgencyLevelFieldUpdateOperationsInput | $Enums.UrgencyLevel
   animalCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -716,6 +735,7 @@ export type ReportCountOrderByAggregateInput = {
   reporterUserId?: Prisma.SortOrder
   reportType?: Prisma.SortOrder
   species?: Prisma.SortOrder
+  breed?: Prisma.SortOrder
   description?: Prisma.SortOrder
   urgencyLevel?: Prisma.SortOrder
   animalCount?: Prisma.SortOrder
@@ -748,6 +768,7 @@ export type ReportMaxOrderByAggregateInput = {
   reporterUserId?: Prisma.SortOrder
   reportType?: Prisma.SortOrder
   species?: Prisma.SortOrder
+  breed?: Prisma.SortOrder
   description?: Prisma.SortOrder
   urgencyLevel?: Prisma.SortOrder
   animalCount?: Prisma.SortOrder
@@ -773,6 +794,7 @@ export type ReportMinOrderByAggregateInput = {
   reporterUserId?: Prisma.SortOrder
   reportType?: Prisma.SortOrder
   species?: Prisma.SortOrder
+  breed?: Prisma.SortOrder
   description?: Prisma.SortOrder
   urgencyLevel?: Prisma.SortOrder
   animalCount?: Prisma.SortOrder
@@ -974,6 +996,10 @@ export type EnumReportSpeciesFieldUpdateOperationsInput = {
   set?: $Enums.ReportSpecies
 }
 
+export type NullableEnumBreedTypeFieldUpdateOperationsInput = {
+  set?: $Enums.BreedType | null
+}
+
 export type EnumUrgencyLevelFieldUpdateOperationsInput = {
   set?: $Enums.UrgencyLevel
 }
@@ -1075,6 +1101,7 @@ export type ReportCreateWithoutBarangayInput = {
   reportCode: string
   reportType: $Enums.ReportType
   species: $Enums.ReportSpecies
+  breed?: $Enums.BreedType | null
   description: string
   urgencyLevel: $Enums.UrgencyLevel
   animalCount?: number
@@ -1105,6 +1132,7 @@ export type ReportUncheckedCreateWithoutBarangayInput = {
   reporterUserId?: string | null
   reportType: $Enums.ReportType
   species: $Enums.ReportSpecies
+  breed?: $Enums.BreedType | null
   description: string
   urgencyLevel: $Enums.UrgencyLevel
   animalCount?: number
@@ -1163,6 +1191,7 @@ export type ReportScalarWhereInput = {
   reporterUserId?: Prisma.UuidNullableFilter<"Report"> | string | null
   reportType?: Prisma.EnumReportTypeFilter<"Report"> | $Enums.ReportType
   species?: Prisma.EnumReportSpeciesFilter<"Report"> | $Enums.ReportSpecies
+  breed?: Prisma.EnumBreedTypeNullableFilter<"Report"> | $Enums.BreedType | null
   description?: Prisma.StringFilter<"Report"> | string
   urgencyLevel?: Prisma.EnumUrgencyLevelFilter<"Report"> | $Enums.UrgencyLevel
   animalCount?: Prisma.IntFilter<"Report"> | number
@@ -1187,6 +1216,7 @@ export type ReportCreateWithoutReporterInput = {
   reportCode: string
   reportType: $Enums.ReportType
   species: $Enums.ReportSpecies
+  breed?: $Enums.BreedType | null
   description: string
   urgencyLevel: $Enums.UrgencyLevel
   animalCount?: number
@@ -1216,6 +1246,7 @@ export type ReportUncheckedCreateWithoutReporterInput = {
   reportCode: string
   reportType: $Enums.ReportType
   species: $Enums.ReportSpecies
+  breed?: $Enums.BreedType | null
   description: string
   urgencyLevel: $Enums.UrgencyLevel
   animalCount?: number
@@ -1255,6 +1286,7 @@ export type ReportCreateWithoutVerifierInput = {
   reportCode: string
   reportType: $Enums.ReportType
   species: $Enums.ReportSpecies
+  breed?: $Enums.BreedType | null
   description: string
   urgencyLevel: $Enums.UrgencyLevel
   animalCount?: number
@@ -1285,6 +1317,7 @@ export type ReportUncheckedCreateWithoutVerifierInput = {
   reporterUserId?: string | null
   reportType: $Enums.ReportType
   species: $Enums.ReportSpecies
+  breed?: $Enums.BreedType | null
   description: string
   urgencyLevel: $Enums.UrgencyLevel
   animalCount?: number
@@ -1355,6 +1388,7 @@ export type ReportCreateWithoutResultingAnimalInput = {
   reportCode: string
   reportType: $Enums.ReportType
   species: $Enums.ReportSpecies
+  breed?: $Enums.BreedType | null
   description: string
   urgencyLevel: $Enums.UrgencyLevel
   animalCount?: number
@@ -1385,6 +1419,7 @@ export type ReportUncheckedCreateWithoutResultingAnimalInput = {
   reporterUserId?: string | null
   reportType: $Enums.ReportType
   species: $Enums.ReportSpecies
+  breed?: $Enums.BreedType | null
   description: string
   urgencyLevel: $Enums.UrgencyLevel
   animalCount?: number
@@ -1429,6 +1464,7 @@ export type ReportUpdateWithoutResultingAnimalInput = {
   reportCode?: Prisma.StringFieldUpdateOperationsInput | string
   reportType?: Prisma.EnumReportTypeFieldUpdateOperationsInput | $Enums.ReportType
   species?: Prisma.EnumReportSpeciesFieldUpdateOperationsInput | $Enums.ReportSpecies
+  breed?: Prisma.NullableEnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   urgencyLevel?: Prisma.EnumUrgencyLevelFieldUpdateOperationsInput | $Enums.UrgencyLevel
   animalCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1459,6 +1495,7 @@ export type ReportUncheckedUpdateWithoutResultingAnimalInput = {
   reporterUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportType?: Prisma.EnumReportTypeFieldUpdateOperationsInput | $Enums.ReportType
   species?: Prisma.EnumReportSpeciesFieldUpdateOperationsInput | $Enums.ReportSpecies
+  breed?: Prisma.NullableEnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   urgencyLevel?: Prisma.EnumUrgencyLevelFieldUpdateOperationsInput | $Enums.UrgencyLevel
   animalCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1487,6 +1524,7 @@ export type ReportCreateWithoutDuplicatesInput = {
   reportCode: string
   reportType: $Enums.ReportType
   species: $Enums.ReportSpecies
+  breed?: $Enums.BreedType | null
   description: string
   urgencyLevel: $Enums.UrgencyLevel
   animalCount?: number
@@ -1517,6 +1555,7 @@ export type ReportUncheckedCreateWithoutDuplicatesInput = {
   reporterUserId?: string | null
   reportType: $Enums.ReportType
   species: $Enums.ReportSpecies
+  breed?: $Enums.BreedType | null
   description: string
   urgencyLevel: $Enums.UrgencyLevel
   animalCount?: number
@@ -1550,6 +1589,7 @@ export type ReportCreateWithoutDuplicateOfInput = {
   reportCode: string
   reportType: $Enums.ReportType
   species: $Enums.ReportSpecies
+  breed?: $Enums.BreedType | null
   description: string
   urgencyLevel: $Enums.UrgencyLevel
   animalCount?: number
@@ -1580,6 +1620,7 @@ export type ReportUncheckedCreateWithoutDuplicateOfInput = {
   reporterUserId?: string | null
   reportType: $Enums.ReportType
   species: $Enums.ReportSpecies
+  breed?: $Enums.BreedType | null
   description: string
   urgencyLevel: $Enums.UrgencyLevel
   animalCount?: number
@@ -1629,6 +1670,7 @@ export type ReportUpdateWithoutDuplicatesInput = {
   reportCode?: Prisma.StringFieldUpdateOperationsInput | string
   reportType?: Prisma.EnumReportTypeFieldUpdateOperationsInput | $Enums.ReportType
   species?: Prisma.EnumReportSpeciesFieldUpdateOperationsInput | $Enums.ReportSpecies
+  breed?: Prisma.NullableEnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   urgencyLevel?: Prisma.EnumUrgencyLevelFieldUpdateOperationsInput | $Enums.UrgencyLevel
   animalCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1659,6 +1701,7 @@ export type ReportUncheckedUpdateWithoutDuplicatesInput = {
   reporterUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportType?: Prisma.EnumReportTypeFieldUpdateOperationsInput | $Enums.ReportType
   species?: Prisma.EnumReportSpeciesFieldUpdateOperationsInput | $Enums.ReportSpecies
+  breed?: Prisma.NullableEnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   urgencyLevel?: Prisma.EnumUrgencyLevelFieldUpdateOperationsInput | $Enums.UrgencyLevel
   animalCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1703,6 +1746,7 @@ export type ReportCreateWithoutMediaInput = {
   reportCode: string
   reportType: $Enums.ReportType
   species: $Enums.ReportSpecies
+  breed?: $Enums.BreedType | null
   description: string
   urgencyLevel: $Enums.UrgencyLevel
   animalCount?: number
@@ -1733,6 +1777,7 @@ export type ReportUncheckedCreateWithoutMediaInput = {
   reporterUserId?: string | null
   reportType: $Enums.ReportType
   species: $Enums.ReportSpecies
+  breed?: $Enums.BreedType | null
   description: string
   urgencyLevel: $Enums.UrgencyLevel
   animalCount?: number
@@ -1777,6 +1822,7 @@ export type ReportUpdateWithoutMediaInput = {
   reportCode?: Prisma.StringFieldUpdateOperationsInput | string
   reportType?: Prisma.EnumReportTypeFieldUpdateOperationsInput | $Enums.ReportType
   species?: Prisma.EnumReportSpeciesFieldUpdateOperationsInput | $Enums.ReportSpecies
+  breed?: Prisma.NullableEnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   urgencyLevel?: Prisma.EnumUrgencyLevelFieldUpdateOperationsInput | $Enums.UrgencyLevel
   animalCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1807,6 +1853,7 @@ export type ReportUncheckedUpdateWithoutMediaInput = {
   reporterUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportType?: Prisma.EnumReportTypeFieldUpdateOperationsInput | $Enums.ReportType
   species?: Prisma.EnumReportSpeciesFieldUpdateOperationsInput | $Enums.ReportSpecies
+  breed?: Prisma.NullableEnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   urgencyLevel?: Prisma.EnumUrgencyLevelFieldUpdateOperationsInput | $Enums.UrgencyLevel
   animalCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1835,6 +1882,7 @@ export type ReportCreateWithoutStatusHistoryInput = {
   reportCode: string
   reportType: $Enums.ReportType
   species: $Enums.ReportSpecies
+  breed?: $Enums.BreedType | null
   description: string
   urgencyLevel: $Enums.UrgencyLevel
   animalCount?: number
@@ -1865,6 +1913,7 @@ export type ReportUncheckedCreateWithoutStatusHistoryInput = {
   reporterUserId?: string | null
   reportType: $Enums.ReportType
   species: $Enums.ReportSpecies
+  breed?: $Enums.BreedType | null
   description: string
   urgencyLevel: $Enums.UrgencyLevel
   animalCount?: number
@@ -1909,6 +1958,7 @@ export type ReportUpdateWithoutStatusHistoryInput = {
   reportCode?: Prisma.StringFieldUpdateOperationsInput | string
   reportType?: Prisma.EnumReportTypeFieldUpdateOperationsInput | $Enums.ReportType
   species?: Prisma.EnumReportSpeciesFieldUpdateOperationsInput | $Enums.ReportSpecies
+  breed?: Prisma.NullableEnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   urgencyLevel?: Prisma.EnumUrgencyLevelFieldUpdateOperationsInput | $Enums.UrgencyLevel
   animalCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1939,6 +1989,7 @@ export type ReportUncheckedUpdateWithoutStatusHistoryInput = {
   reporterUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportType?: Prisma.EnumReportTypeFieldUpdateOperationsInput | $Enums.ReportType
   species?: Prisma.EnumReportSpeciesFieldUpdateOperationsInput | $Enums.ReportSpecies
+  breed?: Prisma.NullableEnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   urgencyLevel?: Prisma.EnumUrgencyLevelFieldUpdateOperationsInput | $Enums.UrgencyLevel
   animalCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1967,6 +2018,7 @@ export type ReportCreateWithoutRescueOperationsInput = {
   reportCode: string
   reportType: $Enums.ReportType
   species: $Enums.ReportSpecies
+  breed?: $Enums.BreedType | null
   description: string
   urgencyLevel: $Enums.UrgencyLevel
   animalCount?: number
@@ -1997,6 +2049,7 @@ export type ReportUncheckedCreateWithoutRescueOperationsInput = {
   reporterUserId?: string | null
   reportType: $Enums.ReportType
   species: $Enums.ReportSpecies
+  breed?: $Enums.BreedType | null
   description: string
   urgencyLevel: $Enums.UrgencyLevel
   animalCount?: number
@@ -2041,6 +2094,7 @@ export type ReportUpdateWithoutRescueOperationsInput = {
   reportCode?: Prisma.StringFieldUpdateOperationsInput | string
   reportType?: Prisma.EnumReportTypeFieldUpdateOperationsInput | $Enums.ReportType
   species?: Prisma.EnumReportSpeciesFieldUpdateOperationsInput | $Enums.ReportSpecies
+  breed?: Prisma.NullableEnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   urgencyLevel?: Prisma.EnumUrgencyLevelFieldUpdateOperationsInput | $Enums.UrgencyLevel
   animalCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2071,6 +2125,7 @@ export type ReportUncheckedUpdateWithoutRescueOperationsInput = {
   reporterUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportType?: Prisma.EnumReportTypeFieldUpdateOperationsInput | $Enums.ReportType
   species?: Prisma.EnumReportSpeciesFieldUpdateOperationsInput | $Enums.ReportSpecies
+  breed?: Prisma.NullableEnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   urgencyLevel?: Prisma.EnumUrgencyLevelFieldUpdateOperationsInput | $Enums.UrgencyLevel
   animalCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2100,6 +2155,7 @@ export type ReportCreateManyBarangayInput = {
   reporterUserId?: string | null
   reportType: $Enums.ReportType
   species: $Enums.ReportSpecies
+  breed?: $Enums.BreedType | null
   description: string
   urgencyLevel: $Enums.UrgencyLevel
   animalCount?: number
@@ -2123,6 +2179,7 @@ export type ReportUpdateWithoutBarangayInput = {
   reportCode?: Prisma.StringFieldUpdateOperationsInput | string
   reportType?: Prisma.EnumReportTypeFieldUpdateOperationsInput | $Enums.ReportType
   species?: Prisma.EnumReportSpeciesFieldUpdateOperationsInput | $Enums.ReportSpecies
+  breed?: Prisma.NullableEnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   urgencyLevel?: Prisma.EnumUrgencyLevelFieldUpdateOperationsInput | $Enums.UrgencyLevel
   animalCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2153,6 +2210,7 @@ export type ReportUncheckedUpdateWithoutBarangayInput = {
   reporterUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportType?: Prisma.EnumReportTypeFieldUpdateOperationsInput | $Enums.ReportType
   species?: Prisma.EnumReportSpeciesFieldUpdateOperationsInput | $Enums.ReportSpecies
+  breed?: Prisma.NullableEnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   urgencyLevel?: Prisma.EnumUrgencyLevelFieldUpdateOperationsInput | $Enums.UrgencyLevel
   animalCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2182,6 +2240,7 @@ export type ReportUncheckedUpdateManyWithoutBarangayInput = {
   reporterUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportType?: Prisma.EnumReportTypeFieldUpdateOperationsInput | $Enums.ReportType
   species?: Prisma.EnumReportSpeciesFieldUpdateOperationsInput | $Enums.ReportSpecies
+  breed?: Prisma.NullableEnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   urgencyLevel?: Prisma.EnumUrgencyLevelFieldUpdateOperationsInput | $Enums.UrgencyLevel
   animalCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2205,6 +2264,7 @@ export type ReportCreateManyReporterInput = {
   reportCode: string
   reportType: $Enums.ReportType
   species: $Enums.ReportSpecies
+  breed?: $Enums.BreedType | null
   description: string
   urgencyLevel: $Enums.UrgencyLevel
   animalCount?: number
@@ -2230,6 +2290,7 @@ export type ReportCreateManyVerifierInput = {
   reporterUserId?: string | null
   reportType: $Enums.ReportType
   species: $Enums.ReportSpecies
+  breed?: $Enums.BreedType | null
   description: string
   urgencyLevel: $Enums.UrgencyLevel
   animalCount?: number
@@ -2253,6 +2314,7 @@ export type ReportUpdateWithoutReporterInput = {
   reportCode?: Prisma.StringFieldUpdateOperationsInput | string
   reportType?: Prisma.EnumReportTypeFieldUpdateOperationsInput | $Enums.ReportType
   species?: Prisma.EnumReportSpeciesFieldUpdateOperationsInput | $Enums.ReportSpecies
+  breed?: Prisma.NullableEnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   urgencyLevel?: Prisma.EnumUrgencyLevelFieldUpdateOperationsInput | $Enums.UrgencyLevel
   animalCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2282,6 +2344,7 @@ export type ReportUncheckedUpdateWithoutReporterInput = {
   reportCode?: Prisma.StringFieldUpdateOperationsInput | string
   reportType?: Prisma.EnumReportTypeFieldUpdateOperationsInput | $Enums.ReportType
   species?: Prisma.EnumReportSpeciesFieldUpdateOperationsInput | $Enums.ReportSpecies
+  breed?: Prisma.NullableEnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   urgencyLevel?: Prisma.EnumUrgencyLevelFieldUpdateOperationsInput | $Enums.UrgencyLevel
   animalCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2311,6 +2374,7 @@ export type ReportUncheckedUpdateManyWithoutReporterInput = {
   reportCode?: Prisma.StringFieldUpdateOperationsInput | string
   reportType?: Prisma.EnumReportTypeFieldUpdateOperationsInput | $Enums.ReportType
   species?: Prisma.EnumReportSpeciesFieldUpdateOperationsInput | $Enums.ReportSpecies
+  breed?: Prisma.NullableEnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   urgencyLevel?: Prisma.EnumUrgencyLevelFieldUpdateOperationsInput | $Enums.UrgencyLevel
   animalCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2335,6 +2399,7 @@ export type ReportUpdateWithoutVerifierInput = {
   reportCode?: Prisma.StringFieldUpdateOperationsInput | string
   reportType?: Prisma.EnumReportTypeFieldUpdateOperationsInput | $Enums.ReportType
   species?: Prisma.EnumReportSpeciesFieldUpdateOperationsInput | $Enums.ReportSpecies
+  breed?: Prisma.NullableEnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   urgencyLevel?: Prisma.EnumUrgencyLevelFieldUpdateOperationsInput | $Enums.UrgencyLevel
   animalCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2365,6 +2430,7 @@ export type ReportUncheckedUpdateWithoutVerifierInput = {
   reporterUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportType?: Prisma.EnumReportTypeFieldUpdateOperationsInput | $Enums.ReportType
   species?: Prisma.EnumReportSpeciesFieldUpdateOperationsInput | $Enums.ReportSpecies
+  breed?: Prisma.NullableEnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   urgencyLevel?: Prisma.EnumUrgencyLevelFieldUpdateOperationsInput | $Enums.UrgencyLevel
   animalCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2394,6 +2460,7 @@ export type ReportUncheckedUpdateManyWithoutVerifierInput = {
   reporterUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportType?: Prisma.EnumReportTypeFieldUpdateOperationsInput | $Enums.ReportType
   species?: Prisma.EnumReportSpeciesFieldUpdateOperationsInput | $Enums.ReportSpecies
+  breed?: Prisma.NullableEnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   urgencyLevel?: Prisma.EnumUrgencyLevelFieldUpdateOperationsInput | $Enums.UrgencyLevel
   animalCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2418,6 +2485,7 @@ export type ReportCreateManyDuplicateOfInput = {
   reporterUserId?: string | null
   reportType: $Enums.ReportType
   species: $Enums.ReportSpecies
+  breed?: $Enums.BreedType | null
   description: string
   urgencyLevel: $Enums.UrgencyLevel
   animalCount?: number
@@ -2441,6 +2509,7 @@ export type ReportUpdateWithoutDuplicateOfInput = {
   reportCode?: Prisma.StringFieldUpdateOperationsInput | string
   reportType?: Prisma.EnumReportTypeFieldUpdateOperationsInput | $Enums.ReportType
   species?: Prisma.EnumReportSpeciesFieldUpdateOperationsInput | $Enums.ReportSpecies
+  breed?: Prisma.NullableEnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   urgencyLevel?: Prisma.EnumUrgencyLevelFieldUpdateOperationsInput | $Enums.UrgencyLevel
   animalCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2471,6 +2540,7 @@ export type ReportUncheckedUpdateWithoutDuplicateOfInput = {
   reporterUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportType?: Prisma.EnumReportTypeFieldUpdateOperationsInput | $Enums.ReportType
   species?: Prisma.EnumReportSpeciesFieldUpdateOperationsInput | $Enums.ReportSpecies
+  breed?: Prisma.NullableEnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   urgencyLevel?: Prisma.EnumUrgencyLevelFieldUpdateOperationsInput | $Enums.UrgencyLevel
   animalCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2500,6 +2570,7 @@ export type ReportUncheckedUpdateManyWithoutDuplicateOfInput = {
   reporterUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportType?: Prisma.EnumReportTypeFieldUpdateOperationsInput | $Enums.ReportType
   species?: Prisma.EnumReportSpeciesFieldUpdateOperationsInput | $Enums.ReportSpecies
+  breed?: Prisma.NullableEnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   urgencyLevel?: Prisma.EnumUrgencyLevelFieldUpdateOperationsInput | $Enums.UrgencyLevel
   animalCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2582,6 +2653,7 @@ export type ReportSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   reporterUserId?: boolean
   reportType?: boolean
   species?: boolean
+  breed?: boolean
   description?: boolean
   urgencyLevel?: boolean
   animalCount?: boolean
@@ -2617,6 +2689,7 @@ export type ReportSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extens
   reporterUserId?: boolean
   reportType?: boolean
   species?: boolean
+  breed?: boolean
   description?: boolean
   urgencyLevel?: boolean
   animalCount?: boolean
@@ -2646,6 +2719,7 @@ export type ReportSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extens
   reporterUserId?: boolean
   reportType?: boolean
   species?: boolean
+  breed?: boolean
   description?: boolean
   urgencyLevel?: boolean
   animalCount?: boolean
@@ -2675,6 +2749,7 @@ export type ReportSelectScalar = {
   reporterUserId?: boolean
   reportType?: boolean
   species?: boolean
+  breed?: boolean
   description?: boolean
   urgencyLevel?: boolean
   animalCount?: boolean
@@ -2694,7 +2769,7 @@ export type ReportSelectScalar = {
   deletedAt?: boolean
 }
 
-export type ReportOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "reportCode" | "reporterUserId" | "reportType" | "species" | "description" | "urgencyLevel" | "animalCount" | "latitude" | "longitude" | "barangayId" | "locationLandmark" | "status" | "rejectionReason" | "duplicateOfReportId" | "verifiedBy" | "verifiedAt" | "submittedAt" | "syncedAt" | "createdAt" | "updatedAt" | "deletedAt", ExtArgs["result"]["report"]>
+export type ReportOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "reportCode" | "reporterUserId" | "reportType" | "species" | "breed" | "description" | "urgencyLevel" | "animalCount" | "latitude" | "longitude" | "barangayId" | "locationLandmark" | "status" | "rejectionReason" | "duplicateOfReportId" | "verifiedBy" | "verifiedAt" | "submittedAt" | "syncedAt" | "createdAt" | "updatedAt" | "deletedAt", ExtArgs["result"]["report"]>
 export type ReportInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   reporter?: boolean | Prisma.Report$reporterArgs<ExtArgs>
   verifier?: boolean | Prisma.Report$verifierArgs<ExtArgs>
@@ -2739,6 +2814,7 @@ export type $ReportPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     reporterUserId: string | null
     reportType: $Enums.ReportType
     species: $Enums.ReportSpecies
+    breed: $Enums.BreedType | null
     description: string
     urgencyLevel: $Enums.UrgencyLevel
     animalCount: number
@@ -3193,6 +3269,7 @@ export interface ReportFieldRefs {
   readonly reporterUserId: Prisma.FieldRef<"Report", 'String'>
   readonly reportType: Prisma.FieldRef<"Report", 'ReportType'>
   readonly species: Prisma.FieldRef<"Report", 'ReportSpecies'>
+  readonly breed: Prisma.FieldRef<"Report", 'BreedType'>
   readonly description: Prisma.FieldRef<"Report", 'String'>
   readonly urgencyLevel: Prisma.FieldRef<"Report", 'UrgencyLevel'>
   readonly animalCount: Prisma.FieldRef<"Report", 'Int'>

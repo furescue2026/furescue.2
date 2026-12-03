@@ -569,6 +569,13 @@ export type EnumReportSpeciesFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumReportSpeciesFilter<$PrismaModel> | $Enums.ReportSpecies
 }
 
+export type EnumBreedTypeNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.BreedType | Prisma.EnumBreedTypeFieldRefInput<$PrismaModel> | null
+  in?: $Enums.BreedType[] | Prisma.ListEnumBreedTypeFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.BreedType[] | Prisma.ListEnumBreedTypeFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumBreedTypeNullableFilter<$PrismaModel> | $Enums.BreedType | null
+}
+
 export type EnumUrgencyLevelFilter<$PrismaModel = never> = {
   equals?: $Enums.UrgencyLevel | Prisma.EnumUrgencyLevelFieldRefInput<$PrismaModel>
   in?: $Enums.UrgencyLevel[] | Prisma.ListEnumUrgencyLevelFieldRefInput<$PrismaModel>
@@ -612,6 +619,16 @@ export type EnumReportSpeciesWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumReportSpeciesFilter<$PrismaModel>
   _max?: Prisma.NestedEnumReportSpeciesFilter<$PrismaModel>
+}
+
+export type EnumBreedTypeNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.BreedType | Prisma.EnumBreedTypeFieldRefInput<$PrismaModel> | null
+  in?: $Enums.BreedType[] | Prisma.ListEnumBreedTypeFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.BreedType[] | Prisma.ListEnumBreedTypeFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumBreedTypeNullableWithAggregatesFilter<$PrismaModel> | $Enums.BreedType | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumBreedTypeNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumBreedTypeNullableFilter<$PrismaModel>
 }
 
 export type EnumUrgencyLevelWithAggregatesFilter<$PrismaModel = never> = {
@@ -1506,6 +1523,13 @@ export type NestedEnumReportSpeciesFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumReportSpeciesFilter<$PrismaModel> | $Enums.ReportSpecies
 }
 
+export type NestedEnumBreedTypeNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.BreedType | Prisma.EnumBreedTypeFieldRefInput<$PrismaModel> | null
+  in?: $Enums.BreedType[] | Prisma.ListEnumBreedTypeFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.BreedType[] | Prisma.ListEnumBreedTypeFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumBreedTypeNullableFilter<$PrismaModel> | $Enums.BreedType | null
+}
+
 export type NestedEnumUrgencyLevelFilter<$PrismaModel = never> = {
   equals?: $Enums.UrgencyLevel | Prisma.EnumUrgencyLevelFieldRefInput<$PrismaModel>
   in?: $Enums.UrgencyLevel[] | Prisma.ListEnumUrgencyLevelFieldRefInput<$PrismaModel>
@@ -1549,6 +1573,16 @@ export type NestedEnumReportSpeciesWithAggregatesFilter<$PrismaModel = never> = 
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumReportSpeciesFilter<$PrismaModel>
   _max?: Prisma.NestedEnumReportSpeciesFilter<$PrismaModel>
+}
+
+export type NestedEnumBreedTypeNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.BreedType | Prisma.EnumBreedTypeFieldRefInput<$PrismaModel> | null
+  in?: $Enums.BreedType[] | Prisma.ListEnumBreedTypeFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.BreedType[] | Prisma.ListEnumBreedTypeFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumBreedTypeNullableWithAggregatesFilter<$PrismaModel> | $Enums.BreedType | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumBreedTypeNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumBreedTypeNullableFilter<$PrismaModel>
 }
 
 export type NestedEnumUrgencyLevelWithAggregatesFilter<$PrismaModel = never> = {

@@ -161,8 +161,12 @@ export function useChatViewModel(
         try {
           const created = await messages.startThread(contactUserId, body);
           applyThread(created);
-        } catch {
-          setError("Couldn't send that message. Try again.");
+        } catch (cause) {
+          setError(
+            cause instanceof Error && cause.message
+              ? cause.message
+              : "Couldn't send that message. Try again.",
+          );
         } finally {
           setPending((current) =>
             current.filter((item) => item.id !== optimistic.id),

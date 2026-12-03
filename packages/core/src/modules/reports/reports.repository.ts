@@ -1,3 +1,5 @@
+import { randomInt } from "node:crypto";
+
 import type { Prisma, ReportStatus } from "../../generated/prisma/client.ts";
 import { prisma, type Db } from "../../db/prisma.ts";
 import { NotFoundError } from "../../shared/errors.ts";
@@ -13,15 +15,21 @@ import {
 export class ReportsRepository {
   constructor(private readonly db: Db = prisma) {}
 
-  /** Pulls the next human-readable code from a Postgres sequence (concurrency-safe). */
-  async nextReportCode(tx: Prisma.TransactionClient = this.db): Promise<string> {
-    const rows = await tx.$queryRaw<Array<{ code: string }>>`
-      SELECT 'RPT-' || to_char(now(), 'YYYY') || '-' ||
-             lpad(nextval('report_code_seq')::text, 5, '0') AS code
-    `;
-    const code = rows[0]?.code;
-    if (!code) throw new Error("Failed to generate report code");
-    return code;
+  /** Builds a random, non-sequential human-readable report code. */
+  async generateReportCode(tx: Prisma.TransactionClient = this.db): Promise<string> {
+    const year = new Date().getFullYear();
+
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const suffix = randomInt(0, 10_000_000).toString().padStart(7, "0");
+      const code = `RPT-${year}-${suffix}`;
+      const existing = await tx.report.findUnique({
+        where: { reportCode: code },
+        select: { id: true },
+      });
+      if (!existing) return code;
+    }
+
+    throw new Error("Failed to generate a unique report code");
   }
 
   create(

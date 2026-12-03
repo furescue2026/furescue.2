@@ -266,6 +266,7 @@ export const ReportScalarFieldEnum = {
   reporterUserId: 'reporterUserId',
   reportType: 'reportType',
   species: 'species',
+  breed: 'breed',
   description: 'description',
   urgencyLevel: 'urgencyLevel',
   animalCount: 'animalCount',

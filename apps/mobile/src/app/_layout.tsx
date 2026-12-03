@@ -8,13 +8,12 @@ import {
   InstrumentSerif_400Regular_Italic,
 } from "@expo-google-fonts/instrument-serif";
 import { useFonts } from "expo-font";
-import { router, Stack } from "expo-router";
+import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 
 import { Brand } from "@/constants/theme";
-import { loadNotifications } from "@/data/notifications-module";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -36,38 +35,6 @@ export default function RootLayout() {
       SplashScreen.hideAsync();
     }
   }, [fontsLoaded, fontError]);
-
-  useEffect(() => {
-    let subscription: { remove: () => void } | undefined;
-    let active = true;
-
-    void loadNotifications().then((Notifications) => {
-      if (!Notifications || !active) return;
-
-      Notifications.setNotificationHandler({
-        handleNotification: async () => ({
-          shouldShowBanner: true,
-          shouldShowList: true,
-          shouldPlaySound: false,
-          shouldSetBadge: false,
-        }),
-      });
-
-      const openNotifications = () => router.push("/notifications");
-      subscription = Notifications.addNotificationResponseReceivedListener(
-        openNotifications,
-      );
-
-      void Notifications.getLastNotificationResponseAsync().then((last) => {
-        if (last && active) openNotifications();
-      });
-    });
-
-    return () => {
-      active = false;
-      subscription?.remove();
-    };
-  }, []);
 
   if (!fontsLoaded && !fontError) return null;
 
@@ -98,7 +65,7 @@ export default function RootLayout() {
           options={{ animation: "slide_from_right" }}
         />
         <Stack.Screen
-          name="send-report"
+          name="new-report"
           options={{ animation: "slide_from_right" }}
         />
         <Stack.Screen

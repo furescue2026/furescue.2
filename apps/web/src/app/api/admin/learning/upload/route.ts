@@ -1,10 +1,7 @@
-import { randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
-
 import { NextResponse } from "next/server";
 
 import { apiError, requireAdminActor, validationError } from "@/lib/admin/api";
+import { storeFile } from "@/lib/storage/image-upload";
 
 const ALLOWED_TYPES: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -34,17 +31,15 @@ export async function POST(request: Request) {
   if (file.size > MAX_BYTES) return validationError("Files must be 50 MB or smaller");
 
   try {
-    const fileName = `${randomUUID()}.${extension}`;
-    const directory = path.join(process.cwd(), "public", "uploads", "learning");
-    await mkdir(directory, { recursive: true });
-    await writeFile(path.join(directory, fileName), Buffer.from(await file.arrayBuffer()));
-
-    const origin = new URL(request.url).origin;
-    return NextResponse.json({
-      ok: true,
-      data: { url: `${origin}/uploads/learning/${fileName}` },
-    });
+    const url = await storeFile(
+      file,
+      "learning",
+      extension,
+      new URL(request.url).origin,
+    );
+    return NextResponse.json({ ok: true, data: { url } });
   } catch (error) {
+    console.error("[admin/learning/upload]", error);
     return apiError(error, "Could not save the file");
   }
 }

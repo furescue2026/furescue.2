@@ -24,6 +24,10 @@ export interface LeafletReportMapHandle {
   flyTo: (latitude: number, longitude: number) => void;
   /** Drop/update the user's own location dot and move the camera to it. */
   showUserLocation: (latitude: number, longitude: number) => void;
+  /** Zoom the map in one step. */
+  zoomIn: () => void;
+  /** Zoom the map out one step. */
+  zoomOut: () => void;
 }
 
 interface FitPadding {
@@ -92,6 +96,8 @@ export const LeafletReportMap = forwardRef<
       send(
         `window.__furescue && window.__furescue.showUserLocation(${latitude}, ${longitude})`,
       ),
+    zoomIn: () => send("window.__furescue && window.__furescue.zoomIn()"),
+    zoomOut: () => send("window.__furescue && window.__furescue.zoomOut()"),
   }));
 
   useEffect(() => {
@@ -224,6 +230,14 @@ const MAP_HTML = `<!DOCTYPE html>
 
         function flyTo(latitude, longitude) {
           map.flyTo([latitude, longitude], 15, { duration: 0.45 });
+        }
+
+        function zoomIn() {
+          map.zoomIn();
+        }
+
+        function zoomOut() {
+          map.zoomOut();
         }
 
         function showUserLocation(latitude, longitude) {
@@ -405,6 +419,8 @@ const MAP_HTML = `<!DOCTYPE html>
             fitAll: fitAll,
             flyTo: flyTo,
             showUserLocation: showUserLocation,
+            zoomIn: zoomIn,
+            zoomOut: zoomOut,
           };
           post({ type: "ready" });
         }

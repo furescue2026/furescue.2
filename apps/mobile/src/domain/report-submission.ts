@@ -11,6 +11,9 @@ export type ReportType = (typeof REPORT_TYPES)[number];
 export const REPORT_SPECIES = ["dog", "cat", "unknown"] as const;
 export type ReportSpecies = (typeof REPORT_SPECIES)[number];
 
+export const REPORT_BREEDS = ["aspin", "puspin"] as const;
+export type ReportBreed = (typeof REPORT_BREEDS)[number];
+
 export const URGENCY_LEVELS = ["low", "medium", "high", "critical"] as const;
 export type UrgencyLevel = (typeof URGENCY_LEVELS)[number];
 
@@ -38,6 +41,7 @@ export interface ReportMedia {
 export interface NewReportInput {
   reportType: ReportType;
   species: ReportSpecies;
+  breed?: ReportBreed;
   description: string;
   urgencyLevel: UrgencyLevel;
   animalCount: number;

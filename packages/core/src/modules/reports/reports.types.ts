@@ -49,6 +49,7 @@ export interface NearbyReport {
 export interface CreateReportInput {
   reportType: "stray" | "injured" | "abandoned";
   species: "dog" | "cat" | "unknown";
+  breed?: "aspin" | "puspin";
   description: string;
   urgencyLevel: "low" | "medium" | "high" | "critical";
   animalCount?: number;

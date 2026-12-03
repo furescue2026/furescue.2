@@ -601,16 +601,28 @@ export class MessagingService {
     if (!target) throw new NotFoundError("Person");
     if (target.role.roleName === "admin") return;
 
-    const assigned = await prisma.rescueOperation.findFirst({
-      where: {
-        rescuerUserId: userId,
-        report: { reporterUserId: current.userId, deletedAt: null },
-      },
-      select: { id: true },
-    });
-    if (!assigned) {
+    const [assigned, publishedPoster] = await Promise.all([
+      prisma.rescueOperation.findFirst({
+        where: {
+          rescuerUserId: userId,
+          report: { reporterUserId: current.userId, deletedAt: null },
+        },
+        select: { id: true },
+      }),
+      // The community feed lets a resident ask a pet's poster about a listing.
+      prisma.animal.findFirst({
+        where: {
+          postedByUserId: userId,
+          listingStatus: "published",
+          deletedAt: null,
+        },
+        select: { id: true },
+      }),
+    ]);
+
+    if (!assigned && !publishedPoster) {
       throw new ConflictError(
-        "You can only message the City Vet team or the rescuer assigned to your report",
+        "You can only message the City Vet team, the rescuer assigned to your report, or a pet's poster",
       );
     }
   }

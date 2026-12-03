@@ -19,7 +19,7 @@ import { useReportHistoryViewModel } from "./useReportHistoryViewModel";
 
 /**
  * Dedicated screen for the resident's report history. Kept separate from the
- * send-report form so following up on cases never competes with reporting.
+ * new-report form so following up on cases never competes with reporting.
  */
 export function MyReportsView({ showBack = true }: { showBack?: boolean }) {
   const router = useRouter();
@@ -35,7 +35,7 @@ export function MyReportsView({ showBack = true }: { showBack?: boolean }) {
   const subtitle =
     reports.length === 1 ? "1 report" : `${reports.length} reports`;
 
-  const openReportForm = () => router.push("/send-report" as Href);
+  const openReportForm = () => router.push("/new-report" as Href);
   const openReport = (id: string) =>
     router.push(`/report-detail?id=${encodeURIComponent(id)}` as Href);
 

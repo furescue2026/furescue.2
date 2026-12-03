@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 export default async function AdminReportsPage() {
   // Loaded once. Search and filters run against this list in the browser.
   const reports = await fetchAllPages((page, pageSize) =>
-    reportsService.list({ page, pageSize }),
+    reportsService.list({ page, pageSize, includeDuplicates: true }),
   );
   const cards = reports.map(toReportCardData);
 

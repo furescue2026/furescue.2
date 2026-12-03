@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const reportTypeValues = ["stray", "injured", "abandoned"] as const;
 export const reportSpeciesValues = ["dog", "cat", "unknown"] as const;
+export const reportBreedValues = ["aspin", "puspin"] as const;
 export const urgencyValues = ["low", "medium", "high", "critical"] as const;
 export const reportStatusValues = [
   "submitted",
@@ -21,6 +22,7 @@ const longitude = z.coerce.number().min(-180).max(180);
 export const createReportSchema = z.object({
   reportType: z.enum(reportTypeValues),
   species: z.enum(reportSpeciesValues),
+  breed: z.enum(reportBreedValues).optional(),
   description: z.string().trim().min(10, "Please describe the situation").max(5_000),
   urgencyLevel: z.enum(urgencyValues),
   animalCount: z.coerce.number().int().min(1).max(50).default(1),

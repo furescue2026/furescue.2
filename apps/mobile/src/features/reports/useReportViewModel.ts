@@ -35,7 +35,7 @@ export function useReportViewModel(
   const [uploadingPhotos, setUploadingPhotos] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
 
-  const locate = useCallback(async () => {
+  const locate = useCallback(async (): Promise<Coordinates | null> => {
     setLocating(true);
     setLocationError(null);
 
@@ -43,20 +43,23 @@ export function useReportViewModel(
       const permission = await Location.requestForegroundPermissionsAsync();
       if (permission.status !== "granted") {
         setLocationError(
-          "Location access is off. Turn it on so rescuers can find the animal.",
+          "Location access is off. Turn on location to see your position.",
         );
-        return;
+        return null;
       }
 
       const position = await Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.Balanced,
       });
-      setCoordinates({
+      const next = {
         latitude: position.coords.latitude,
         longitude: position.coords.longitude,
-      });
+      };
+      setCoordinates(next);
+      return next;
     } catch {
       setLocationError("We couldn't get your location. Try again.");
+      return null;
     } finally {
       setLocating(false);
     }

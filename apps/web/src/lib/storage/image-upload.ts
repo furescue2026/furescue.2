@@ -55,10 +55,10 @@ export function imageExtension(type: string): string | null {
 }
 
 /**
- * Stores an uploaded image and returns its public URL. Uses Supabase Storage
+ * Stores an uploaded file and returns its public URL. Uses Supabase Storage
  * when configured, with a local `public/uploads` fallback for development.
  */
-export async function storeImage(
+export async function storeFile(
   file: File,
   folder: string,
   extension: string,
@@ -93,3 +93,5 @@ export async function storeImage(
 
   return `${origin}/uploads/${folder}/${fileName}`;
 }
+
+export const storeImage = storeFile;
