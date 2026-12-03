@@ -73,6 +73,11 @@ export class DefaultAuthRepository implements AuthRepository {
     return cached?.user ?? null;
   }
 
+  async getSessionToken(): Promise<string | null> {
+    const cached = await this.storage.read();
+    return cached?.token ?? null;
+  }
+
   async updateProfile(input: UpdateProfileInput): Promise<AuthUser> {
     const cached = await this.storage.read();
     if (!cached) throw new Error("Sign in to update your profile");

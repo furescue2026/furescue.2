@@ -54,6 +54,8 @@ export interface AuthRepository {
   signup(input: SignupInput): Promise<SignupResult>;
   restoreSession(): Promise<RestoreResult>;
   getCachedUser(): Promise<AuthUser | null>;
+  /** The signed-in session token, or null when signed out. */
+  getSessionToken(): Promise<string | null>;
   updateProfile(input: UpdateProfileInput): Promise<AuthUser>;
   /** Uploads a local profile photo and returns its public URL. */
   uploadProfilePhoto(photo: ProfilePhotoUpload): Promise<string>;

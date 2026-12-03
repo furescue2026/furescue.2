@@ -4,6 +4,7 @@ import { View } from "react-native";
 import { GlassTabBar } from "@/components/glass-tab-bar";
 import { InterviewReminderSnackbar } from "@/features/adoptions/InterviewReminderSnackbar";
 import { useHomeViewModel } from "@/features/auth/useHomeViewModel";
+import { NotificationPermissionSheet } from "@/features/notifications/NotificationPermissionSheet";
 
 export default function TabsLayout() {
   const { user } = useHomeViewModel();
@@ -32,6 +33,8 @@ export default function TabsLayout() {
       {user?.role === "community_user" ? (
         <InterviewReminderSnackbar />
       ) : null}
+
+      {user ? <NotificationPermissionSheet /> : null}
     </View>
   );
 }
