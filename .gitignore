@@ -15,8 +15,7 @@ apps/mobile/credentials.json
 *.keystore
 *.jks
 
-# Push notification credentials
-apps/mobile/google-services.json
+# Push notification credentials (client config is committed; server keys are not)
 *fcm-v1*.json
 *firebase-adminsdk*.json
 

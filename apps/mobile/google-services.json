@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1063896699933",
+    "project_id": "furescue-d8aad",
+    "storage_bucket": "furescue-d8aad.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1063896699933:android:661e360e4016f87eec22f4",
+        "android_client_info": {
+          "package_name": "com.akeroshii.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCSrlOG_Wf3gKl2wE2hgd9vNWNdGgjuj-I"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
