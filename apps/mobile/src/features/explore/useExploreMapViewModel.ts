@@ -8,6 +8,7 @@ import {
   type ReportMapMarker,
   type ReportStatusFilter,
 } from "@/domain/report-map";
+import { useLiveRefresh } from "@/hooks/use-live-refresh";
 
 /**
  * Presentation state for the Explore map. Filtering and counts are pure
@@ -69,6 +70,10 @@ export function useExploreMapViewModel(
     setSelectedId((current) => (current === id ? null : id));
   }, []);
 
+  const { refreshing, refresh } = useLiveRefresh(load, {
+    onError: () => setError("Couldn't load reports around you."),
+  });
+
   return {
     counts,
     visible,
@@ -78,6 +83,8 @@ export function useExploreMapViewModel(
     selectedId,
     select,
     loading,
+    refreshing,
+    refresh,
     error,
     reload: load,
   };

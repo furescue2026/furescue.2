@@ -255,6 +255,13 @@ enum NotificationChannel {
   @@map("notification_channel")
 }
 
+enum DevicePlatform {
+  ios
+  android
+
+  @@map("device_platform")
+}
+
 enum LearningCategory {
   dog_behavior
   cat_behavior
@@ -379,6 +386,7 @@ model User {
   messagesSent             Message[]
   messageDeletions         MessageDeletion[]
   notifications            Notification[]
+  deviceTokens             DeviceToken[]
   learningModulesCreated   LearningModule[]          @relation("LearningModuleAuthor")
   learningProgress         UserLearningProgress[]
   quizAttempts             QuizAttempt[]
@@ -830,6 +838,22 @@ model Notification {
   @@index([recipientUserId, isRead])
   @@index([referenceType, referenceId])
   @@map("notifications")
+}
+
+model DeviceToken {
+  id            String         @id @default(uuid()) @db.Uuid
+  userId        String         @map("user_id") @db.Uuid
+  expoPushToken String         @unique @map("expo_push_token") @db.VarChar(255)
+  platform      DevicePlatform
+  deviceId      String?        @map("device_id") @db.VarChar(128)
+  lastSeenAt    DateTime       @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("device_tokens")
 }
 
 // ---------------------------------------------------------------------------

@@ -6,6 +6,7 @@ import { useCallback } from "react";
 import {
   Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -54,7 +55,8 @@ const WEB_BLUR =
 
 export function RescuerHomeView() {
   const router = useRouter();
-  const { home, reports, loading, error, reload } = useRescuerHomeViewModel();
+  const { home, reports, loading, refreshing, refresh, error, reload } =
+    useRescuerHomeViewModel();
 
   useFocusEffect(
     useCallback(() => {
@@ -72,6 +74,14 @@ export function RescuerHomeView() {
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={refresh}
+              tintColor={Brand.clay}
+              colors={[Brand.clay]}
+            />
+          }
         >
           <View style={styles.header}>
             <View>

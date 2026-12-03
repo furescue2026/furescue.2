@@ -34,8 +34,11 @@ export interface AdoptableAnimal {
   temperament: string | null;
   description: string | null;
   primaryPhotoUrl: string | null;
+  model3dUrl: string | null;
+  model3dThumbnailUrl: string | null;
   intakeDate: string | null;
   createdAt: string;
+  updatedAt: string;
   lifecycleStatus: string;
   listingStatus: string;
   media: Array<{ fileUrl: string }>;
@@ -53,7 +56,7 @@ export interface AdoptionApplicationInput {
   otherPetsDetails?: string;
   priorPetExperience?: string;
   reasonForAdopting: string;
-  validIdUrl: string;
+  validIdUrl?: string;
   homePhotoUrl?: string;
 }
 
@@ -79,10 +82,6 @@ export interface AdoptionDraft {
 
 /** Checks the resident's answers before anything is uploaded or sent. */
 export function adoptionDraftError(draft: AdoptionDraft): string | null {
-  if (!draft.validIdUrl) {
-    return "Attach a photo of a valid ID so the team can verify you.";
-  }
-
   const reason = draft.reasonForAdopting.trim();
   if (reason.length < 20) {
     return "Tell the team a little more about why you want to adopt (at least 20 characters).";
@@ -122,7 +121,7 @@ export function adoptionDraftToInput(
       : undefined,
     priorPetExperience: draft.priorPetExperience.trim() || undefined,
     reasonForAdopting: draft.reasonForAdopting.trim(),
-    validIdUrl: draft.validIdUrl ?? "",
+    validIdUrl: draft.validIdUrl ?? undefined,
     homePhotoUrl: draft.homePhotoUrl ?? undefined,
   };
 }

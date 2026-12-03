@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { animalsDataSource } from "@/data";
 import type { AnimalsDataSource } from "@/data";
 import type { Animal } from "@/domain/animals";
+import { useLiveRefresh } from "@/hooks/use-live-refresh";
 
 interface AnimalsOptions {
   data?: AnimalsDataSource;
@@ -55,5 +56,12 @@ export function useAnimalsViewModel({ data = animalsDataSource }: AnimalsOptions
     }
   }, [load]);
 
-  return { animals, loading, error, reload };
+  const { refreshing, refresh } = useLiveRefresh(load, {
+    onError: (cause) =>
+      setError(
+        cause instanceof Error ? cause.message : "Couldn't load the animals.",
+      ),
+  });
+
+  return { animals, loading, refreshing, refresh, error, reload };
 }

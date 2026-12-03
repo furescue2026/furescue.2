@@ -109,6 +109,8 @@ export interface Animal {
   intakeDate: string | null;
   adoptedDate: string | null;
   primaryPhotoUrl: string | null;
+  model3dUrl: string | null;
+  model3dThumbnailUrl: string | null;
   description: string | null;
   createdAt: string;
   media: AnimalMedia[];

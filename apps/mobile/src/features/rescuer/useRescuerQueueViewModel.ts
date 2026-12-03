@@ -4,6 +4,7 @@ import { rescuerQueueDataSource } from "@/data";
 import { selectRescuerQueue, type QueuedReport } from "@/domain/rescuer";
 
 import type { RescuerQueueDataSource } from "@/data/rescuer-queue";
+import { useLiveRefresh } from "@/hooks/use-live-refresh";
 
 interface Options {
   data?: RescuerQueueDataSource;
@@ -47,5 +48,9 @@ export function useRescuerQueueViewModel({
     }
   }, [load]);
 
-  return { reports, loading, error, reload };
+  const { refreshing, refresh } = useLiveRefresh(load, {
+    onError: () => setError("Couldn't load the queue."),
+  });
+
+  return { reports, loading, refreshing, refresh, error, reload };
 }

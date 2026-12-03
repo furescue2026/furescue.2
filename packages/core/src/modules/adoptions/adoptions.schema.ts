@@ -22,7 +22,7 @@ export const createAdoptionSchema = z.object({
   otherPetsDetails: z.string().trim().max(255).optional(),
   priorPetExperience: z.string().trim().max(5_000).optional(),
   reasonForAdopting: z.string().trim().min(20).max(5_000),
-  validIdUrl: z.string().url().max(255),
+  validIdUrl: z.union([z.string().url().max(255), z.literal("")]).optional(),
   homePhotoUrl: z.string().url().max(255).optional(),
   receiptReferenceNo: z.string().trim().max(60).optional(),
 });

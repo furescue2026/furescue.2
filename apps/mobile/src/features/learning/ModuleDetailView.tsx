@@ -4,6 +4,7 @@ import {
   Image,
   Linking,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -32,7 +33,8 @@ import { useModuleDetailViewModel } from "./useModuleDetailViewModel";
 /** One published course with every lesson's full content. */
 export function ModuleDetailView({ id }: { id: number }) {
   const router = useRouter();
-  const { module, loading, error, reload } = useModuleDetailViewModel(id);
+  const { module, loading, refreshing, refresh, error, reload } =
+    useModuleDetailViewModel(id);
 
   return (
     <View style={styles.root}>
@@ -45,14 +47,19 @@ export function ModuleDetailView({ id }: { id: number }) {
               {module ? CATEGORY_LABEL[module.category] : "City Vet learning"}
             </Text>
           </View>
-          <View style={styles.headerBadge}>
-            <BookIcon size={17} color={Brand.forest} />
-          </View>
         </View>
 
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={refresh}
+              tintColor={Brand.clay}
+              colors={[Brand.clay]}
+            />
+          }
         >
           {loading && !module ? <DetailSkeleton /> : null}
 
@@ -225,16 +232,6 @@ const styles = StyleSheet.create({
     letterSpacing: 1.2,
     textTransform: "uppercase",
     color: Brand.ink55,
-  },
-  headerBadge: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 1,
-    borderColor: Brand.line,
-    backgroundColor: Brand.paper,
-    alignItems: "center",
-    justifyContent: "center",
   },
   content: {
     width: "100%",

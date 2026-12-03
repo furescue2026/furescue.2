@@ -13,6 +13,7 @@ import {
 } from "@/domain/rescuer-reports";
 
 import type { RescuerHomeDataSource } from "@/data/rescuer-home";
+import { useLiveRefresh } from "@/hooks/use-live-refresh";
 
 interface Options {
   auth?: AuthRepository;
@@ -88,5 +89,18 @@ export function useRescuerProfileViewModel({
 
   const signOut = () => auth.signOut();
 
-  return { user, profile, loading, error, reload, signOut };
+  const { refreshing, refresh } = useLiveRefresh(load, {
+    onError: () => setError("Couldn't load your workload."),
+  });
+
+  return {
+    user,
+    profile,
+    loading,
+    refreshing,
+    refresh,
+    error,
+    reload,
+    signOut,
+  };
 }

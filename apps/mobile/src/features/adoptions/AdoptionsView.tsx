@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from "react";
 import {
   Image,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -37,7 +38,8 @@ type Filter = "all" | AdoptionStatus;
 
 export function AdoptionsView() {
   const router = useRouter();
-  const { adoptions, loading, error, reload } = useAdoptionsViewModel();
+  const { adoptions, loading, refreshing, refresh, error, reload } =
+    useAdoptionsViewModel();
   const [filter, setFilter] = useState<Filter>("all");
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
@@ -95,6 +97,14 @@ export function AdoptionsView() {
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={refresh}
+              tintColor={Brand.clay}
+              colors={[Brand.clay]}
+            />
+          }
         >
           <View style={styles.intro}>
             <Text style={styles.introEyebrow}>Read-only</Text>

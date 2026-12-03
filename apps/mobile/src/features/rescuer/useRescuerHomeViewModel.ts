@@ -14,6 +14,7 @@ import {
 } from "@/domain/rescuer-reports";
 
 import type { RescuerHomeDataSource } from "@/data/rescuer-home";
+import { useLiveRefresh } from "@/hooks/use-live-refresh";
 
 interface RescuerHomeOptions {
   auth?: AuthRepository;
@@ -79,11 +80,18 @@ export function useRescuerHomeViewModel({
   const firstName = user?.firstName?.trim() || "rescuer";
   const signOut = () => auth.signOut();
 
+  const { refreshing, refresh } = useLiveRefresh(load, {
+    onError: (cause) =>
+      setError(cause instanceof Error ? cause.message : "Couldn't load your shift."),
+  });
+
   return {
     firstName,
     home,
     reports,
     loading,
+    refreshing,
+    refresh,
     error,
     reload,
     signOut,

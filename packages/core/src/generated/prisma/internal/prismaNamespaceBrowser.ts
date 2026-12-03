@@ -72,6 +72,7 @@ export const ModelName = {
   Message: 'Message',
   MessageDeletion: 'MessageDeletion',
   Notification: 'Notification',
+  DeviceToken: 'DeviceToken',
   LearningModule: 'LearningModule',
   Lesson: 'Lesson',
   Quiz: 'Quiz',
@@ -455,6 +456,20 @@ export const NotificationScalarFieldEnum = {
 } as const
 
 export type NotificationScalarFieldEnum = (typeof NotificationScalarFieldEnum)[keyof typeof NotificationScalarFieldEnum]
+
+
+export const DeviceTokenScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  expoPushToken: 'expoPushToken',
+  platform: 'platform',
+  deviceId: 'deviceId',
+  lastSeenAt: 'lastSeenAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type DeviceTokenScalarFieldEnum = (typeof DeviceTokenScalarFieldEnum)[keyof typeof DeviceTokenScalarFieldEnum]
 
 
 export const LearningModuleScalarFieldEnum = {

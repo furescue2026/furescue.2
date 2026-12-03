@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { learningDataSource } from "@/data";
 import type { LearningDataSource } from "@/data";
 import type { LearningModuleSummary } from "@/domain/learning";
+import { useLiveRefresh } from "@/hooks/use-live-refresh";
 
 interface ModulesOptions {
   data?: LearningDataSource;
@@ -60,5 +61,10 @@ export function useModulesViewModel({
     }
   }, [load]);
 
-  return { modules, loading, error, reload };
+  const { refreshing, refresh } = useLiveRefresh(load, {
+    onError: (cause) =>
+      setError(messageFor(cause, "We couldn't load the modules.")),
+  });
+
+  return { modules, loading, refreshing, refresh, error, reload };
 }

@@ -8,6 +8,7 @@ import {
 } from "@/domain/rescuer";
 
 import type { RescuerHomeDataSource } from "@/data/rescuer-home";
+import { useLiveRefresh } from "@/hooks/use-live-refresh";
 
 interface Options {
   data?: RescuerHomeDataSource;
@@ -68,6 +69,8 @@ export function useRescuerAssignmentsViewModel({
       setRefreshing(false);
     }
   }, [load]);
+
+  useLiveRefresh(load);
 
   const visible = useMemo(
     () => selectAssignmentBoard(assignments, { search, filter }),

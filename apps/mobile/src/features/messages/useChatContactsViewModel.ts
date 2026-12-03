@@ -7,6 +7,7 @@ import {
   rescuerAssignmentsDataSource,
 } from "@/data";
 import { selectRescuerContacts } from "@/domain/rescuer";
+import { useLiveRefresh } from "@/hooks/use-live-refresh";
 
 import type {
   ChatPreviewDataSource,
@@ -124,5 +125,9 @@ export function useChatContactsViewModel({
     }
   }, [load]);
 
-  return { contacts, viewerRole, loading, error, reload };
+  const { refreshing, refresh } = useLiveRefresh(load, {
+    onError: () => setError("Couldn't load your contacts."),
+  });
+
+  return { contacts, viewerRole, loading, refreshing, refresh, error, reload };
 }

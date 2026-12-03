@@ -278,6 +278,83 @@ export class HealthService {
     return log;
   }
 
+  async deleteRecord(animalId: string, recordId: string, actor?: Actor) {
+    const staff = requireRole(actor, "admin", "rescuer");
+    await this.requireAnimal(animalId);
+
+    const existing = await prisma.healthRecord.findFirst({
+      where: { id: recordId, animalId },
+    });
+    if (!existing) throw new NotFoundError("Health record");
+
+    await prisma.$transaction(async (tx) => {
+      await this.repo.deleteRecord(recordId, tx);
+      await writeAuditLog(tx, {
+        userId: staff.userId,
+        action: "delete_health_record",
+        entityType: "health_record",
+        entityId: recordId,
+        oldValue: {
+          animalId,
+          recordType: existing.recordType,
+          recordDate: existing.recordDate.toISOString(),
+        },
+      });
+    });
+
+    return { id: recordId };
+  }
+
+  async deleteVaccination(animalId: string, vaccinationId: string, actor?: Actor) {
+    const staff = requireRole(actor, "admin", "rescuer");
+    await this.requireAnimal(animalId);
+
+    const existing = await prisma.vaccination.findFirst({
+      where: { id: vaccinationId, animalId },
+    });
+    if (!existing) throw new NotFoundError("Vaccination");
+
+    await prisma.$transaction(async (tx) => {
+      await this.repo.deleteVaccination(vaccinationId, tx);
+      await writeAuditLog(tx, {
+        userId: staff.userId,
+        action: "delete_vaccination",
+        entityType: "vaccination",
+        entityId: vaccinationId,
+        oldValue: {
+          animalId,
+          vaccineName: existing.vaccineName,
+          dateGiven: existing.dateGiven.toISOString(),
+        },
+      });
+    });
+
+    return { id: vaccinationId };
+  }
+
+  async deleteHeartRate(animalId: string, heartRateId: string, actor?: Actor) {
+    const staff = requireRole(actor, "admin", "rescuer");
+    await this.requireAnimal(animalId);
+
+    const existing = await prisma.heartRateLog.findFirst({
+      where: { id: heartRateId, animalId },
+    });
+    if (!existing) throw new NotFoundError("Heart rate reading");
+
+    await prisma.$transaction(async (tx) => {
+      await this.repo.deleteHeartRate(heartRateId, tx);
+      await writeAuditLog(tx, {
+        userId: staff.userId,
+        action: "delete_heart_rate",
+        entityType: "heart_rate_log",
+        entityId: heartRateId,
+        oldValue: { animalId, bpm: existing.heartRateBpm },
+      });
+    });
+
+    return { id: heartRateId };
+  }
+
   /** Cross-animal lists for the admin health console. */
   async listAllRecords(actor?: Actor) {
     requireRole(actor, "admin", "rescuer");

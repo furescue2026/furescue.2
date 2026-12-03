@@ -1,7 +1,7 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter, type Href } from "expo-router";
 import { useCallback, type ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
@@ -16,17 +16,20 @@ import {
   PhoneIcon,
   ShieldIcon,
 } from "@/components/icons";
+import { NotificationBell } from "@/components/notification-bell";
 import { UserAvatar } from "@/components/user-avatar";
 import { Skeleton } from "@/components/skeleton";
 import { Brand, FontFamily } from "@/constants/theme";
+import { useNotificationBadge } from "@/features/notifications/useNotificationBadge";
 
 import { useRescuerProfileViewModel } from "./useRescuerProfileViewModel";
 
 /** Profile tab for the rescuer shell: identity, field record, account, links. */
 export function RescuerProfileView() {
   const router = useRouter();
-  const { user, profile, loading, error, reload, signOut } =
+  const { user, profile, loading, refreshing, refresh, error, reload, signOut } =
     useRescuerProfileViewModel();
+  const notificationCount = useNotificationBadge();
 
   useFocusEffect(
     useCallback(() => {
@@ -47,15 +50,29 @@ export function RescuerProfileView() {
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={refresh}
+              tintColor={Brand.clay}
+              colors={[Brand.clay]}
+            />
+          }
         >
           <View style={styles.pageHead}>
-            <View>
+            <View style={styles.pageHeadText}>
               <Text style={styles.eyebrow}>Profile</Text>
               <Text style={styles.pageTitle}>Your field account</Text>
             </View>
-            <View style={styles.rolePill}>
-              <ShieldIcon size={13} color={Brand.moss} />
-              <Text style={styles.rolePillText}>Rescuer</Text>
+            <View style={styles.headActions}>
+              <View style={styles.rolePill}>
+                <ShieldIcon size={13} color={Brand.moss} />
+                <Text style={styles.rolePillText}>Rescuer</Text>
+              </View>
+              <NotificationBell
+                count={notificationCount}
+                onPress={() => router.push("/notifications" as Href)}
+              />
             </View>
           </View>
 
@@ -396,6 +413,12 @@ const styles = StyleSheet.create({
     lineHeight: 32,
     letterSpacing: -0.8,
     color: Brand.ink,
+  },
+  pageHeadText: { flex: 1 },
+  headActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   rolePill: {
     marginTop: 4,

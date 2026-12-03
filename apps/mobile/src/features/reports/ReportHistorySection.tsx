@@ -171,8 +171,8 @@ function ReportCard({
         <View style={styles.cardIdentity}>
           <Text style={styles.cardCode}>{report.reportCode}</Text>
           <Text style={styles.cardMeta}>
-            {REPORT_TYPE_LABEL[report.reportType]} ·{" "}
-            {SPECIES_LABEL[report.species]} ·{" "}
+            {REPORT_TYPE_LABEL[report.reportType]},{" "}
+            {SPECIES_LABEL[report.species]},{" "}
             {URGENCY_LABEL[report.urgencyLevel]} urgency
           </Text>
         </View>
@@ -195,9 +195,7 @@ function ReportCard({
       {report.latestUpdate ? (
         <View style={styles.update}>
           <Text style={styles.updateTitle}>
-            Latest update ·{" "}
-            {REPORT_STATUS_META[report.latestUpdate.status].label} ·{" "}
-            {formatReportDate(report.latestUpdate.changedAt)}
+            {`Latest update: ${REPORT_STATUS_META[report.latestUpdate.status].label}, ${formatReportDate(report.latestUpdate.changedAt)}`}
           </Text>
           {report.latestUpdate.remarks ? (
             <Text style={styles.updateBody}>

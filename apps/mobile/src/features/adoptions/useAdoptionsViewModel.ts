@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { adoptionsDataSource } from "@/data";
 import type { AdoptionsDataSource } from "@/data";
 import type { AdoptionRequest } from "@/domain/adoptions";
+import { useLiveRefresh } from "@/hooks/use-live-refresh";
 
 interface AdoptionsOptions {
   data?: AdoptionsDataSource;
@@ -56,5 +57,12 @@ export function useAdoptionsViewModel({
     }
   }, [load]);
 
-  return { adoptions, loading, error, reload };
+  const { refreshing, refresh } = useLiveRefresh(load, {
+    onError: (cause) =>
+      setError(
+        cause instanceof Error ? cause.message : "Couldn't load the adoptions.",
+      ),
+  });
+
+  return { adoptions, loading, refreshing, refresh, error, reload };
 }

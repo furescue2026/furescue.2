@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { reportHistoryDataSource } from "@/data";
 import type { ReportHistoryDataSource } from "@/data";
 import type { MyReport } from "@/domain/report-submission";
+import { useLiveRefresh } from "@/hooks/use-live-refresh";
 
 const LOAD_ERROR = "We couldn't load that report.";
 const MISSING_ERROR = "We couldn't find that report.";
@@ -38,5 +39,9 @@ export function useReportDetailViewModel(
 
   const reload = useCallback(() => load(), [load]);
 
-  return { report, loading, error, reload };
+  const { refreshing, refresh } = useLiveRefresh(load, {
+    onError: () => setError(LOAD_ERROR),
+  });
+
+  return { report, loading, refreshing, refresh, error, reload };
 }

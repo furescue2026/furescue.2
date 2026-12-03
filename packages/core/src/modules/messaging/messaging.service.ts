@@ -866,7 +866,7 @@ export class MessagingService {
     query: ListMessagingNotificationsQuery,
     actor?: Actor,
   ): Promise<Paginated<MessagingNotificationRow>> {
-    const current = requireRole(actor, "admin");
+    const current = requireActor(actor);
     const pagination = normalizePagination(query);
     const page = await this.repo.listNotifications(
       current.userId,
@@ -880,7 +880,7 @@ export class MessagingService {
   }
 
   async getNotificationCounts(actor?: Actor): Promise<NotificationCounts> {
-    const current = requireRole(actor, "admin");
+    const current = requireActor(actor);
     const groups = await this.repo.notificationCounts(current.userId);
     let read = 0;
     let unread = 0;
@@ -892,14 +892,14 @@ export class MessagingService {
   }
 
   async markNotificationRead(id: string, isRead: boolean, actor?: Actor) {
-    const current = requireRole(actor, "admin");
+    const current = requireActor(actor);
     const result = await this.repo.markNotificationRead(id, isRead, current.userId);
     if (result.count === 0) throw new NotFoundError("Notification");
     return { id, isRead };
   }
 
   async markAllNotificationsRead(actor?: Actor) {
-    const current = requireRole(actor, "admin");
+    const current = requireActor(actor);
     const result = await this.repo.markAllNotificationsRead(current.userId);
     return { updated: result.count };
   }
@@ -910,22 +910,15 @@ export class MessagingService {
 
   async getCounts(actor?: Actor): Promise<MessagingCounts> {
     const current = requireRole(actor, "admin");
-    const conversations = await this.repo.lastMessages();
+    const [conversations, unread] = await Promise.all([
+      this.repo.lastMessages(),
+      this.repo.countUnreadMessages(current.userId),
+    ]);
     let needsReply = 0;
-    let unread = 0;
 
     for (const conversation of conversations) {
       const lastMessage = conversation.messages[0];
       if (lastMessage && lastMessage.senderUserId !== current.userId) needsReply += 1;
-
-      const mine = conversation.participants.find(
-        (participant) => participant.userId === current.userId,
-      );
-      unread += await this.repo.countUnread(
-        conversation.id,
-        current.userId,
-        mine?.lastReadAt ?? null,
-      );
     }
 
     return {

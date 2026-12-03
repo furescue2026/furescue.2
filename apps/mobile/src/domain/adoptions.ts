@@ -56,6 +56,7 @@ export interface AdoptionRequest {
   requestCode: string;
   status: AdoptionStatus;
   createdAt: string;
+  updatedAt: string;
   animal: AdoptionAnimal;
   adopter: AdoptionAdopter;
   reviewer: AdoptionReviewer | null;

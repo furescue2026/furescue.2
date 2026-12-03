@@ -2,7 +2,6 @@
 
 import {
   ArrowUpRight,
-  Bell,
   ChevronDown,
   ExternalLink,
   LogOut,
@@ -15,6 +14,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { AdminNotificationBell } from "@/components/admin/admin-notification-bell";
 import { PawMark, Wordmark } from "@/components/brand";
 import { UserAvatar } from "@/components/ui/user-avatar";
 
@@ -32,40 +32,7 @@ export function AdminNavbar({
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const [unread, setUnread] = useState(unreadNotifications);
   const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setUnread(unreadNotifications);
-  }, [unreadNotifications]);
-
-  // Keep the bell badge live without waiting for a full navigation.
-  useEffect(() => {
-    let cancelled = false;
-
-    async function refresh() {
-      try {
-        const response = await fetch("/api/admin/notifications/unread-count");
-        if (!response.ok) return;
-        const payload = (await response.json()) as { data?: { unread?: number } };
-        if (!cancelled && typeof payload.data?.unread === "number") {
-          setUnread(payload.data.unread);
-        }
-      } catch {
-        // Realtime is an enhancement; the server-rendered value remains.
-      }
-    }
-
-    function handleRealtime() {
-      void refresh();
-    }
-
-    window.addEventListener("admin:realtime", handleRealtime);
-    return () => {
-      cancelled = true;
-      window.removeEventListener("admin:realtime", handleRealtime);
-    };
-  }, []);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -150,20 +117,7 @@ export function AdminNavbar({
       </Link>
 
       <div className="ml-auto flex items-center gap-1">
-        <Link
-          href="/admin/notifications"
-          aria-label={
-            unread > 0 ? `Notifications, ${unread} unread` : "Notifications"
-          }
-          className="relative grid h-9 w-9 place-items-center rounded-lg text-ink/55 transition-colors hover:bg-ink/5 hover:text-ink"
-        >
-          <Bell className="h-5 w-5" strokeWidth={1.8} />
-          {unread > 0 && (
-            <span className="absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-[#d64545] px-1 text-[0.5625rem] font-semibold leading-none text-white">
-              {unread > 9 ? "9+" : unread}
-            </span>
-          )}
-        </Link>
+        <AdminNotificationBell initialUnread={unreadNotifications} />
 
         <div ref={menuRef} className="relative">
         <button

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import {
   adoptionsService,
+  animalsService,
   authService,
   messagingService,
   reportsService,
@@ -20,14 +21,26 @@ export async function GET() {
   if (auth.response) return auth.response;
 
   try {
-    const [submitted, pendingRescuers, adoptions, messaging, pendingOffers] =
-      await Promise.all([
-        reportsService.list({ status: "submitted", pageSize: 1 }),
-        authService.listPendingRescuers(),
-        adoptionsService.getCounts(),
-        messagingService.getCounts(auth.actor),
-        rescuesService.countPendingOffers(),
-      ]);
+    const [
+      submitted,
+      pendingRescuers,
+      adoptions,
+      messaging,
+      pendingOffers,
+      animalCounts,
+      communityPending,
+    ] = await Promise.all([
+      reportsService.list({ status: "submitted", pageSize: 1 }),
+      authService.listPendingRescuers(),
+      adoptionsService.getCounts(),
+      messagingService.getCounts(auth.actor),
+      rescuesService.countPendingOffers(),
+      animalsService.getAdminCounts(),
+      animalsService.list(
+        { listingStatus: "pending_review", originType: "community_post", pageSize: 1 },
+        auth.actor,
+      ),
+    ]);
 
     return NextResponse.json({
       ok: true,
@@ -38,6 +51,11 @@ export async function GET() {
           "/admin/adoptions": adoptions.pending,
           "/admin/users": pendingRescuers.length,
           "/admin/messaging": messaging.unread,
+          "/admin/animals": Math.max(
+            0,
+            animalCounts.pendingReview - communityPending.meta.total,
+          ),
+          "/admin/community": communityPending.meta.total,
         },
       },
     });

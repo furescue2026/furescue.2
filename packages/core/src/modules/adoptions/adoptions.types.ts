@@ -32,7 +32,7 @@ export interface CreateAdoptionInput {
   otherPetsDetails?: string;
   priorPetExperience?: string;
   reasonForAdopting: string;
-  validIdUrl: string;
+  validIdUrl?: string;
   homePhotoUrl?: string;
   receiptReferenceNo?: string;
 }

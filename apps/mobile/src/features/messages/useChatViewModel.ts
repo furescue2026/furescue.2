@@ -30,6 +30,7 @@ export function useChatViewModel(
   const [pending, setPending] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [ready, setReady] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -120,6 +121,19 @@ export function useChatViewModel(
     }, [applyThread, contactUserId, messages]),
   );
 
+  const refresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      const next = await messages.loadThread(contactUserId);
+      if (next) applyThread(next);
+      setLoadError(null);
+    } catch {
+      setLoadError("Couldn't load this chat.");
+    } finally {
+      setRefreshing(false);
+    }
+  }, [applyThread, contactUserId, messages]);
+
   const send = useCallback(
     (raw: string) => {
       const body = raw.trim();
@@ -194,6 +208,8 @@ export function useChatViewModel(
     messages: pending.length > 0 ? [...items, ...pending] : items,
     loading,
     ready,
+    refreshing,
+    refresh,
     error,
     loadError,
     send,

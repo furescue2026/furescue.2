@@ -6,6 +6,7 @@ import {
   adoptionApplicationDataSource,
   chatPreviewDataSource,
   communityDataSource,
+  notificationsDataSource,
   reportHistoryDataSource,
   rescuerHomeDataSource,
 } from "@/data";
@@ -13,6 +14,7 @@ import type {
   AdoptionApplicationDataSource,
   ChatPreviewDataSource,
   CommunityDataSource,
+  NotificationsDataSource,
   ReportHistoryDataSource,
 } from "@/data";
 import type { RescuerHomeData } from "@/domain/rescuer";
@@ -20,12 +22,21 @@ import type { RescuerHomeData } from "@/domain/rescuer";
 import type { RescuerHomeDataSource } from "@/data/rescuer-home";
 
 /** How often the shell refreshes its badge counters. */
-const POLL_MS = 15_000;
+const POLL_MS = 5_000;
 const SEEN_KEY = "furescue.tab-badges-seen";
 const SEEN_AT_KEY = "furescue.tab-badges-seen-at";
 
 /** Resident tabs whose badge counts items newer than the last visit. */
-const RESIDENT_TIMESTAMP_TABS = ["index", "report", "animals-tab"] as const;
+const RESIDENT_TIMESTAMP_TABS = ["index", "report", "animals-tab", "profile"] as const;
+
+/** Application states the team owns; the resident's own submission is skipped. */
+const REVIEWED_APPLICATION_STATES = new Set([
+  "under_review",
+  "interview_scheduled",
+  "approved",
+  "rejected",
+  "completed",
+]);
 
 type TabCounts = Record<string, number>;
 type SeenAt = Record<string, number>;
@@ -39,11 +50,11 @@ interface ResidentSources {
 
 interface Options extends ResidentSources {
   home?: RescuerHomeDataSource;
+  notifications?: NotificationsDataSource;
 }
 
 function countsFrom(home: RescuerHomeData): TabCounts {
   return {
-    index: home.unreadNotifications,
     queue: home.queueCount,
     messages: home.unreadMessages,
   };
@@ -60,6 +71,17 @@ function countSince<T>(
     const time = Date.parse(value);
     return !Number.isNaN(time) && time > since;
   }).length;
+}
+
+/** The most recent of an item's created/updated timestamps. */
+function latestTouch(created: string, updated?: string | null): string {
+  const createdTime = Date.parse(created);
+  const updatedTime = updated ? Date.parse(updated) : Number.NaN;
+  const newest = Math.max(
+    Number.isNaN(createdTime) ? 0 : createdTime,
+    Number.isNaN(updatedTime) ? 0 : updatedTime,
+  );
+  return newest > 0 ? new Date(newest).toISOString() : created;
 }
 
 async function readMap(key: string): Promise<Record<string, number>> {
@@ -103,9 +125,11 @@ export function useTabBadges(
     community = communityDataSource,
     previews = chatPreviewDataSource,
     reports = reportHistoryDataSource,
+    notifications = notificationsDataSource,
   }: Options = {},
 ) {
   const [counts, setCounts] = useState<TabCounts>({});
+  const [notificationUnread, setNotificationUnread] = useState(0);
   const [seen, setSeen] = useState<TabCounts>({});
   const seenAt = useRef<SeenAt>({});
 
@@ -124,10 +148,11 @@ export function useTabBadges(
   }, []);
 
   const residentCounts = useCallback(async (): Promise<TabCounts> => {
-    const [posts, history, animals, chatPreviews] = await Promise.all([
+    const [posts, history, animals, myApplications, chatPreviews] = await Promise.all([
       community.loadFeed(),
       reports.listMyReports(),
       applications.loadAvailableAnimals(),
+      applications.loadMyApplications(),
       previews.loadPreviews(),
     ]);
 
@@ -144,7 +169,11 @@ export function useTabBadges(
     const since = (tab: string) => seenAt.current[tab] ?? now;
 
     return {
-      index: countSince(posts, (post) => post.createdAt, since("index")),
+      index: countSince(
+        posts.filter((post) => post.listingStatus === "published"),
+        (post) => post.createdAt,
+        since("index"),
+      ),
       report: countSince(
         history,
         (report) => report.latestUpdate?.changedAt,
@@ -152,8 +181,15 @@ export function useTabBadges(
       ),
       "animals-tab": countSince(
         animals,
-        (animal) => animal.createdAt,
+        (animal) => latestTouch(animal.createdAt, animal.updatedAt),
         since("animals-tab"),
+      ),
+      profile: countSince(
+        myApplications.filter((application) =>
+          REVIEWED_APPLICATION_STATES.has(application.status),
+        ),
+        (application) => application.updatedAt ?? application.reviewedAt,
+        since("profile"),
       ),
       messages: chatPreviews.reduce(
         (total, preview) => total + preview.unreadCount,
@@ -165,7 +201,12 @@ export function useTabBadges(
   const refresh = useCallback(async () => {
     if (role === "rescuer") {
       try {
-        setCounts(countsFrom(await home.loadHome()));
+        const [homeData, unread] = await Promise.all([
+          home.loadHome(),
+          notifications.unreadCount().catch(() => null),
+        ]);
+        setCounts(countsFrom(homeData));
+        if (unread !== null) setNotificationUnread(unread);
       } catch {
         // Badges are an enhancement; keep the last known values.
       }
@@ -174,7 +215,12 @@ export function useTabBadges(
 
     if (role === "community_user") {
       try {
-        setCounts(await residentCounts());
+        const [resident, unread] = await Promise.all([
+          residentCounts(),
+          notifications.unreadCount().catch(() => null),
+        ]);
+        setCounts(resident);
+        if (unread !== null) setNotificationUnread(unread);
       } catch {
         // Keep the last known values on a network hiccup.
       }
@@ -182,7 +228,8 @@ export function useTabBadges(
     }
 
     setCounts({});
-  }, [home, residentCounts, role]);
+    setNotificationUnread(0);
+  }, [home, notifications, residentCounts, role]);
 
   useEffect(() => {
     if (role !== "rescuer" && role !== "community_user") {
@@ -190,14 +237,28 @@ export function useTabBadges(
       return;
     }
 
-    void refresh();
-    const timer = setInterval(() => void refresh(), POLL_MS);
+    let timer: ReturnType<typeof setInterval> | null = null;
+
+    const start = () => {
+      if (timer) return;
+      void refresh();
+      timer = setInterval(() => void refresh(), POLL_MS);
+    };
+
+    const stop = () => {
+      if (!timer) return;
+      clearInterval(timer);
+      timer = null;
+    };
+
+    start();
     const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") void refresh();
+      if (state === "active") start();
+      else stop();
     });
 
     return () => {
-      clearInterval(timer);
+      stop();
       subscription.remove();
     };
   }, [refresh, role]);
@@ -224,11 +285,14 @@ export function useTabBadges(
   );
 
   const unseen = (name: string) => {
-    if (role === "community_user" && isTimestampTab(name)) {
-      return counts[name] ?? 0;
-    }
-    return Math.max(0, (counts[name] ?? 0) - (seen[name] ?? 0));
+    const base =
+      role === "community_user" && isTimestampTab(name)
+        ? (counts[name] ?? 0)
+        : Math.max(0, (counts[name] ?? 0) - (seen[name] ?? 0));
+
+    // Unread notifications live on the Profile tab, next to the bell.
+    return name === "profile" ? base + notificationUnread : base;
   };
 
-  return { unseen, markSeen };
+  return { unseen, markSeen, refresh };
 }

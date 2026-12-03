@@ -17,6 +17,7 @@
       "predictiveBackGestureEnabled": false,
       "softwareKeyboardLayoutMode": "pan",
       "package": "com.akeroshii.mobile",
+      "googleServicesFile": "./google-services.json",
       "permissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.ACCESS_COARSE_LOCATION",
@@ -42,6 +43,7 @@
         }
       ],
       "expo-secure-store",
+      "expo-notifications",
       [
         "expo-build-properties",
         {

@@ -8,6 +8,7 @@ import {
   Animated,
   Easing,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -84,7 +85,7 @@ const URGENCY_INK: Record<UrgencyLevel, string> = {
 export default function AssignmentDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { assignment, loading, pending, error, run } =
+  const { assignment, loading, refreshing, refresh, pending, error, run } =
     useRescuerAssignmentViewModel(id);
   const [notes, setNotes] = useState("");
   const [animalsRescued, setAnimalsRescued] = useState(0);
@@ -142,6 +143,14 @@ export default function AssignmentDetailScreen() {
             <ScrollView
               contentContainerStyle={styles.content}
               showsVerticalScrollIndicator={false}
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={refresh}
+                  tintColor={Brand.clay}
+                  colors={[Brand.clay]}
+                />
+              }
             >
               <HeroCard assignment={assignment} />
 

@@ -123,6 +123,11 @@ export type MessageDeletion = Prisma.MessageDeletionModel
  */
 export type Notification = Prisma.NotificationModel
 /**
+ * Model DeviceToken
+ * 
+ */
+export type DeviceToken = Prisma.DeviceTokenModel
+/**
  * Model LearningModule
  * 
  */

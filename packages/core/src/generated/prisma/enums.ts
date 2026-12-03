@@ -266,6 +266,14 @@ export const NotificationChannel = {
 export type NotificationChannel = (typeof NotificationChannel)[keyof typeof NotificationChannel]
 
 
+export const DevicePlatform = {
+  ios: 'ios',
+  android: 'android'
+} as const
+
+export type DevicePlatform = (typeof DevicePlatform)[keyof typeof DevicePlatform]
+
+
 export const LearningCategory = {
   dog_behavior: 'dog_behavior',
   cat_behavior: 'cat_behavior',

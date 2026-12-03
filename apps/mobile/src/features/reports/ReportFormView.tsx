@@ -28,18 +28,16 @@ import MapView, {
   type MapPressEvent,
   type MarkerDragStartEndEvent,
 } from "react-native-maps";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
   ArrowUpRightIcon,
   CheckIcon,
   CloseIcon,
   ExpandIcon,
-  MapPinIcon,
   PawIcon,
 } from "@/components/icons";
 import { BackButton } from "@/components/back-button";
-import { Skeleton } from "@/components/skeleton";
 import { Brand, FontFamily } from "@/constants/theme";
 import type {
   ReportSpecies,
@@ -50,10 +48,10 @@ import { MAX_REPORT_PHOTOS } from "@/domain/report-submission";
 
 import { useReportViewModel } from "./useReportViewModel";
 
-const REPORT_TYPE_OPTIONS: Array<{ value: ReportType; label: string; hint: string }> = [
-  { value: "stray", label: "Stray", hint: "Wandering, no owner in sight" },
-  { value: "injured", label: "Injured", hint: "Wounded or in pain" },
-  { value: "abandoned", label: "Abandoned", hint: "Left behind by an owner" },
+const REPORT_TYPE_OPTIONS: Array<{ value: ReportType; label: string }> = [
+  { value: "stray", label: "Stray" },
+  { value: "injured", label: "Injured" },
+  { value: "abandoned", label: "Abandoned" },
 ];
 
 const SPECIES_OPTIONS: Array<{ value: ReportSpecies; label: string }> = [
@@ -135,14 +133,10 @@ function MapCanvas({
 
 export function ReportFormView() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const {
     coordinates,
     setCoordinates,
-    locating,
-    locationError,
-    retryLocation,
-    barangays,
-    barangaysLoading,
     submitting,
     error,
     created,
@@ -169,7 +163,6 @@ export function ReportFormView() {
   const [animalCount, setAnimalCount] = useState(1);
   const [description, setDescription] = useState("");
   const [landmark, setLandmark] = useState("");
-  const [barangayId, setBarangayId] = useState<number | undefined>();
   const [mapExpanded, setMapExpanded] = useState(false);
   const mapRef = useRef<MapView | null>(null);
 
@@ -219,7 +212,6 @@ export function ReportFormView() {
       animalCount,
       description: description.trim(),
       locationLandmark: landmark.trim() || undefined,
-      barangayId,
     });
   };
 
@@ -230,7 +222,6 @@ export function ReportFormView() {
     setAnimalCount(1);
     setDescription("");
     setLandmark("");
-    setBarangayId(undefined);
     reset();
   };
 
@@ -308,6 +299,7 @@ export function ReportFormView() {
           behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
           <ScrollView
+            style={styles.flex}
             contentContainerStyle={styles.content}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
@@ -315,51 +307,6 @@ export function ReportFormView() {
             <View style={styles.formHead}>
               <BackButton onPress={goBack} label="Back to my reports" />
               <Text style={styles.formHeadLabel}>New report</Text>
-            </View>
-
-            <Text style={styles.title}>
-              Seen an animal{"\n"}
-              <Text style={styles.titleAccent}>in need?</Text>
-            </Text>
-            <Text style={styles.intro}>
-              Send the location and what you saw. A verified report reaches the
-              City Vet and the rescue team.
-            </Text>
-
-            <View style={styles.locationCard}>
-              <View style={styles.locationIcon}>
-                <MapPinIcon size={18} color={Brand.clay} />
-              </View>
-              <View style={styles.locationBody}>
-                <Text style={styles.locationTitle}>
-                  {coordinates ? "Location pinned" : "Finding your location"}
-                </Text>
-                {coordinates ? (
-                  <Text style={styles.locationMeta}>
-                    {coordinates.latitude.toFixed(5)},{" "}
-                    {coordinates.longitude.toFixed(5)}
-                  </Text>
-                ) : locating ? (
-                  <View style={styles.locationSkeleton}>
-                    <Skeleton width={128} height={9} borderRadius={4} />
-                    <Skeleton width={82} height={9} borderRadius={4} />
-                  </View>
-                ) : (
-                  <Text style={styles.locationError}>{locationError}</Text>
-                )}
-              </View>
-              {!coordinates && !locating ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => void retryLocation()}
-                  style={({ pressed }) => [
-                    styles.retry,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <Text style={styles.retryText}>Retry</Text>
-                </Pressable>
-              ) : null}
             </View>
 
             <View style={styles.mapCard}>
@@ -471,16 +418,10 @@ export function ReportFormView() {
                           styles.optionTitle,
                           selected && styles.optionTitleActive,
                         ]}
+                        numberOfLines={2}
+                        adjustsFontSizeToFit
                       >
                         {option.label}
-                      </Text>
-                      <Text
-                        style={[
-                          styles.optionHint,
-                          selected && styles.optionHintActive,
-                        ]}
-                      >
-                        {option.hint}
                       </Text>
                     </Pressable>
                   );
@@ -660,94 +601,41 @@ export function ReportFormView() {
                 style={styles.input}
               />
             </Field>
-
-            <Field label="Barangay (optional)">
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.chipRow}
-              >
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: barangayId === undefined }}
-                  onPress={() => setBarangayId(undefined)}
-                  style={({ pressed }) => [
-                    styles.chip,
-                    barangayId === undefined && styles.chipActive,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.chipText,
-                      barangayId === undefined && styles.chipTextActive,
-                    ]}
-                  >
-                    Use my account
-                  </Text>
-                </Pressable>
-                {barangaysLoading
-                  ? [0, 1, 2, 3].map((index) => (
-                      <Skeleton
-                        key={index}
-                        width={index % 2 === 0 ? 92 : 76}
-                        height={34}
-                        borderRadius={999}
-                      />
-                    ))
-                  : barangays.map((barangay) => {
-                  const selected = barangayId === barangay.id;
-                  return (
-                    <Pressable
-                      key={barangay.id}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                      onPress={() => setBarangayId(barangay.id)}
-                      style={({ pressed }) => [
-                        styles.chip,
-                        selected && styles.chipActive,
-                        pressed && styles.pressed,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.chipText,
-                          selected && styles.chipTextActive,
-                        ]}
-                      >
-                        {barangay.name}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            </Field>
-
-            {error ? <Text style={styles.error}>{error}</Text> : null}
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: !canSubmit }}
-              onPress={() => void handleSubmit()}
-              style={({ pressed }) => [
-                styles.primary,
-                !canSubmit && styles.primaryDisabled,
-                pressed && canSubmit && styles.pressed,
-              ]}
-            >
-              {submitting ? (
-                <ActivityIndicator color={Brand.paper} />
-              ) : (
-                <>
-                  <PawIcon size={18} color={Brand.paper} />
-                  <Text style={styles.primaryText}>Send report</Text>
-                </>
-              )}
-            </Pressable>
-            <Text style={styles.footnote}>
-              Reports are verified by the City Vet before dispatch.
-            </Text>
           </ScrollView>
+
+          <View
+            style={[
+              styles.footer,
+              { paddingBottom: Math.max(insets.bottom, 8) },
+            ]}
+          >
+            <View style={styles.footerInner}>
+              {error ? <Text style={styles.error}>{error}</Text> : null}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ disabled: !canSubmit }}
+                onPress={() => void handleSubmit()}
+                style={({ pressed }) => [
+                  styles.primary,
+                  styles.footerButton,
+                  !canSubmit && styles.primaryDisabled,
+                  pressed && canSubmit && styles.pressed,
+                ]}
+              >
+                {submitting ? (
+                  <ActivityIndicator color={Brand.paper} />
+                ) : (
+                  <>
+                    <PawIcon size={18} color={Brand.paper} />
+                    <Text style={styles.primaryText}>Send report</Text>
+                  </>
+                )}
+              </Pressable>
+              <Text style={styles.footnote}>
+                Reports are verified by the City Vet before dispatch.
+              </Text>
+            </View>
+          </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
     </View>
@@ -778,7 +666,24 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     paddingHorizontal: 22,
     paddingTop: 20,
-    paddingBottom: 150,
+    paddingBottom: 28,
+  },
+  footer: {
+    borderTopWidth: 1,
+    borderTopColor: Brand.line,
+    backgroundColor: Brand.paper,
+    paddingTop: 8,
+    paddingHorizontal: 22,
+  },
+  footerInner: {
+    width: "100%",
+    maxWidth: 560,
+    alignSelf: "center",
+    gap: 2,
+  },
+  footerButton: {
+    marginTop: 0,
+    height: 50,
   },
   eyebrow: {
     fontFamily: FontFamily.medium,
@@ -967,14 +872,18 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     color: Brand.ink55,
   },
-  optionGrid: { gap: 8 },
+  optionGrid: { flexDirection: "row", gap: 8 },
   optionCard: {
+    flex: 1,
+    minHeight: 54,
+    alignItems: "center",
+    justifyContent: "center",
     borderRadius: 16,
     borderWidth: 1,
     borderColor: Brand.line,
     backgroundColor: Brand.paper,
     paddingVertical: 12,
-    paddingHorizontal: 14,
+    paddingHorizontal: 6,
   },
   optionCardActive: {
     borderColor: Brand.moss,
@@ -983,16 +892,10 @@ const styles = StyleSheet.create({
   optionTitle: {
     fontFamily: FontFamily.medium,
     fontSize: 13.5,
+    textAlign: "center",
     color: Brand.ink,
   },
   optionTitleActive: { color: Brand.forest },
-  optionHint: {
-    marginTop: 2,
-    fontFamily: FontFamily.sans,
-    fontSize: 11.5,
-    color: Brand.ink55,
-  },
-  optionHintActive: { color: Brand.moss },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
     borderRadius: 999,
@@ -1180,7 +1083,7 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.7 },
   footnote: {
-    marginTop: 12,
+    marginTop: 6,
     textAlign: "center",
     fontFamily: FontFamily.sans,
     fontSize: 11,

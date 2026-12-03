@@ -2,6 +2,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import {
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,7 +11,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { ChatIcon, PawIcon, SearchIcon } from "@/components/icons";
+import { ChatIcon, CloseIcon, PawIcon, SearchIcon } from "@/components/icons";
 import { Skeleton } from "@/components/skeleton";
 import { UserAvatar } from "@/components/user-avatar";
 import { Brand, FontFamily } from "@/constants/theme";
@@ -31,7 +32,7 @@ function roleLabel(
 
 export default function MessagesScreen() {
   const router = useRouter();
-  const { contacts, viewerRole, loading, error, reload } =
+  const { contacts, viewerRole, loading, refreshing, refresh, error, reload } =
     useChatContactsViewModel();
   const isRescuer = viewerRole === "rescuer";
   const [search, setSearch] = useState("");
@@ -65,13 +66,21 @@ export default function MessagesScreen() {
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={refresh}
+              tintColor={Brand.clay}
+              colors={[Brand.clay]}
+            />
+          }
         >
           <View style={styles.header}>
             <Text style={styles.headerTitle}>Chat</Text>
           </View>
 
           <View style={styles.searchBar}>
-            <SearchIcon size={16} color={Brand.ink55} />
+            <SearchIcon size={17} color={Brand.ink55} />
             <TextInput
               value={search}
               onChangeText={setSearch}
@@ -80,7 +89,18 @@ export default function MessagesScreen() {
               autoCapitalize="none"
               autoCorrect={false}
               style={styles.searchInput}
+              returnKeyType="search"
             />
+            {search ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Clear search"
+                hitSlop={8}
+                onPress={() => setSearch("")}
+              >
+                <CloseIcon size={15} color={Brand.ink55} />
+              </Pressable>
+            ) : null}
           </View>
 
           {loading ? (
@@ -216,12 +236,12 @@ const styles = StyleSheet.create({
   },
   searchBar: {
     marginTop: 16,
-    height: 44,
+    height: 46,
     flexDirection: "row",
     alignItems: "center",
-    gap: 9,
+    gap: 10,
     paddingHorizontal: 14,
-    borderRadius: 999,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: Brand.line,
     backgroundColor: Brand.paper,
@@ -229,7 +249,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     paddingVertical: 0,
-    fontFamily: FontFamily.medium,
+    fontFamily: FontFamily.sans,
     fontSize: 13,
     color: Brand.ink,
   },

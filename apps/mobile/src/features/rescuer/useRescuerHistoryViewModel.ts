@@ -9,6 +9,7 @@ import {
 } from "@/domain/rescuer";
 
 import type { RescuerHomeDataSource } from "@/data/rescuer-home";
+import { useLiveRefresh } from "@/hooks/use-live-refresh";
 
 interface Options {
   data?: RescuerHomeDataSource;
@@ -53,5 +54,9 @@ export function useRescuerHistoryViewModel({
     }
   }, [load]);
 
-  return { history, loading, error, reload };
+  const { refreshing, refresh } = useLiveRefresh(load, {
+    onError: () => setError("Couldn't load your rescue history."),
+  });
+
+  return { history, loading, refreshing, refresh, error, reload };
 }

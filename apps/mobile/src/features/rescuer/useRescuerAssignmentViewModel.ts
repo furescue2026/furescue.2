@@ -7,6 +7,7 @@ import {
   type RescuerAssignment,
   type RescuerAssignmentRepository,
 } from "@/domain/rescuer";
+import { useLiveRefresh } from "@/hooks/use-live-refresh";
 
 interface Options {
   repository?: RescuerAssignmentRepository;
@@ -26,6 +27,13 @@ export function useRescuerAssignmentViewModel(
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const load = useCallback(async () => {
+    if (!id) return;
+    const loaded = await repository.loadAssignment(id);
+    setAssignment(loaded);
+    setError(null);
+  }, [id, repository]);
+
   useEffect(() => {
     let active = true;
     if (!id) {
@@ -33,11 +41,7 @@ export function useRescuerAssignmentViewModel(
       return;
     }
 
-    repository
-      .loadAssignment(id)
-      .then((loaded) => {
-        if (active) setAssignment(loaded);
-      })
+    load()
       .catch(() => {
         if (active) setError("Couldn't load this assignment.");
       })
@@ -48,7 +52,12 @@ export function useRescuerAssignmentViewModel(
     return () => {
       active = false;
     };
-  }, [id, repository]);
+  }, [id, load]);
+
+  const { refreshing, refresh } = useLiveRefresh(load, {
+    onError: () => setError("Couldn't load this assignment."),
+    enabled: Boolean(id),
+  });
 
   const run = useCallback(
     async (transition: AssignmentTransition) => {
@@ -87,5 +96,5 @@ export function useRescuerAssignmentViewModel(
     [assignment, pending, repository],
   );
 
-  return { assignment, loading, pending, error, run };
+  return { assignment, loading, refreshing, refresh, pending, error, run };
 }

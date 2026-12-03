@@ -1,14 +1,16 @@
 import { LinearGradient } from "expo-linear-gradient";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Animated,
   Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -16,14 +18,17 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BackButton } from "@/components/back-button";
 import {
   ChatIcon,
+  ChevronLeftIcon,
   CloseIcon,
   PawIcon,
+  PencilIcon,
   PlusCircleIcon,
+  SearchIcon,
 } from "@/components/icons";
 import { Skeleton } from "@/components/skeleton";
 import { UserAvatar } from "@/components/user-avatar";
@@ -86,46 +91,160 @@ const SIZE_OPTIONS: CommunitySize[] = ["small", "medium", "large"];
 
 type FeedScope = "all" | "mine";
 
+/** Fisher-Yates shuffle so the public feed never shows in a fixed order. */
+function shuffle<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const swap = copy[i]!;
+    copy[i] = copy[j]!;
+    copy[j] = swap;
+  }
+  return copy;
+}
+
+/** Matches a feed post against a lowercased search query. */
+function matchesQuery(post: CommunityPost, query: string): boolean {
+  const haystack = [
+    postTitle(post),
+    post.animalCode,
+    post.description,
+    post.colorMarkings,
+    post.temperament,
+    post.breedType,
+    post.size,
+    SPECIES_LABEL[post.species],
+    BREED_LABEL[post.breedType],
+    SEX_LABEL[post.sex],
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+
+  return haystack.includes(query);
+}
+
 export function CommunityFeedView({
   showBack = true,
 }: {
   showBack?: boolean;
 } = {}) {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const {
     posts,
     currentUserId,
     loading,
+    refreshing,
     error,
     reload,
+    refresh,
     submitting,
+    removingId,
     submitError,
     notice,
     clearNotice,
+    clearActionError,
     uploadPhoto,
     submit,
+    editPost,
+    removePost,
   } = useCommunityViewModel();
 
   const [composerOpen, setComposerOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [scope, setScope] = useState<FeedScope>("all");
+  const [editing, setEditing] = useState<CommunityPost | null>(null);
+  const [viewing, setViewing] = useState<CommunityPost | null>(null);
+  const [query, setQuery] = useState("");
 
   const isOwn = (post: CommunityPost) =>
     Boolean(currentUserId && post.postedBy?.id === currentUserId);
   const myPosts = currentUserId ? posts.filter(isOwn) : [];
-  const visiblePosts = scope === "mine" ? myPosts : posts;
+  // "All posts" is the public feed: only approved listings appear here.
+  const publishedPosts = posts.filter(
+    (post) => post.listingStatus === "published",
+  );
+  const source = scope === "mine" ? myPosts : publishedPosts;
+  const normalizedQuery = query.trim().toLowerCase();
+  const searched = normalizedQuery
+    ? source.filter((post) => matchesQuery(post, normalizedQuery))
+    : source;
+  const sourceKey = searched.map((post) => post.id).join(",");
+
+  // Random order, reshuffled only when the set of posts changes so the feed
+  // does not jump around on every background sync.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const shuffled = useMemo(() => shuffle(searched), [sourceKey]);
+
+  const visiblePosts = shuffled;
 
   const handleSubmit = useCallback(
     async (input: NewCommunityPost) => {
-      const created = await submit(input);
-      if (created) {
+      const saved = editing
+        ? await editPost(editing.id, input)
+        : await submit(input);
+      if (saved) {
         setComposerOpen(false);
+        setEditing(null);
         setScope("mine");
       }
-      return created;
+      return saved;
     },
-    [submit],
+    [submit, editPost, editing],
   );
+
+  const openComposer = useCallback(() => {
+    setEditing(null);
+    setFormError(null);
+    clearNotice();
+    setComposerOpen(true);
+  }, [clearNotice]);
+
+  const startEdit = useCallback(
+    (post: CommunityPost) => {
+      setEditing(post);
+      setFormError(null);
+      clearActionError();
+      setViewing(null);
+      setComposerOpen(true);
+    },
+    [clearActionError],
+  );
+
+  const handleDelete = useCallback(
+    async (post: CommunityPost) => {
+      const removed = await removePost(post.id);
+      if (removed) setViewing(null);
+    },
+    [removePost],
+  );
+
+  // The confirmation floats above the tab bar, then fades out on its own.
+  const noticeOpacity = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (!notice) return;
+
+    noticeOpacity.setValue(0);
+    Animated.timing(noticeOpacity, {
+      toValue: 1,
+      duration: 180,
+      useNativeDriver: true,
+    }).start();
+
+    const timer = setTimeout(() => {
+      Animated.timing(noticeOpacity, {
+        toValue: 0,
+        duration: 500,
+        useNativeDriver: true,
+      }).start(({ finished }) => {
+        if (finished) clearNotice();
+      });
+    }, 4000);
+
+    return () => clearTimeout(timer);
+  }, [notice, clearNotice, noticeOpacity]);
 
   return (
     <View style={styles.root}>
@@ -147,60 +266,62 @@ export function CommunityFeedView({
                 />
               ) : (
                 <Text style={styles.headerMeta}>
-                  {`${posts.length} adoption post${posts.length === 1 ? "" : "s"}`}
+                  {`${publishedPosts.length} adoption post${publishedPosts.length === 1 ? "" : "s"}`}
                 </Text>
               )}
             </View>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Post an animal for adoption"
+              onPress={openComposer}
+              style={({ pressed }) => [
+                styles.postButton,
+                pressed && styles.pressed,
+              ]}
+            >
+              <PlusCircleIcon size={16} color={Brand.paper} />
+              <Text style={styles.postButtonText}>Post</Text>
+            </Pressable>
           </View>
         </View>
 
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={refresh}
+              tintColor={Brand.clay}
+              colors={[Brand.clay]}
+            />
+          }
         >
-          <View style={styles.intro}>
-            <Text style={styles.introEyebrow}>Adoption feed</Text>
-            <Text style={styles.introBody}>
-              Animals posted by residents looking for a home. Every post is
-              reviewed by the City Vet team before it goes live.
-            </Text>
+          <View style={styles.searchBar}>
+            <SearchIcon size={17} color={Brand.ink55} />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search by name, breed, or description"
+              placeholderTextColor={Brand.ink55}
+              style={styles.searchInput}
+              returnKeyType="search"
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            {query ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Clear search"
+                hitSlop={8}
+                onPress={() => setQuery("")}
+              >
+                <CloseIcon size={15} color={Brand.ink55} />
+              </Pressable>
+            ) : null}
           </View>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              setFormError(null);
-              clearNotice();
-              setComposerOpen(true);
-            }}
-            style={({ pressed }) => [
-              styles.composeCard,
-              pressed && styles.pressed,
-            ]}
-          >
-            <View style={styles.composeIcon}>
-              <PlusCircleIcon size={22} color={Brand.paper} />
-            </View>
-            <View style={styles.composeText}>
-              <Text style={styles.composeTitle}>Post an animal for adoption</Text>
-              <Text style={styles.composeHint}>
-                A rescued stray, a foster, or a pet you can no longer keep.
-              </Text>
-            </View>
-            <Text style={styles.composeArrow}>→</Text>
-          </Pressable>
-
-          {notice ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Dismiss message"
-              onPress={clearNotice}
-              style={styles.notice}
-            >
-              <Text style={styles.noticeText}>{notice}</Text>
-              <CloseIcon size={14} color={Brand.moss} />
-            </Pressable>
-          ) : null}
 
           <View style={styles.scopeRow}>
             {(["all", "mine"] as const).map((value) => {
@@ -269,33 +390,81 @@ export function CommunityFeedView({
           ) : visiblePosts.length === 0 ? (
             <View style={styles.emptyCard}>
               <Text style={styles.emptyTitle}>
-                {scope === "mine" ? "You haven't posted yet" : "No adoption posts yet"}
+                {normalizedQuery
+                  ? "No matching posts"
+                  : scope === "mine"
+                    ? "You haven't posted yet"
+                    : "No adoption posts yet"}
               </Text>
               <Text style={styles.emptyBody}>
-                {scope === "mine"
-                  ? "Post an animal above and your submission will show up here with its review status."
-                  : "Be the first to help an animal find a home. Post one above and the City Vet team will review it."}
+                {normalizedQuery
+                  ? `Nothing in this feed matches "${query.trim()}". Try a name, breed, or a word from the description.`
+                  : scope === "mine"
+                    ? "Post an animal above and your submission will show up here with its review status."
+                    : "Be the first to help an animal find a home. Post one above and the City Vet team will review it."}
               </Text>
             </View>
           ) : (
             <View style={styles.feed}>
               {visiblePosts.map((post) => (
-                <FeedCard key={post.id} post={post} isOwn={isOwn(post)} />
+                <FeedCard
+                  key={post.id}
+                  post={post}
+                  isOwn={isOwn(post)}
+                  onView={() => setViewing(post)}
+                />
               ))}
             </View>
           )}
         </ScrollView>
       </SafeAreaView>
 
+      {notice ? (
+        <Animated.View
+          pointerEvents="box-none"
+          style={[
+            styles.noticeLayer,
+            {
+              bottom: insets.bottom + (showBack ? 20 : 92),
+              opacity: noticeOpacity,
+            },
+          ]}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss message"
+            onPress={clearNotice}
+            style={styles.notice}
+          >
+            <Text style={styles.noticeText}>{notice}</Text>
+            <CloseIcon size={14} color="rgba(255,255,255,0.7)" />
+          </Pressable>
+        </Animated.View>
+      ) : null}
+
       <ComposerSheet
         visible={composerOpen}
+        post={editing}
         submitting={submitting}
         error={formError ?? submitError}
         onDismissError={() => setFormError(null)}
-        onClose={() => setComposerOpen(false)}
+        onClose={() => {
+          setComposerOpen(false);
+          setEditing(null);
+        }}
         onSubmit={handleSubmit}
         onInvalid={setFormError}
         onUploadPhoto={uploadPhoto}
+      />
+
+      <PostDetailSheet
+        post={viewing}
+        isOwn={Boolean(viewing && isOwn(viewing))}
+        removing={Boolean(viewing && removingId === viewing.id)}
+        error={submitError}
+        onClose={() => setViewing(null)}
+        onEdit={startEdit}
+        onDelete={handleDelete}
       />
     </View>
   );
@@ -315,7 +484,15 @@ function FeedSkeleton() {
   );
 }
 
-function FeedCard({ post, isOwn }: { post: CommunityPost; isOwn: boolean }) {
+function FeedCard({
+  post,
+  isOwn,
+  onView,
+}: {
+  post: CommunityPost;
+  isOwn: boolean;
+  onView: () => void;
+}) {
   const router = useRouter();
   const photos = postPhotos(post);
   const status = postStatus(post);
@@ -324,7 +501,15 @@ function FeedCard({ post, isOwn }: { post: CommunityPost; isOwn: boolean }) {
   const mediaWidth = Math.max(1, Math.min(width, 560) - 44 - 2);
 
   return (
-    <View style={styles.card}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`View ${postTitle(post)}`}
+      onPress={onView}
+      style={({ pressed }) => [
+        styles.card,
+        pressed ? styles.cardPressed : null,
+      ]}
+    >
       <View style={styles.cardMedia}>
         {photos.length > 0 ? (
           <ScrollView
@@ -378,8 +563,8 @@ function FeedCard({ post, isOwn }: { post: CommunityPost; isOwn: boolean }) {
         <Text style={styles.cardTitle}>{postTitle(post)}</Text>
 
         <Text style={styles.cardMeta}>
-          {SPECIES_LABEL[post.species]} · {BREED_LABEL[post.breedType] ?? post.breedType} ·{" "}
-          {SEX_LABEL[post.sex] ?? post.sex} · {ageLabel(post.estimatedAgeMonths)}
+          {SPECIES_LABEL[post.species]}, {BREED_LABEL[post.breedType] ?? post.breedType},{" "}
+          {SEX_LABEL[post.sex] ?? post.sex}, {ageLabel(post.estimatedAgeMonths)}
         </Text>
 
         {post.description ? (
@@ -404,7 +589,7 @@ function FeedCard({ post, isOwn }: { post: CommunityPost; isOwn: boolean }) {
         <View style={styles.cardFooter}>
           {isOwn ? (
             <View style={styles.ownBadge}>
-              <Text style={styles.ownBadgeText}>Your post</Text>
+              <Text style={styles.ownBadgeText}>Your post - tap to manage</Text>
             </View>
           ) : null}
           {author ? (
@@ -444,7 +629,7 @@ function FeedCard({ post, isOwn }: { post: CommunityPost; isOwn: boolean }) {
           </Pressable>
         ) : null}
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -460,8 +645,28 @@ function ownPostNote(post: CommunityPost): string {
 
 type FormErrors = Partial<Record<"name" | "age" | "description", string>>;
 
+/** Turns an existing post back into the composer's editable fields. */
+function formFromPost(post: CommunityPost): PostForm {
+  return {
+    name: post.name ?? "",
+    species: post.species === "cat" ? "cat" : "dog",
+    breedType: (post.breedType as CommunityBreed) ?? "other",
+    sex: (post.sex as CommunitySex) ?? "unknown",
+    age:
+      typeof post.estimatedAgeMonths === "number"
+        ? String(post.estimatedAgeMonths)
+        : "",
+    size: (post.size as CommunitySize) ?? "medium",
+    colorMarkings: post.colorMarkings ?? "",
+    temperament: post.temperament ?? "",
+    description: post.description ?? "",
+    photoUrls: postPhotos(post),
+  };
+}
+
 function ComposerSheet({
   visible,
+  post,
   submitting,
   error,
   onClose,
@@ -471,6 +676,7 @@ function ComposerSheet({
   onUploadPhoto,
 }: {
   visible: boolean;
+  post?: CommunityPost | null;
   submitting: boolean;
   error: string | null;
   onClose: () => void;
@@ -483,6 +689,17 @@ function ComposerSheet({
   const [errors, setErrors] = useState<FormErrors>({});
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+
+  // Refill the sheet when it opens, either blank or with the post being edited.
+  const editingId = post?.id;
+  useEffect(() => {
+    if (!visible) return;
+    setForm(post ? formFromPost(post) : EMPTY_FORM);
+    setErrors({});
+    setPhotoError(null);
+    // Only re-seed when a different post is opened, not on every feed sync.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, editingId]);
 
   const remaining = MAX_COMMUNITY_PHOTOS - form.photoUrls.length;
 
@@ -630,7 +847,9 @@ function ComposerSheet({
           <View style={styles.sheetHead}>
             <View style={styles.sheetHeadText}>
               <Text style={styles.sheetEyebrow}>Community post</Text>
-              <Text style={styles.sheetTitle}>Post an animal</Text>
+              <Text style={styles.sheetTitle}>
+                {post ? "Edit post" : "Post an animal"}
+              </Text>
             </View>
             <Pressable
               accessibilityRole="button"
@@ -840,7 +1059,9 @@ function ComposerSheet({
 
           <View style={styles.sheetFooter}>
             <Text style={styles.formFootnote}>
-              Reviewed by the City Vet team before it appears publicly.
+              {post
+                ? "Saving sends the post back to the City Vet team for review."
+                : "Reviewed by the City Vet team before it appears publicly."}
             </Text>
             <Pressable
               accessibilityRole="button"
@@ -855,12 +1076,290 @@ function ComposerSheet({
               {submitting ? (
                 <ActivityIndicator color={Brand.paper} />
               ) : (
-                <Text style={styles.submitText}>Submit for review</Text>
+                <Text style={styles.submitText}>
+                  {post ? "Save changes" : "Submit for review"}
+                </Text>
               )}
             </Pressable>
           </View>
         </View>
       </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+/** Read-only overlay with the full story behind a feed post. */
+function PostDetailSheet({
+  post,
+  isOwn,
+  removing,
+  error,
+  onClose,
+  onEdit,
+  onDelete,
+}: {
+  post: CommunityPost | null;
+  isOwn: boolean;
+  removing: boolean;
+  error: string | null;
+  onClose: () => void;
+  onEdit: (post: CommunityPost) => void;
+  onDelete: (post: CommunityPost) => Promise<void>;
+}) {
+  const photos = post ? postPhotos(post) : [];
+  const status = post ? postStatus(post) : null;
+  const { width } = useWindowDimensions();
+  const [confirming, setConfirming] = useState(false);
+  const detailId = post?.id;
+
+  useEffect(() => {
+    setConfirming(false);
+  }, [detailId]);
+
+  return (
+    <Modal
+      visible={Boolean(post)}
+      transparent
+      animationType="slide"
+      statusBarTranslucent
+      onRequestClose={onClose}
+    >
+      <View style={styles.sheetBackdrop}>
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          accessibilityLabel="Close post details"
+          onPress={onClose}
+        />
+
+        <View style={[styles.sheet, styles.detailSheet]}>
+          {post && status ? (
+            <ScrollView
+              style={styles.detailScroll}
+              showsVerticalScrollIndicator={false}
+            >
+              <View style={styles.detailMedia}>
+                {photos.length > 0 ? (
+                  <ScrollView
+                    horizontal
+                    pagingEnabled
+                    showsHorizontalScrollIndicator={false}
+                    style={StyleSheet.absoluteFill}
+                  >
+                    {photos.map((photo) => (
+                      <Image
+                        key={photo}
+                        source={{ uri: photo }}
+                        style={[styles.detailMediaImage, { width }]}
+                        resizeMode="cover"
+                      />
+                    ))}
+                  </ScrollView>
+                ) : (
+                  <>
+                    <LinearGradient
+                      colors={["#2C5A46", "#123A28"]}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                      style={StyleSheet.absoluteFill}
+                    />
+                    <View style={styles.mediaFallback}>
+                      <PawIcon size={40} color="rgba(255,255,255,0.35)" />
+                    </View>
+                  </>
+                )}
+
+                <View
+                  style={[
+                    styles.statusChip,
+                    { backgroundColor: status.background },
+                  ]}
+                >
+                  <View
+                    style={[styles.statusDot, { backgroundColor: status.ink }]}
+                  />
+                  <Text style={[styles.statusText, { color: status.ink }]}>
+                    {status.label}
+                  </Text>
+                </View>
+
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Close"
+                  onPress={onClose}
+                  style={({ pressed }) => [
+                    styles.detailClose,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <CloseIcon size={18} color={Brand.ink} />
+                </Pressable>
+              </View>
+
+              <View style={styles.detailBody}>
+                <View style={styles.detailTopRow}>
+                  <Text style={styles.detailCode}>{post.animalCode}</Text>
+                  <Text style={styles.detailDate}>
+                    {formatDate(post.createdAt)}
+                  </Text>
+                </View>
+
+                <Text style={styles.detailTitle}>{postTitle(post)}</Text>
+                <Text style={styles.detailMeta}>
+                  {SPECIES_LABEL[post.species]},{" "}
+                  {BREED_LABEL[post.breedType] ?? post.breedType},{" "}
+                  {SEX_LABEL[post.sex] ?? post.sex},{" "}
+                  {ageLabel(post.estimatedAgeMonths)}
+                </Text>
+
+                {post.size || post.colorMarkings ? (
+                  <View style={styles.detailChips}>
+                    {post.size ? (
+                      <Text style={styles.detailTag}>
+                        {SIZE_LABEL[post.size] ?? post.size}
+                      </Text>
+                    ) : null}
+                    {post.colorMarkings ? (
+                      <Text style={styles.detailTag}>{post.colorMarkings}</Text>
+                    ) : null}
+                  </View>
+                ) : null}
+
+                <View style={styles.detailDivider} />
+
+                <Text style={styles.detailSectionLabel}>About this animal</Text>
+                <Text style={styles.detailDescription}>
+                  {post.description || "No description was added for this post."}
+                </Text>
+
+                {post.temperament ? (
+                  <>
+                    <Text style={styles.detailSectionLabel}>Temperament</Text>
+                    <Text style={styles.detailDescription}>
+                      {post.temperament}
+                    </Text>
+                  </>
+                ) : null}
+
+                <View style={styles.detailAuthorRow}>
+                  <UserAvatar uri={post.postedBy?.profilePhotoUrl} size={28} />
+                  <Text style={styles.detailAuthor} numberOfLines={1}>
+                    Posted by {postAuthor(post.postedBy)}
+                  </Text>
+                </View>
+
+                {isOwn ? (
+                  <View style={styles.detailActions}>
+                    {confirming ? (
+                      <>
+                        <View style={styles.warningPanel}>
+                          <Text style={styles.warningTitle}>
+                            Delete this post?
+                          </Text>
+                          <Text style={styles.warningBody}>
+                            It will be removed from the feed and the City Vet
+                            review queue. This cannot be undone.
+                          </Text>
+                        </View>
+                        {error ? (
+                          <Text style={styles.manageError}>{error}</Text>
+                        ) : null}
+                        <View style={styles.manageRow}>
+                          <Pressable
+                            accessibilityRole="button"
+                            disabled={removing}
+                            onPress={() => setConfirming(false)}
+                            style={({ pressed }) => [
+                              styles.manageCancelButton,
+                              pressed && styles.pressed,
+                            ]}
+                          >
+                            <Text style={styles.manageCancelButtonText}>
+                              Keep post
+                            </Text>
+                          </Pressable>
+                          <Pressable
+                            accessibilityRole="button"
+                            disabled={removing}
+                            onPress={() => void onDelete(post)}
+                            style={({ pressed }) => [
+                              styles.manageDeleteButton,
+                              removing && styles.submitDisabled,
+                              pressed && styles.pressed,
+                            ]}
+                          >
+                            {removing ? (
+                              <ActivityIndicator color={Brand.paper} />
+                            ) : (
+                              <Text style={styles.manageDeleteText}>
+                                Delete post
+                              </Text>
+                            )}
+                          </Pressable>
+                        </View>
+                      </>
+                    ) : (
+                      <>
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() => onEdit(post)}
+                          style={({ pressed }) => [
+                            styles.actionRow,
+                            pressed && styles.pressed,
+                          ]}
+                        >
+                          <View style={styles.actionIcon}>
+                            <PencilIcon size={18} color={Brand.forest} />
+                          </View>
+                          <View style={styles.actionTextWrap}>
+                            <Text style={styles.actionTitle}>Edit post</Text>
+                            <Text style={styles.actionHint}>
+                              Update the details. Changes go back to review.
+                            </Text>
+                          </View>
+                          <View style={styles.actionChevron}>
+                            <ChevronLeftIcon size={16} color={Brand.ink55} />
+                          </View>
+                        </Pressable>
+
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() => setConfirming(true)}
+                          style={({ pressed }) => [
+                            styles.actionRow,
+                            pressed && styles.pressed,
+                          ]}
+                        >
+                          <View
+                            style={[styles.actionIcon, styles.actionIconDanger]}
+                          >
+                            <CloseIcon size={18} color={Brand.clay} />
+                          </View>
+                          <View style={styles.actionTextWrap}>
+                            <Text
+                              style={[
+                                styles.actionTitle,
+                                styles.actionTitleDanger,
+                              ]}
+                            >
+                              Delete post
+                            </Text>
+                            <Text style={styles.actionHint}>
+                              Remove it from your feed and the review queue.
+                            </Text>
+                          </View>
+                          <View style={styles.actionChevron}>
+                            <ChevronLeftIcon size={16} color={Brand.ink55} />
+                          </View>
+                        </Pressable>
+                      </>
+                    )}
+                  </View>
+                ) : null}
+              </View>
+            </ScrollView>
+          ) : null}
+        </View>
+      </View>
     </Modal>
   );
 }
@@ -1048,78 +1547,68 @@ const styles = StyleSheet.create({
   headerMetaSkeleton: {
     marginTop: 5,
   },
-  intro: {
-    marginTop: 6,
-    marginBottom: 16,
-  },
-  introEyebrow: {
-    fontFamily: FontFamily.medium,
-    fontSize: 9,
-    letterSpacing: 1.3,
-    textTransform: "uppercase",
-    color: Brand.moss,
-  },
-  introBody: {
-    marginTop: 6,
-    fontFamily: FontFamily.sans,
-    fontSize: 13,
-    lineHeight: 20,
-    color: Brand.ink70,
-  },
-  composeCard: {
+  postButton: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    borderRadius: 20,
+    gap: 6,
+    borderRadius: 999,
     backgroundColor: Brand.forest,
-    paddingVertical: 15,
-    paddingHorizontal: 15,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
   },
-  composeIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.12)",
-  },
-  composeText: {
-    flex: 1,
-  },
-  composeTitle: {
+  postButtonText: {
     fontFamily: FontFamily.medium,
-    fontSize: 14,
+    fontSize: 12,
     color: Brand.paper,
   },
-  composeHint: {
-    marginTop: 3,
-    fontFamily: FontFamily.sans,
-    fontSize: 11,
-    lineHeight: 15,
-    color: "rgba(255,255,255,0.62)",
-  },
-  composeArrow: {
-    fontFamily: FontFamily.medium,
-    fontSize: 16,
-    color: "rgba(255,255,255,0.7)",
+  noticeLayer: {
+    position: "absolute",
+    left: 18,
+    right: 18,
+    zIndex: 30,
+    alignItems: "center",
   },
   notice: {
-    marginTop: 12,
+    width: "100%",
+    maxWidth: 560,
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "center",
     gap: 10,
     borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "rgba(47,143,99,0.32)",
-    backgroundColor: "rgba(47,143,99,0.10)",
-    padding: 12,
+    backgroundColor: Brand.forest,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    shadowColor: "#0B2E1C",
+    shadowOpacity: 0.26,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 8,
   },
   noticeText: {
     flex: 1,
     fontFamily: FontFamily.sans,
     fontSize: 12,
     lineHeight: 17,
-    color: Brand.moss,
+    color: Brand.paper,
+  },
+  searchBar: {
+    marginTop: 2,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    height: 46,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: Brand.line,
+    backgroundColor: Brand.paper,
+    paddingHorizontal: 14,
+  },
+  searchInput: {
+    flex: 1,
+    paddingVertical: 0,
+    fontFamily: FontFamily.sans,
+    fontSize: 13,
+    color: Brand.ink,
   },
   scopeRow: {
     marginTop: 14,
@@ -1210,6 +1699,9 @@ const styles = StyleSheet.create({
     borderColor: Brand.line,
     backgroundColor: Brand.paper,
     overflow: "hidden",
+  },
+  cardPressed: {
+    opacity: 0.94,
   },
   cardSkeleton: {
     borderRadius: 22,
@@ -1736,5 +2228,219 @@ const styles = StyleSheet.create({
     lineHeight: 15,
     textAlign: "center",
     color: Brand.ink55,
+  },
+  actionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 13,
+    borderRadius: 16,
+    backgroundColor: Brand.paper2,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+  },
+  actionIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: Brand.paper,
+  },
+  actionIconDanger: {
+    backgroundColor: "rgba(197,86,63,0.12)",
+  },
+  actionTextWrap: {
+    flex: 1,
+  },
+  actionTitle: {
+    fontFamily: FontFamily.medium,
+    fontSize: 13.5,
+    color: Brand.ink,
+  },
+  actionTitleDanger: {
+    color: Brand.clay,
+  },
+  actionHint: {
+    marginTop: 2,
+    fontFamily: FontFamily.sans,
+    fontSize: 11,
+    lineHeight: 15,
+    color: Brand.ink55,
+  },
+  actionChevron: {
+    transform: [{ rotate: "180deg" }],
+  },
+  manageError: {
+    marginTop: 10,
+    fontFamily: FontFamily.sans,
+    fontSize: 11.5,
+    color: Brand.clay,
+  },
+  manageRow: {
+    marginTop: 14,
+    flexDirection: "row",
+    gap: 10,
+  },
+  manageCancelButton: {
+    flex: 1,
+    height: 46,
+    borderRadius: 999,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: Brand.line,
+  },
+  manageCancelButtonText: {
+    fontFamily: FontFamily.medium,
+    fontSize: 12.5,
+    color: Brand.ink,
+  },
+  manageDeleteButton: {
+    flex: 1,
+    height: 46,
+    borderRadius: 999,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: Brand.clay,
+  },
+  manageDeleteText: {
+    fontFamily: FontFamily.medium,
+    fontSize: 13,
+    color: Brand.paper,
+  },
+  warningPanel: {
+    marginTop: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "rgba(197,86,63,0.18)",
+    backgroundColor: "rgba(197,86,63,0.08)",
+    padding: 16,
+  },
+  warningTitle: {
+    fontFamily: FontFamily.medium,
+    fontSize: 13.5,
+    color: Brand.clay,
+  },
+  warningBody: {
+    marginTop: 4,
+    fontFamily: FontFamily.sans,
+    fontSize: 12,
+    lineHeight: 17,
+    color: Brand.ink70,
+  },
+  detailSheet: {
+    maxHeight: "90%",
+  },
+  detailScroll: {
+    flexGrow: 0,
+  },
+  detailMedia: {
+    height: 230,
+    backgroundColor: Brand.forest,
+  },
+  detailMediaImage: {
+    height: 230,
+  },
+  detailClose: {
+    position: "absolute",
+    top: 12,
+    right: 12,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.9)",
+  },
+  detailBody: {
+    padding: 20,
+    paddingBottom: 30,
+  },
+  detailTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  detailCode: {
+    fontFamily: FontFamily.medium,
+    fontSize: 10,
+    letterSpacing: 0.7,
+    color: Brand.ink55,
+  },
+  detailDate: {
+    fontFamily: FontFamily.sans,
+    fontSize: 11,
+    color: Brand.ink55,
+  },
+  detailTitle: {
+    marginTop: 6,
+    fontFamily: FontFamily.display,
+    fontSize: 24,
+    lineHeight: 28,
+    letterSpacing: -0.5,
+    color: Brand.ink,
+  },
+  detailMeta: {
+    marginTop: 6,
+    fontFamily: FontFamily.medium,
+    fontSize: 11,
+    lineHeight: 16,
+    color: Brand.ink55,
+  },
+  detailChips: {
+    marginTop: 12,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+  },
+  detailTag: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: Brand.line,
+    backgroundColor: Brand.paper2,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    fontFamily: FontFamily.sans,
+    fontSize: 10.5,
+    color: Brand.ink70,
+  },
+  detailDivider: {
+    height: 1,
+    marginVertical: 16,
+    backgroundColor: Brand.line,
+  },
+  detailSectionLabel: {
+    marginTop: 4,
+    marginBottom: 6,
+    fontFamily: FontFamily.medium,
+    fontSize: 9.5,
+    letterSpacing: 1.1,
+    textTransform: "uppercase",
+    color: Brand.moss,
+  },
+  detailDescription: {
+    fontFamily: FontFamily.sans,
+    fontSize: 13,
+    lineHeight: 21,
+    color: Brand.ink70,
+  },
+  detailAuthorRow: {
+    marginTop: 20,
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: Brand.line,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  detailAuthor: {
+    flex: 1,
+    fontFamily: FontFamily.sans,
+    fontSize: 12,
+    color: Brand.ink55,
+  },
+  detailActions: {
+    marginTop: 20,
+    gap: 6,
   },
 });

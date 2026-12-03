@@ -289,11 +289,7 @@ export function AdoptionApplySheet({
               </Text>
             </Field>
 
-            <Field
-              label="Valid ID"
-              hint="Required · JPG, PNG, or WebP up to 5 MB"
-              required
-            >
+            <Field label="Valid ID" hint="Optional. JPG, PNG, or WebP up to 5 MB">
               <PhotoPicker
                 url={draft.validIdUrl}
                 uploading={uploading === "validId"}

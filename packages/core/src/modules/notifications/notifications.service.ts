@@ -3,13 +3,36 @@ import { prisma } from "../../db/prisma.ts";
 import { buildPageMeta, normalizePagination } from "../../shared/pagination.ts";
 import type { Paginated } from "../../shared/types.ts";
 import { NotificationsRepository, notificationsRepository } from "./notifications.repository.ts";
-import type { CreateNotificationInput, ListNotificationsQuery } from "./notifications.types.ts";
+import type {
+  CreateNotificationInput,
+  ListNotificationsQuery,
+  PushPayload,
+  RegisterDeviceTokenInput,
+} from "./notifications.types.ts";
+import { sendPushToUser } from "./push.service.ts";
 
 export class NotificationsService {
   constructor(private readonly repo: NotificationsRepository = notificationsRepository) {}
 
   async notify(input: CreateNotificationInput, tx?: Prisma.TransactionClient) {
-    return this.repo.create(input, tx);
+    const notification = await this.repo.create(input, tx);
+    this.dispatchPush(input.recipientUserId, input);
+    return notification;
+  }
+
+  /** Best-effort push; a delivery failure must never fail the write. */
+  private dispatchPush(userId: string, input: CreateNotificationInput) {
+    const payload: PushPayload = {
+      title: input.title,
+      body: input.body,
+      data: {
+        notificationType: input.notificationType,
+        referenceType: input.referenceType,
+        referenceId: input.referenceId,
+      },
+    };
+
+    void sendPushToUser(userId, payload).catch(() => {});
   }
 
   /** Fan-out to every admin. Used for new reports and pending moderation. */
@@ -27,10 +50,16 @@ export class NotificationsService {
       select: { id: true },
     });
 
-    return this.repo.createMany(
+    const result = await this.repo.createMany(
       admins.map((admin) => ({ ...input, recipientUserId: admin.id })),
       tx,
     );
+
+    for (const admin of admins) {
+      this.dispatchPush(admin.id, { ...input, recipientUserId: admin.id });
+    }
+
+    return result;
   }
 
   async list(
@@ -52,6 +81,14 @@ export class NotificationsService {
 
   unreadCount(recipientUserId: string) {
     return this.repo.unreadCount(recipientUserId);
+  }
+
+  registerDeviceToken(userId: string, input: RegisterDeviceTokenInput) {
+    return this.repo.upsertDeviceToken(userId, input);
+  }
+
+  unregisterDeviceToken(userId: string, expoPushToken: string) {
+    return this.repo.deleteDeviceToken(userId, expoPushToken);
   }
 }
 

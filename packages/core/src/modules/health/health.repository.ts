@@ -34,6 +34,18 @@ export class HealthRepository {
     return tx.heartRateLog.create({ data });
   }
 
+  deleteRecord(id: string, tx: Prisma.TransactionClient = this.db) {
+    return tx.healthRecord.delete({ where: { id } });
+  }
+
+  deleteVaccination(id: string, tx: Prisma.TransactionClient = this.db) {
+    return tx.vaccination.delete({ where: { id } });
+  }
+
+  deleteHeartRate(id: string, tx: Prisma.TransactionClient = this.db) {
+    return tx.heartRateLog.delete({ where: { id } });
+  }
+
   listRecords(animalId: string) {
     return this.db.healthRecord.findMany({
       where: { animalId },

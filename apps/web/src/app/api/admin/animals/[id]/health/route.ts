@@ -78,6 +78,43 @@ export async function POST(
   }
 }
 
+export async function DELETE(
+  request: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  const auth = await requireAdminActor();
+  if (auth.response) return auth.response;
+
+  const body = (await request.json().catch(() => null)) as
+    | (Record<string, unknown> & { kind?: string; entryId?: string })
+    | null;
+  if (!body?.kind) return validationError("Choose a health entry type");
+  if (!body.entryId) return validationError("Choose the entry to remove");
+
+  const { id } = await context.params;
+
+  try {
+    if (body.kind === "record") {
+      const result = await healthService.deleteRecord(id, body.entryId, auth.actor);
+      return NextResponse.json({ ok: true, data: result });
+    }
+
+    if (body.kind === "vaccination") {
+      const result = await healthService.deleteVaccination(id, body.entryId, auth.actor);
+      return NextResponse.json({ ok: true, data: result });
+    }
+
+    if (body.kind === "heart_rate") {
+      const result = await healthService.deleteHeartRate(id, body.entryId, auth.actor);
+      return NextResponse.json({ ok: true, data: result });
+    }
+
+    return validationError("Choose a health entry type");
+  } catch (error) {
+    return apiError(error, "Could not remove the health entry");
+  }
+}
+
 export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> },

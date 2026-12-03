@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { PawMark, Wordmark } from "@/components/brand";
 
@@ -30,7 +30,6 @@ interface NavItem {
 
 /** Badges cap at 9+ so the narrow sidebar stays readable. */
 const BADGE_CAP = 9;
-const SEEN_KEY = "furescue:admin-nav-seen";
 const POLL_MS = 20_000;
 
 interface NavGroup {
@@ -131,30 +130,12 @@ function NavLink({
       <span className="truncate">{item.label}</span>
 
       {unseen > 0 && (
-        <span className="ml-auto rounded-full bg-[#d64545] px-1.5 py-0.5 text-[0.625rem] font-semibold leading-none text-white">
+        <span className="ml-auto grid h-4 min-w-4 place-items-center rounded-full bg-[#d64545] px-1 text-[0.625rem] font-semibold leading-none tabular-nums text-white">
           {unseen > BADGE_CAP ? `${BADGE_CAP}+` : unseen}
         </span>
       )}
     </Link>
   );
-}
-
-const ALL_HREFS = [
-  ...NAV_GROUPS.flatMap((group) => group.items.map((item) => item.href)),
-  FOOTER_ITEM.href,
-];
-
-function readSeen(): Record<string, number> {
-  try {
-    const raw = window.localStorage.getItem(SEEN_KEY);
-    if (!raw) return {};
-    const parsed: unknown = JSON.parse(raw);
-    return parsed && typeof parsed === "object"
-      ? (parsed as Record<string, number>)
-      : {};
-  } catch {
-    return {};
-  }
 }
 
 export function AdminSidebar({
@@ -166,13 +147,6 @@ export function AdminSidebar({
   const [counts, setCounts] = useState<Record<string, number>>({
     "/admin/users": pendingCount,
   });
-  const [seen, setSeen] = useState<Record<string, number>>({});
-  const [seenLoaded, setSeenLoaded] = useState(false);
-
-  useEffect(() => {
-    setSeen(readSeen());
-    setSeenLoaded(true);
-  }, []);
 
   // Poll for live counts and refresh immediately when Supabase reports a change.
   useEffect(() => {
@@ -205,38 +179,7 @@ export function AdminSidebar({
     };
   }, []);
 
-  const markSeen = useCallback(
-    (href: string) => {
-      setSeen((current) => {
-        const next = { ...current, [href]: counts[href] ?? 0 };
-        try {
-          window.localStorage.setItem(SEEN_KEY, JSON.stringify(next));
-        } catch {
-          // Storage is optional; the in-memory state still clears the badge.
-        }
-        return next;
-      });
-    },
-    [counts],
-  );
-
-  const navigate = useCallback(
-    (href: string) => {
-      markSeen(href);
-      onCloseMobile();
-    },
-    [markSeen, onCloseMobile],
-  );
-
-  // Landing on a page clears its badge without needing a click.
-  useEffect(() => {
-    if (!seenLoaded) return;
-    const active = ALL_HREFS.find((href) => isActive(pathname, href));
-    if (active) markSeen(active);
-  }, [pathname, seenLoaded, markSeen]);
-
-  const unseenFor = (href: string) =>
-    Math.max(0, (counts[href] ?? 0) - (seen[href] ?? 0));
+  const unseenFor = (href: string) => Math.max(0, counts[href] ?? 0);
 
   return (
     <aside
@@ -271,7 +214,7 @@ export function AdminSidebar({
                   item={item}
                   active={isActive(pathname, item.href)}
                   unseen={unseenFor(item.href)}
-                  onNavigate={navigate}
+                  onNavigate={onCloseMobile}
                 />
               ))}
             </div>
@@ -284,7 +227,7 @@ export function AdminSidebar({
           item={FOOTER_ITEM}
           active={isActive(pathname, FOOTER_ITEM.href)}
           unseen={unseenFor(FOOTER_ITEM.href)}
-          onNavigate={navigate}
+          onNavigate={onCloseMobile}
         />
         <p className="mt-3 px-3 text-[0.5625rem] leading-[1.6] text-ink/35">
           FurRescue · Mati City

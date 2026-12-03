@@ -45,6 +45,8 @@ export default async function AdminConsoleLayout({
           "rescue_operations",
           "adoption_requests",
           "messages",
+          "animals",
+          "users",
         ]}
       />
       <ToastProvider>{children}</ToastProvider>

@@ -7,6 +7,7 @@ import type {
   AdoptionApplicationInput,
   AdoptionIdUpload,
 } from "@/domain/adoption-applications";
+import { useLiveRefresh } from "@/hooks/use-live-refresh";
 
 const LOAD_ERROR = "We couldn't load the adoption animals.";
 
@@ -104,9 +105,16 @@ export function useResidentAdoptionsViewModel(
 
   const clearNotice = useCallback(() => setNotice(null), []);
 
+  const { refreshing, refresh } = useLiveRefresh(load, {
+    onError: (cause) =>
+      setError(cause instanceof Error ? cause.message : LOAD_ERROR),
+  });
+
   return {
     animals,
     loading,
+    refreshing,
+    refresh,
     error,
     reload,
     submitting,

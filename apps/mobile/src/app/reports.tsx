@@ -4,6 +4,7 @@ import { useCallback } from "react";
 import type { ReactNode } from "react";
 import {
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -39,7 +40,8 @@ const SPECIES_TONE = [Brand.moss, "#6B4FC2", Brand.claySoft];
 
 export default function ReportsScreen() {
   const router = useRouter();
-  const { insights, loading, error, reload } = useRescuerReportsViewModel();
+  const { insights, loading, refreshing, refresh, error, reload } =
+    useRescuerReportsViewModel();
 
   useFocusEffect(
     useCallback(() => {
@@ -68,6 +70,14 @@ export default function ReportsScreen() {
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={refresh}
+              tintColor={Brand.clay}
+              colors={[Brand.clay]}
+            />
+          }
         >
           {loading && !insights ? (
             <ReportsSkeleton />
@@ -352,7 +362,7 @@ function BreakdownRow({
         <Text style={styles.breakdownLabel}>{segment.label}</Text>
         <Text style={styles.breakdownValue}>
           {segment.value}
-          <Text style={styles.breakdownShare}> · {segment.share}%</Text>
+          <Text style={styles.breakdownShare}>, {segment.share}%</Text>
         </Text>
       </View>
       <View style={styles.track}>
@@ -390,7 +400,7 @@ function RecentRescue({
           {entry.description}
         </Text>
         <Text style={styles.recentMeta} numberOfLines={1}>
-          {speciesLabel(entry)} · {entry.barangay ?? "Unmapped"}
+          {speciesLabel(entry)}, {entry.barangay ?? "Unmapped"}
         </Text>
       </View>
       <ArrowUpRightIcon size={13} color={Brand.ink55} />

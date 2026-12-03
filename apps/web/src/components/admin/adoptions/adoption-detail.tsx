@@ -248,18 +248,25 @@ export function AdoptionDetail({ request, onClose, onAction }: AdoptionDetailPro
           <section>
             <SectionTitle icon={FileText} label="Documents" />
             <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
-              <DocumentLink
-                href={request.validIdUrl}
-                label="Valid ID"
-                description="Identity document"
-              />
-              {request.homePhotoUrl && (
+              {request.validIdUrl ? (
+                <DocumentLink
+                  href={request.validIdUrl}
+                  label="Valid ID"
+                  description="Identity document"
+                />
+              ) : null}
+              {request.homePhotoUrl ? (
                 <DocumentLink
                   href={request.homePhotoUrl}
                   label="Home photo"
                   description="Photo of the residence"
                 />
-              )}
+              ) : null}
+              {!request.validIdUrl && !request.homePhotoUrl ? (
+                <p className="rounded-xl border border-dashed border-ink/10 px-4 py-3 text-[0.75rem] text-ink/45 sm:col-span-2">
+                  No documents were attached to this application.
+                </p>
+              ) : null}
             </div>
           </section>
 

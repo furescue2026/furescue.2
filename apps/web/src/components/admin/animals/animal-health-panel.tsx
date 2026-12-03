@@ -7,12 +7,14 @@ import {
   ShieldCheck,
   Stethoscope,
   Syringe,
+  Trash2,
   type LucideIcon,
 } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/components/ui/toast";
 
@@ -70,7 +72,16 @@ function SectionCard({
   );
 }
 
-function IconButton({ label, onClick }: { label: string; onClick: () => void }) {
+function IconButton({
+  label,
+  onClick,
+  tone = "default",
+}: {
+  label: string;
+  onClick: () => void;
+  tone?: "default" | "danger";
+}) {
+  const Icon = tone === "danger" ? Trash2 : Pencil;
   return (
     <Button
       size="xs"
@@ -78,10 +89,10 @@ function IconButton({ label, onClick }: { label: string; onClick: () => void }) 
       onClick={onClick}
       aria-label={label}
       title={label}
-      className="shrink-0"
+      className={`shrink-0 ${tone === "danger" ? "text-[#b42318] hover:text-[#991b1b]" : ""}`}
     >
-      <Pencil className="h-2.5 w-2.5" strokeWidth={2} />
-      Edit
+      <Icon className="h-2.5 w-2.5" strokeWidth={2} />
+      {tone === "danger" ? "Delete" : "Edit"}
     </Button>
   );
 }
@@ -109,6 +120,11 @@ export function AnimalHealthPanel({
   const toast = useToast();
   const [health, setHealth] = useState<AnimalHealthData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [deleteTarget, setDeleteTarget] = useState<{
+    kind: HealthEntryKind;
+    id: string;
+    label: string;
+  } | null>(null);
 
   const range = HEART_RATE_RANGES[animal.species];
 
@@ -135,6 +151,49 @@ export function AnimalHealthPanel({
   useEffect(() => {
     void load();
   }, [load]);
+
+  /** Removes the entry from the panel right away, then deletes in the background. */
+  function removeEntry(target: { kind: HealthEntryKind; id: string; label: string }) {
+    const previous = health;
+    setHealth((current) => {
+      if (!current) return current;
+      if (target.kind === "record") {
+        return { ...current, records: current.records.filter((item) => item.id !== target.id) };
+      }
+      if (target.kind === "vaccination") {
+        return {
+          ...current,
+          vaccinations: current.vaccinations.filter((item) => item.id !== target.id),
+        };
+      }
+      return {
+        ...current,
+        heartRates: current.heartRates.filter((item) => item.id !== target.id),
+      };
+    });
+
+    void (async () => {
+      try {
+        const response = await fetch(`/api/admin/animals/${animal.id}/health`, {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ kind: target.kind, entryId: target.id }),
+        });
+        const json = await response.json().catch(() => null);
+        if (!response.ok) {
+          throw new Error(json?.error?.message ?? "Could not remove the health entry");
+        }
+        toast.success("Health entry removed", { description: target.label });
+      } catch (removeError) {
+        setHealth(previous);
+        toast.error("Couldn't remove the health entry", {
+          description: `${
+            removeError instanceof Error ? removeError.message : "Something went wrong."
+          } Please try again.`,
+        });
+      }
+    })();
+  }
 
   const records = health?.records ?? [];
   const vaccinations = health?.vaccinations ?? [];
@@ -303,6 +362,17 @@ export function AnimalHealthPanel({
                         })
                       }
                     />
+                    <IconButton
+                      tone="danger"
+                      label={`Delete heart rate reading of ${reading.heartRateBpm} bpm`}
+                      onClick={() =>
+                        setDeleteTarget({
+                          kind: "heart_rate",
+                          id: reading.id,
+                          label: `${reading.heartRateBpm} bpm reading`,
+                        })
+                      }
+                    />
                   </div>
                 </li>
               ))}
@@ -396,24 +466,37 @@ export function AnimalHealthPanel({
                   </dl>
                 </div>
 
-                <IconButton
-                  label={`Edit ${vaccination.vaccineName}`}
-                  onClick={() =>
-                    onEditEntry({
-                      id: vaccination.id,
-                      kind: "vaccination",
-                      values: {
-                        vaccineName: vaccination.vaccineName,
-                        doseNumber: vaccination.doseNumber
-                          ? String(vaccination.doseNumber)
-                          : "",
-                        dateGiven: vaccination.dateGiven.slice(0, 10),
-                        nextDueDate: vaccination.nextDueDate?.slice(0, 10) ?? "",
-                        batchLotNo: vaccination.batchLotNo ?? "",
-                      },
-                    })
-                  }
-                />
+                <div className="flex shrink-0 flex-col gap-1">
+                  <IconButton
+                    label={`Edit ${vaccination.vaccineName}`}
+                    onClick={() =>
+                      onEditEntry({
+                        id: vaccination.id,
+                        kind: "vaccination",
+                        values: {
+                          vaccineName: vaccination.vaccineName,
+                          doseNumber: vaccination.doseNumber
+                            ? String(vaccination.doseNumber)
+                            : "",
+                          dateGiven: vaccination.dateGiven.slice(0, 10),
+                          nextDueDate: vaccination.nextDueDate?.slice(0, 10) ?? "",
+                          batchLotNo: vaccination.batchLotNo ?? "",
+                        },
+                      })
+                    }
+                  />
+                  <IconButton
+                    tone="danger"
+                    label={`Delete ${vaccination.vaccineName}`}
+                    onClick={() =>
+                      setDeleteTarget({
+                        kind: "vaccination",
+                        id: vaccination.id,
+                        label: vaccination.vaccineName,
+                      })
+                    }
+                  />
+                </div>
               </li>
             ))}
           </ul>
@@ -476,6 +559,17 @@ export function AnimalHealthPanel({
                           })
                         }
                       />
+                      <IconButton
+                        tone="danger"
+                        label={`Delete ${humanize(record.recordType)} note`}
+                        onClick={() =>
+                          setDeleteTarget({
+                            kind: "record",
+                            id: record.id,
+                            label: `${humanize(record.recordType)} note`,
+                          })
+                        }
+                      />
                     </div>
                   </div>
                   {record.diagnosis && (
@@ -507,6 +601,24 @@ export function AnimalHealthPanel({
           </ol>
         )}
       </SectionCard>
+
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        tone="danger"
+        title="Remove this health entry?"
+        description={
+          deleteTarget
+            ? `“${deleteTarget.label}” will be deleted from this animal's record. This cannot be undone.`
+            : ""
+        }
+        confirmLabel="Remove"
+        onConfirm={() => {
+          if (deleteTarget) removeEntry(deleteTarget);
+        }}
+      />
     </div>
   );
 }

@@ -330,6 +330,7 @@ export type UserWhereInput = {
   messagesSent?: Prisma.MessageListRelationFilter
   messageDeletions?: Prisma.MessageDeletionListRelationFilter
   notifications?: Prisma.NotificationListRelationFilter
+  deviceTokens?: Prisma.DeviceTokenListRelationFilter
   learningModulesCreated?: Prisma.LearningModuleListRelationFilter
   learningProgress?: Prisma.UserLearningProgressListRelationFilter
   quizAttempts?: Prisma.QuizAttemptListRelationFilter
@@ -376,6 +377,7 @@ export type UserOrderByWithRelationInput = {
   messagesSent?: Prisma.MessageOrderByRelationAggregateInput
   messageDeletions?: Prisma.MessageDeletionOrderByRelationAggregateInput
   notifications?: Prisma.NotificationOrderByRelationAggregateInput
+  deviceTokens?: Prisma.DeviceTokenOrderByRelationAggregateInput
   learningModulesCreated?: Prisma.LearningModuleOrderByRelationAggregateInput
   learningProgress?: Prisma.UserLearningProgressOrderByRelationAggregateInput
   quizAttempts?: Prisma.QuizAttemptOrderByRelationAggregateInput
@@ -425,6 +427,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   messagesSent?: Prisma.MessageListRelationFilter
   messageDeletions?: Prisma.MessageDeletionListRelationFilter
   notifications?: Prisma.NotificationListRelationFilter
+  deviceTokens?: Prisma.DeviceTokenListRelationFilter
   learningModulesCreated?: Prisma.LearningModuleListRelationFilter
   learningProgress?: Prisma.UserLearningProgressListRelationFilter
   quizAttempts?: Prisma.QuizAttemptListRelationFilter
@@ -515,6 +518,7 @@ export type UserCreateInput = {
   messagesSent?: Prisma.MessageCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
@@ -559,6 +563,7 @@ export type UserUncheckedCreateInput = {
   messagesSent?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressUncheckedCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
@@ -603,6 +608,7 @@ export type UserUpdateInput = {
   messagesSent?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
@@ -647,6 +653,7 @@ export type UserUncheckedUpdateInput = {
   messagesSent?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUncheckedUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
@@ -1198,6 +1205,20 @@ export type UserUpdateOneRequiredWithoutNotificationsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutNotificationsInput, Prisma.UserUpdateWithoutNotificationsInput>, Prisma.UserUncheckedUpdateWithoutNotificationsInput>
 }
 
+export type UserCreateNestedOneWithoutDeviceTokensInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutDeviceTokensInput, Prisma.UserUncheckedCreateWithoutDeviceTokensInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutDeviceTokensInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutDeviceTokensNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutDeviceTokensInput, Prisma.UserUncheckedCreateWithoutDeviceTokensInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutDeviceTokensInput
+  upsert?: Prisma.UserUpsertWithoutDeviceTokensInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutDeviceTokensInput, Prisma.UserUpdateWithoutDeviceTokensInput>, Prisma.UserUncheckedUpdateWithoutDeviceTokensInput>
+}
+
 export type UserCreateNestedOneWithoutLearningModulesCreatedInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutLearningModulesCreatedInput, Prisma.UserUncheckedCreateWithoutLearningModulesCreatedInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutLearningModulesCreatedInput
@@ -1310,6 +1331,7 @@ export type UserCreateWithoutRoleInput = {
   messagesSent?: Prisma.MessageCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
@@ -1353,6 +1375,7 @@ export type UserUncheckedCreateWithoutRoleInput = {
   messagesSent?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressUncheckedCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
@@ -1444,6 +1467,7 @@ export type UserCreateWithoutBarangayInput = {
   messagesSent?: Prisma.MessageCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
@@ -1487,6 +1511,7 @@ export type UserUncheckedCreateWithoutBarangayInput = {
   messagesSent?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressUncheckedCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
@@ -1556,6 +1581,7 @@ export type UserCreateWithoutPasswordResetsInput = {
   messagesSent?: Prisma.MessageCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
@@ -1599,6 +1625,7 @@ export type UserUncheckedCreateWithoutPasswordResetsInput = {
   messagesSent?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressUncheckedCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
@@ -1658,6 +1685,7 @@ export type UserUpdateWithoutPasswordResetsInput = {
   messagesSent?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
@@ -1701,6 +1729,7 @@ export type UserUncheckedUpdateWithoutPasswordResetsInput = {
   messagesSent?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUncheckedUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
@@ -1744,6 +1773,7 @@ export type UserCreateWithoutAnimalsPostedInput = {
   messagesSent?: Prisma.MessageCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
@@ -1787,6 +1817,7 @@ export type UserUncheckedCreateWithoutAnimalsPostedInput = {
   messagesSent?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressUncheckedCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
@@ -1846,6 +1877,7 @@ export type UserUpdateWithoutAnimalsPostedInput = {
   messagesSent?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
@@ -1889,6 +1921,7 @@ export type UserUncheckedUpdateWithoutAnimalsPostedInput = {
   messagesSent?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUncheckedUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
@@ -1932,6 +1965,7 @@ export type UserCreateWithoutAnimalMediaUploadedInput = {
   messagesSent?: Prisma.MessageCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
@@ -1975,6 +2009,7 @@ export type UserUncheckedCreateWithoutAnimalMediaUploadedInput = {
   messagesSent?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressUncheckedCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
@@ -2034,6 +2069,7 @@ export type UserUpdateWithoutAnimalMediaUploadedInput = {
   messagesSent?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
@@ -2077,6 +2113,7 @@ export type UserUncheckedUpdateWithoutAnimalMediaUploadedInput = {
   messagesSent?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUncheckedUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
@@ -2120,6 +2157,7 @@ export type UserCreateWithoutHealthRecordsAttendedInput = {
   messagesSent?: Prisma.MessageCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
@@ -2163,6 +2201,7 @@ export type UserUncheckedCreateWithoutHealthRecordsAttendedInput = {
   messagesSent?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressUncheckedCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
@@ -2222,6 +2261,7 @@ export type UserUpdateWithoutHealthRecordsAttendedInput = {
   messagesSent?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
@@ -2265,6 +2305,7 @@ export type UserUncheckedUpdateWithoutHealthRecordsAttendedInput = {
   messagesSent?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUncheckedUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
@@ -2308,6 +2349,7 @@ export type UserCreateWithoutVaccinationsAdministeredInput = {
   messagesSent?: Prisma.MessageCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
@@ -2351,6 +2393,7 @@ export type UserUncheckedCreateWithoutVaccinationsAdministeredInput = {
   messagesSent?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressUncheckedCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
@@ -2410,6 +2453,7 @@ export type UserUpdateWithoutVaccinationsAdministeredInput = {
   messagesSent?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
@@ -2453,6 +2497,7 @@ export type UserUncheckedUpdateWithoutVaccinationsAdministeredInput = {
   messagesSent?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUncheckedUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
@@ -2496,6 +2541,7 @@ export type UserCreateWithoutHeartRateLogsRecordedInput = {
   messagesSent?: Prisma.MessageCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
@@ -2539,6 +2585,7 @@ export type UserUncheckedCreateWithoutHeartRateLogsRecordedInput = {
   messagesSent?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressUncheckedCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
@@ -2598,6 +2645,7 @@ export type UserUpdateWithoutHeartRateLogsRecordedInput = {
   messagesSent?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
@@ -2641,6 +2689,7 @@ export type UserUncheckedUpdateWithoutHeartRateLogsRecordedInput = {
   messagesSent?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUncheckedUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
@@ -2684,6 +2733,7 @@ export type UserCreateWithoutReportsInput = {
   messagesSent?: Prisma.MessageCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
@@ -2727,6 +2777,7 @@ export type UserUncheckedCreateWithoutReportsInput = {
   messagesSent?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressUncheckedCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
@@ -2775,6 +2826,7 @@ export type UserCreateWithoutVerifiedReportsInput = {
   messagesSent?: Prisma.MessageCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
@@ -2818,6 +2870,7 @@ export type UserUncheckedCreateWithoutVerifiedReportsInput = {
   messagesSent?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressUncheckedCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
@@ -2877,6 +2930,7 @@ export type UserUpdateWithoutReportsInput = {
   messagesSent?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
@@ -2920,6 +2974,7 @@ export type UserUncheckedUpdateWithoutReportsInput = {
   messagesSent?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUncheckedUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
@@ -2974,6 +3029,7 @@ export type UserUpdateWithoutVerifiedReportsInput = {
   messagesSent?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
@@ -3017,6 +3073,7 @@ export type UserUncheckedUpdateWithoutVerifiedReportsInput = {
   messagesSent?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUncheckedUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
@@ -3060,6 +3117,7 @@ export type UserCreateWithoutReportStatusChangesInput = {
   messagesSent?: Prisma.MessageCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
@@ -3103,6 +3161,7 @@ export type UserUncheckedCreateWithoutReportStatusChangesInput = {
   messagesSent?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressUncheckedCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
@@ -3162,6 +3221,7 @@ export type UserUpdateWithoutReportStatusChangesInput = {
   messagesSent?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
@@ -3205,6 +3265,7 @@ export type UserUncheckedUpdateWithoutReportStatusChangesInput = {
   messagesSent?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUncheckedUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
@@ -3248,6 +3309,7 @@ export type UserCreateWithoutRescueAssignmentsInput = {
   messagesSent?: Prisma.MessageCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
@@ -3291,6 +3353,7 @@ export type UserUncheckedCreateWithoutRescueAssignmentsInput = {
   messagesSent?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressUncheckedCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
@@ -3339,6 +3402,7 @@ export type UserCreateWithoutRescueAssignmentsMadeInput = {
   messagesSent?: Prisma.MessageCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
@@ -3382,6 +3446,7 @@ export type UserUncheckedCreateWithoutRescueAssignmentsMadeInput = {
   messagesSent?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressUncheckedCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
@@ -3441,6 +3506,7 @@ export type UserUpdateWithoutRescueAssignmentsInput = {
   messagesSent?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
@@ -3484,6 +3550,7 @@ export type UserUncheckedUpdateWithoutRescueAssignmentsInput = {
   messagesSent?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUncheckedUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
@@ -3538,6 +3605,7 @@ export type UserUpdateWithoutRescueAssignmentsMadeInput = {
   messagesSent?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
@@ -3581,6 +3649,7 @@ export type UserUncheckedUpdateWithoutRescueAssignmentsMadeInput = {
   messagesSent?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUncheckedUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
@@ -3624,6 +3693,7 @@ export type UserCreateWithoutAdoptionRequestsInput = {
   messagesSent?: Prisma.MessageCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
@@ -3667,6 +3737,7 @@ export type UserUncheckedCreateWithoutAdoptionRequestsInput = {
   messagesSent?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressUncheckedCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
@@ -3715,6 +3786,7 @@ export type UserCreateWithoutAdoptionRequestsReviewedInput = {
   messagesSent?: Prisma.MessageCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
@@ -3758,6 +3830,7 @@ export type UserUncheckedCreateWithoutAdoptionRequestsReviewedInput = {
   messagesSent?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressUncheckedCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
@@ -3817,6 +3890,7 @@ export type UserUpdateWithoutAdoptionRequestsInput = {
   messagesSent?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
@@ -3860,6 +3934,7 @@ export type UserUncheckedUpdateWithoutAdoptionRequestsInput = {
   messagesSent?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUncheckedUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
@@ -3914,6 +3989,7 @@ export type UserUpdateWithoutAdoptionRequestsReviewedInput = {
   messagesSent?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
@@ -3957,6 +4033,7 @@ export type UserUncheckedUpdateWithoutAdoptionRequestsReviewedInput = {
   messagesSent?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUncheckedUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
@@ -4000,6 +4077,7 @@ export type UserCreateWithoutFollowupsConductedInput = {
   messagesSent?: Prisma.MessageCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
@@ -4043,6 +4121,7 @@ export type UserUncheckedCreateWithoutFollowupsConductedInput = {
   messagesSent?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressUncheckedCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
@@ -4102,6 +4181,7 @@ export type UserUpdateWithoutFollowupsConductedInput = {
   messagesSent?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
@@ -4145,6 +4225,7 @@ export type UserUncheckedUpdateWithoutFollowupsConductedInput = {
   messagesSent?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUncheckedUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
@@ -4188,6 +4269,7 @@ export type UserCreateWithoutFavoritesInput = {
   messagesSent?: Prisma.MessageCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
@@ -4231,6 +4313,7 @@ export type UserUncheckedCreateWithoutFavoritesInput = {
   messagesSent?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressUncheckedCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
@@ -4290,6 +4373,7 @@ export type UserUpdateWithoutFavoritesInput = {
   messagesSent?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
@@ -4333,6 +4417,7 @@ export type UserUncheckedUpdateWithoutFavoritesInput = {
   messagesSent?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUncheckedUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
@@ -4376,6 +4461,7 @@ export type UserCreateWithoutConversationAssignmentsInput = {
   messagesSent?: Prisma.MessageCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
@@ -4419,6 +4505,7 @@ export type UserUncheckedCreateWithoutConversationAssignmentsInput = {
   messagesSent?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressUncheckedCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
@@ -4478,6 +4565,7 @@ export type UserUpdateWithoutConversationAssignmentsInput = {
   messagesSent?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
@@ -4521,6 +4609,7 @@ export type UserUncheckedUpdateWithoutConversationAssignmentsInput = {
   messagesSent?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUncheckedUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
@@ -4564,6 +4653,7 @@ export type UserCreateWithoutConversationParticipantsInput = {
   messagesSent?: Prisma.MessageCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
@@ -4607,6 +4697,7 @@ export type UserUncheckedCreateWithoutConversationParticipantsInput = {
   messagesSent?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressUncheckedCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
@@ -4666,6 +4757,7 @@ export type UserUpdateWithoutConversationParticipantsInput = {
   messagesSent?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
@@ -4709,6 +4801,7 @@ export type UserUncheckedUpdateWithoutConversationParticipantsInput = {
   messagesSent?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUncheckedUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
@@ -4752,6 +4845,7 @@ export type UserCreateWithoutMessagesSentInput = {
   conversationAssignments?: Prisma.ConversationCreateNestedManyWithoutAssigneeInput
   messageDeletions?: Prisma.MessageDeletionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
@@ -4795,6 +4889,7 @@ export type UserUncheckedCreateWithoutMessagesSentInput = {
   conversationAssignments?: Prisma.ConversationUncheckedCreateNestedManyWithoutAssigneeInput
   messageDeletions?: Prisma.MessageDeletionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressUncheckedCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
@@ -4854,6 +4949,7 @@ export type UserUpdateWithoutMessagesSentInput = {
   conversationAssignments?: Prisma.ConversationUpdateManyWithoutAssigneeNestedInput
   messageDeletions?: Prisma.MessageDeletionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
@@ -4897,6 +4993,7 @@ export type UserUncheckedUpdateWithoutMessagesSentInput = {
   conversationAssignments?: Prisma.ConversationUncheckedUpdateManyWithoutAssigneeNestedInput
   messageDeletions?: Prisma.MessageDeletionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUncheckedUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
@@ -4940,6 +5037,7 @@ export type UserCreateWithoutMessageDeletionsInput = {
   conversationAssignments?: Prisma.ConversationCreateNestedManyWithoutAssigneeInput
   messagesSent?: Prisma.MessageCreateNestedManyWithoutSenderInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
@@ -4983,6 +5081,7 @@ export type UserUncheckedCreateWithoutMessageDeletionsInput = {
   conversationAssignments?: Prisma.ConversationUncheckedCreateNestedManyWithoutAssigneeInput
   messagesSent?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressUncheckedCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
@@ -5042,6 +5141,7 @@ export type UserUpdateWithoutMessageDeletionsInput = {
   conversationAssignments?: Prisma.ConversationUpdateManyWithoutAssigneeNestedInput
   messagesSent?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
@@ -5085,6 +5185,7 @@ export type UserUncheckedUpdateWithoutMessageDeletionsInput = {
   conversationAssignments?: Prisma.ConversationUncheckedUpdateManyWithoutAssigneeNestedInput
   messagesSent?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUncheckedUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
@@ -5128,6 +5229,7 @@ export type UserCreateWithoutNotificationsInput = {
   conversationAssignments?: Prisma.ConversationCreateNestedManyWithoutAssigneeInput
   messagesSent?: Prisma.MessageCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionCreateNestedManyWithoutUserInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
@@ -5171,6 +5273,7 @@ export type UserUncheckedCreateWithoutNotificationsInput = {
   conversationAssignments?: Prisma.ConversationUncheckedCreateNestedManyWithoutAssigneeInput
   messagesSent?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionUncheckedCreateNestedManyWithoutUserInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressUncheckedCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
@@ -5230,6 +5333,7 @@ export type UserUpdateWithoutNotificationsInput = {
   conversationAssignments?: Prisma.ConversationUpdateManyWithoutAssigneeNestedInput
   messagesSent?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUpdateManyWithoutUserNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
@@ -5273,6 +5377,199 @@ export type UserUncheckedUpdateWithoutNotificationsInput = {
   conversationAssignments?: Prisma.ConversationUncheckedUpdateManyWithoutAssigneeNestedInput
   messagesSent?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUncheckedUpdateManyWithoutUserNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
+  learningModulesCreated?: Prisma.LearningModuleUncheckedUpdateManyWithoutAuthorNestedInput
+  learningProgress?: Prisma.UserLearningProgressUncheckedUpdateManyWithoutUserNestedInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
+  generatedReports?: Prisma.GeneratedReportUncheckedUpdateManyWithoutAuthorNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutDeviceTokensInput = {
+  id?: string
+  firstName: string
+  middleName?: string | null
+  lastName: string
+  email: string
+  phoneNumber?: string | null
+  passwordHash: string
+  addressLine?: string | null
+  profilePhotoUrl?: string | null
+  accountStatus?: $Enums.AccountStatus
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  role: Prisma.RoleCreateNestedOneWithoutUsersInput
+  barangay?: Prisma.BarangayCreateNestedOneWithoutUsersInput
+  passwordResets?: Prisma.PasswordResetCreateNestedManyWithoutUserInput
+  reports?: Prisma.ReportCreateNestedManyWithoutReporterInput
+  verifiedReports?: Prisma.ReportCreateNestedManyWithoutVerifierInput
+  reportStatusChanges?: Prisma.ReportStatusHistoryCreateNestedManyWithoutChangerInput
+  animalsPosted?: Prisma.AnimalCreateNestedManyWithoutPostedByInput
+  animalMediaUploaded?: Prisma.AnimalMediaCreateNestedManyWithoutUploaderInput
+  healthRecordsAttended?: Prisma.HealthRecordCreateNestedManyWithoutAttendedUserInput
+  vaccinationsAdministered?: Prisma.VaccinationCreateNestedManyWithoutAdministeredInput
+  heartRateLogsRecorded?: Prisma.HeartRateLogCreateNestedManyWithoutRecorderInput
+  rescueAssignments?: Prisma.RescueOperationCreateNestedManyWithoutRescuerInput
+  rescueAssignmentsMade?: Prisma.RescueOperationCreateNestedManyWithoutAssignerInput
+  adoptionRequests?: Prisma.AdoptionRequestCreateNestedManyWithoutAdopterInput
+  adoptionRequestsReviewed?: Prisma.AdoptionRequestCreateNestedManyWithoutReviewerInput
+  followupsConducted?: Prisma.AdoptionFollowupCreateNestedManyWithoutConductorInput
+  favorites?: Prisma.FavoriteCreateNestedManyWithoutUserInput
+  conversationParticipants?: Prisma.ConversationParticipantCreateNestedManyWithoutUserInput
+  conversationAssignments?: Prisma.ConversationCreateNestedManyWithoutAssigneeInput
+  messagesSent?: Prisma.MessageCreateNestedManyWithoutSenderInput
+  messageDeletions?: Prisma.MessageDeletionCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  learningModulesCreated?: Prisma.LearningModuleCreateNestedManyWithoutAuthorInput
+  learningProgress?: Prisma.UserLearningProgressCreateNestedManyWithoutUserInput
+  quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
+  generatedReports?: Prisma.GeneratedReportCreateNestedManyWithoutAuthorInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutDeviceTokensInput = {
+  id?: string
+  roleId: number
+  barangayId?: number | null
+  firstName: string
+  middleName?: string | null
+  lastName: string
+  email: string
+  phoneNumber?: string | null
+  passwordHash: string
+  addressLine?: string | null
+  profilePhotoUrl?: string | null
+  accountStatus?: $Enums.AccountStatus
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  passwordResets?: Prisma.PasswordResetUncheckedCreateNestedManyWithoutUserInput
+  reports?: Prisma.ReportUncheckedCreateNestedManyWithoutReporterInput
+  verifiedReports?: Prisma.ReportUncheckedCreateNestedManyWithoutVerifierInput
+  reportStatusChanges?: Prisma.ReportStatusHistoryUncheckedCreateNestedManyWithoutChangerInput
+  animalsPosted?: Prisma.AnimalUncheckedCreateNestedManyWithoutPostedByInput
+  animalMediaUploaded?: Prisma.AnimalMediaUncheckedCreateNestedManyWithoutUploaderInput
+  healthRecordsAttended?: Prisma.HealthRecordUncheckedCreateNestedManyWithoutAttendedUserInput
+  vaccinationsAdministered?: Prisma.VaccinationUncheckedCreateNestedManyWithoutAdministeredInput
+  heartRateLogsRecorded?: Prisma.HeartRateLogUncheckedCreateNestedManyWithoutRecorderInput
+  rescueAssignments?: Prisma.RescueOperationUncheckedCreateNestedManyWithoutRescuerInput
+  rescueAssignmentsMade?: Prisma.RescueOperationUncheckedCreateNestedManyWithoutAssignerInput
+  adoptionRequests?: Prisma.AdoptionRequestUncheckedCreateNestedManyWithoutAdopterInput
+  adoptionRequestsReviewed?: Prisma.AdoptionRequestUncheckedCreateNestedManyWithoutReviewerInput
+  followupsConducted?: Prisma.AdoptionFollowupUncheckedCreateNestedManyWithoutConductorInput
+  favorites?: Prisma.FavoriteUncheckedCreateNestedManyWithoutUserInput
+  conversationParticipants?: Prisma.ConversationParticipantUncheckedCreateNestedManyWithoutUserInput
+  conversationAssignments?: Prisma.ConversationUncheckedCreateNestedManyWithoutAssigneeInput
+  messagesSent?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
+  messageDeletions?: Prisma.MessageDeletionUncheckedCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  learningModulesCreated?: Prisma.LearningModuleUncheckedCreateNestedManyWithoutAuthorInput
+  learningProgress?: Prisma.UserLearningProgressUncheckedCreateNestedManyWithoutUserInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
+  generatedReports?: Prisma.GeneratedReportUncheckedCreateNestedManyWithoutAuthorInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutDeviceTokensInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutDeviceTokensInput, Prisma.UserUncheckedCreateWithoutDeviceTokensInput>
+}
+
+export type UserUpsertWithoutDeviceTokensInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutDeviceTokensInput, Prisma.UserUncheckedUpdateWithoutDeviceTokensInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutDeviceTokensInput, Prisma.UserUncheckedCreateWithoutDeviceTokensInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutDeviceTokensInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutDeviceTokensInput, Prisma.UserUncheckedUpdateWithoutDeviceTokensInput>
+}
+
+export type UserUpdateWithoutDeviceTokensInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  firstName?: Prisma.StringFieldUpdateOperationsInput | string
+  middleName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastName?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  phoneNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  addressLine?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profilePhotoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accountStatus?: Prisma.EnumAccountStatusFieldUpdateOperationsInput | $Enums.AccountStatus
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  role?: Prisma.RoleUpdateOneRequiredWithoutUsersNestedInput
+  barangay?: Prisma.BarangayUpdateOneWithoutUsersNestedInput
+  passwordResets?: Prisma.PasswordResetUpdateManyWithoutUserNestedInput
+  reports?: Prisma.ReportUpdateManyWithoutReporterNestedInput
+  verifiedReports?: Prisma.ReportUpdateManyWithoutVerifierNestedInput
+  reportStatusChanges?: Prisma.ReportStatusHistoryUpdateManyWithoutChangerNestedInput
+  animalsPosted?: Prisma.AnimalUpdateManyWithoutPostedByNestedInput
+  animalMediaUploaded?: Prisma.AnimalMediaUpdateManyWithoutUploaderNestedInput
+  healthRecordsAttended?: Prisma.HealthRecordUpdateManyWithoutAttendedUserNestedInput
+  vaccinationsAdministered?: Prisma.VaccinationUpdateManyWithoutAdministeredNestedInput
+  heartRateLogsRecorded?: Prisma.HeartRateLogUpdateManyWithoutRecorderNestedInput
+  rescueAssignments?: Prisma.RescueOperationUpdateManyWithoutRescuerNestedInput
+  rescueAssignmentsMade?: Prisma.RescueOperationUpdateManyWithoutAssignerNestedInput
+  adoptionRequests?: Prisma.AdoptionRequestUpdateManyWithoutAdopterNestedInput
+  adoptionRequestsReviewed?: Prisma.AdoptionRequestUpdateManyWithoutReviewerNestedInput
+  followupsConducted?: Prisma.AdoptionFollowupUpdateManyWithoutConductorNestedInput
+  favorites?: Prisma.FavoriteUpdateManyWithoutUserNestedInput
+  conversationParticipants?: Prisma.ConversationParticipantUpdateManyWithoutUserNestedInput
+  conversationAssignments?: Prisma.ConversationUpdateManyWithoutAssigneeNestedInput
+  messagesSent?: Prisma.MessageUpdateManyWithoutSenderNestedInput
+  messageDeletions?: Prisma.MessageDeletionUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  learningModulesCreated?: Prisma.LearningModuleUpdateManyWithoutAuthorNestedInput
+  learningProgress?: Prisma.UserLearningProgressUpdateManyWithoutUserNestedInput
+  quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
+  generatedReports?: Prisma.GeneratedReportUpdateManyWithoutAuthorNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutDeviceTokensInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  roleId?: Prisma.IntFieldUpdateOperationsInput | number
+  barangayId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  firstName?: Prisma.StringFieldUpdateOperationsInput | string
+  middleName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastName?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  phoneNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  addressLine?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profilePhotoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accountStatus?: Prisma.EnumAccountStatusFieldUpdateOperationsInput | $Enums.AccountStatus
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResets?: Prisma.PasswordResetUncheckedUpdateManyWithoutUserNestedInput
+  reports?: Prisma.ReportUncheckedUpdateManyWithoutReporterNestedInput
+  verifiedReports?: Prisma.ReportUncheckedUpdateManyWithoutVerifierNestedInput
+  reportStatusChanges?: Prisma.ReportStatusHistoryUncheckedUpdateManyWithoutChangerNestedInput
+  animalsPosted?: Prisma.AnimalUncheckedUpdateManyWithoutPostedByNestedInput
+  animalMediaUploaded?: Prisma.AnimalMediaUncheckedUpdateManyWithoutUploaderNestedInput
+  healthRecordsAttended?: Prisma.HealthRecordUncheckedUpdateManyWithoutAttendedUserNestedInput
+  vaccinationsAdministered?: Prisma.VaccinationUncheckedUpdateManyWithoutAdministeredNestedInput
+  heartRateLogsRecorded?: Prisma.HeartRateLogUncheckedUpdateManyWithoutRecorderNestedInput
+  rescueAssignments?: Prisma.RescueOperationUncheckedUpdateManyWithoutRescuerNestedInput
+  rescueAssignmentsMade?: Prisma.RescueOperationUncheckedUpdateManyWithoutAssignerNestedInput
+  adoptionRequests?: Prisma.AdoptionRequestUncheckedUpdateManyWithoutAdopterNestedInput
+  adoptionRequestsReviewed?: Prisma.AdoptionRequestUncheckedUpdateManyWithoutReviewerNestedInput
+  followupsConducted?: Prisma.AdoptionFollowupUncheckedUpdateManyWithoutConductorNestedInput
+  favorites?: Prisma.FavoriteUncheckedUpdateManyWithoutUserNestedInput
+  conversationParticipants?: Prisma.ConversationParticipantUncheckedUpdateManyWithoutUserNestedInput
+  conversationAssignments?: Prisma.ConversationUncheckedUpdateManyWithoutAssigneeNestedInput
+  messagesSent?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
+  messageDeletions?: Prisma.MessageDeletionUncheckedUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUncheckedUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
@@ -5317,6 +5614,7 @@ export type UserCreateWithoutLearningModulesCreatedInput = {
   messagesSent?: Prisma.MessageCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   learningProgress?: Prisma.UserLearningProgressCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
   generatedReports?: Prisma.GeneratedReportCreateNestedManyWithoutAuthorInput
@@ -5360,6 +5658,7 @@ export type UserUncheckedCreateWithoutLearningModulesCreatedInput = {
   messagesSent?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   learningProgress?: Prisma.UserLearningProgressUncheckedCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
   generatedReports?: Prisma.GeneratedReportUncheckedCreateNestedManyWithoutAuthorInput
@@ -5419,6 +5718,7 @@ export type UserUpdateWithoutLearningModulesCreatedInput = {
   messagesSent?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   learningProgress?: Prisma.UserLearningProgressUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
   generatedReports?: Prisma.GeneratedReportUpdateManyWithoutAuthorNestedInput
@@ -5462,6 +5762,7 @@ export type UserUncheckedUpdateWithoutLearningModulesCreatedInput = {
   messagesSent?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   learningProgress?: Prisma.UserLearningProgressUncheckedUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
   generatedReports?: Prisma.GeneratedReportUncheckedUpdateManyWithoutAuthorNestedInput
@@ -5505,6 +5806,7 @@ export type UserCreateWithoutLearningProgressInput = {
   messagesSent?: Prisma.MessageCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleCreateNestedManyWithoutAuthorInput
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
   generatedReports?: Prisma.GeneratedReportCreateNestedManyWithoutAuthorInput
@@ -5548,6 +5850,7 @@ export type UserUncheckedCreateWithoutLearningProgressInput = {
   messagesSent?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedCreateNestedManyWithoutAuthorInput
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
   generatedReports?: Prisma.GeneratedReportUncheckedCreateNestedManyWithoutAuthorInput
@@ -5607,6 +5910,7 @@ export type UserUpdateWithoutLearningProgressInput = {
   messagesSent?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUpdateManyWithoutAuthorNestedInput
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
   generatedReports?: Prisma.GeneratedReportUpdateManyWithoutAuthorNestedInput
@@ -5650,6 +5954,7 @@ export type UserUncheckedUpdateWithoutLearningProgressInput = {
   messagesSent?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedUpdateManyWithoutAuthorNestedInput
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
   generatedReports?: Prisma.GeneratedReportUncheckedUpdateManyWithoutAuthorNestedInput
@@ -5693,6 +5998,7 @@ export type UserCreateWithoutQuizAttemptsInput = {
   messagesSent?: Prisma.MessageCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressCreateNestedManyWithoutUserInput
   generatedReports?: Prisma.GeneratedReportCreateNestedManyWithoutAuthorInput
@@ -5736,6 +6042,7 @@ export type UserUncheckedCreateWithoutQuizAttemptsInput = {
   messagesSent?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressUncheckedCreateNestedManyWithoutUserInput
   generatedReports?: Prisma.GeneratedReportUncheckedCreateNestedManyWithoutAuthorInput
@@ -5795,6 +6102,7 @@ export type UserUpdateWithoutQuizAttemptsInput = {
   messagesSent?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUpdateManyWithoutUserNestedInput
   generatedReports?: Prisma.GeneratedReportUpdateManyWithoutAuthorNestedInput
@@ -5838,6 +6146,7 @@ export type UserUncheckedUpdateWithoutQuizAttemptsInput = {
   messagesSent?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUncheckedUpdateManyWithoutUserNestedInput
   generatedReports?: Prisma.GeneratedReportUncheckedUpdateManyWithoutAuthorNestedInput
@@ -5881,6 +6190,7 @@ export type UserCreateWithoutGeneratedReportsInput = {
   messagesSent?: Prisma.MessageCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
@@ -5924,6 +6234,7 @@ export type UserUncheckedCreateWithoutGeneratedReportsInput = {
   messagesSent?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressUncheckedCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
@@ -5983,6 +6294,7 @@ export type UserUpdateWithoutGeneratedReportsInput = {
   messagesSent?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
@@ -6026,6 +6338,7 @@ export type UserUncheckedUpdateWithoutGeneratedReportsInput = {
   messagesSent?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUncheckedUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
@@ -6069,6 +6382,7 @@ export type UserCreateWithoutAuditLogsInput = {
   messagesSent?: Prisma.MessageCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
@@ -6112,6 +6426,7 @@ export type UserUncheckedCreateWithoutAuditLogsInput = {
   messagesSent?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   messageDeletions?: Prisma.MessageDeletionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedCreateNestedManyWithoutAuthorInput
   learningProgress?: Prisma.UserLearningProgressUncheckedCreateNestedManyWithoutUserInput
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
@@ -6171,6 +6486,7 @@ export type UserUpdateWithoutAuditLogsInput = {
   messagesSent?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
@@ -6214,6 +6530,7 @@ export type UserUncheckedUpdateWithoutAuditLogsInput = {
   messagesSent?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUncheckedUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
@@ -6274,6 +6591,7 @@ export type UserUpdateWithoutRoleInput = {
   messagesSent?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
@@ -6317,6 +6635,7 @@ export type UserUncheckedUpdateWithoutRoleInput = {
   messagesSent?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUncheckedUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
@@ -6396,6 +6715,7 @@ export type UserUpdateWithoutBarangayInput = {
   messagesSent?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
@@ -6439,6 +6759,7 @@ export type UserUncheckedUpdateWithoutBarangayInput = {
   messagesSent?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   messageDeletions?: Prisma.MessageDeletionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   learningModulesCreated?: Prisma.LearningModuleUncheckedUpdateManyWithoutAuthorNestedInput
   learningProgress?: Prisma.UserLearningProgressUncheckedUpdateManyWithoutUserNestedInput
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
@@ -6490,6 +6811,7 @@ export type UserCountOutputType = {
   messagesSent: number
   messageDeletions: number
   notifications: number
+  deviceTokens: number
   learningModulesCreated: number
   learningProgress: number
   quizAttempts: number
@@ -6518,6 +6840,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   messagesSent?: boolean | UserCountOutputTypeCountMessagesSentArgs
   messageDeletions?: boolean | UserCountOutputTypeCountMessageDeletionsArgs
   notifications?: boolean | UserCountOutputTypeCountNotificationsArgs
+  deviceTokens?: boolean | UserCountOutputTypeCountDeviceTokensArgs
   learningModulesCreated?: boolean | UserCountOutputTypeCountLearningModulesCreatedArgs
   learningProgress?: boolean | UserCountOutputTypeCountLearningProgressArgs
   quizAttempts?: boolean | UserCountOutputTypeCountQuizAttemptsArgs
@@ -6678,6 +7001,13 @@ export type UserCountOutputTypeCountNotificationsArgs<ExtArgs extends runtime.Ty
 /**
  * UserCountOutputType without action
  */
+export type UserCountOutputTypeCountDeviceTokensArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.DeviceTokenWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
 export type UserCountOutputTypeCountLearningModulesCreatedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.LearningModuleWhereInput
 }
@@ -6750,6 +7080,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   messagesSent?: boolean | Prisma.User$messagesSentArgs<ExtArgs>
   messageDeletions?: boolean | Prisma.User$messageDeletionsArgs<ExtArgs>
   notifications?: boolean | Prisma.User$notificationsArgs<ExtArgs>
+  deviceTokens?: boolean | Prisma.User$deviceTokensArgs<ExtArgs>
   learningModulesCreated?: boolean | Prisma.User$learningModulesCreatedArgs<ExtArgs>
   learningProgress?: boolean | Prisma.User$learningProgressArgs<ExtArgs>
   quizAttempts?: boolean | Prisma.User$quizAttemptsArgs<ExtArgs>
@@ -6843,6 +7174,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   messagesSent?: boolean | Prisma.User$messagesSentArgs<ExtArgs>
   messageDeletions?: boolean | Prisma.User$messageDeletionsArgs<ExtArgs>
   notifications?: boolean | Prisma.User$notificationsArgs<ExtArgs>
+  deviceTokens?: boolean | Prisma.User$deviceTokensArgs<ExtArgs>
   learningModulesCreated?: boolean | Prisma.User$learningModulesCreatedArgs<ExtArgs>
   learningProgress?: boolean | Prisma.User$learningProgressArgs<ExtArgs>
   quizAttempts?: boolean | Prisma.User$quizAttemptsArgs<ExtArgs>
@@ -6884,6 +7216,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     messagesSent: Prisma.$MessagePayload<ExtArgs>[]
     messageDeletions: Prisma.$MessageDeletionPayload<ExtArgs>[]
     notifications: Prisma.$NotificationPayload<ExtArgs>[]
+    deviceTokens: Prisma.$DeviceTokenPayload<ExtArgs>[]
     learningModulesCreated: Prisma.$LearningModulePayload<ExtArgs>[]
     learningProgress: Prisma.$UserLearningProgressPayload<ExtArgs>[]
     quizAttempts: Prisma.$QuizAttemptPayload<ExtArgs>[]
@@ -7323,6 +7656,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   messagesSent<T extends Prisma.User$messagesSentArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$messagesSentArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   messageDeletions<T extends Prisma.User$messageDeletionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$messageDeletionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MessageDeletionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   notifications<T extends Prisma.User$notificationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$notificationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NotificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  deviceTokens<T extends Prisma.User$deviceTokensArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$deviceTokensArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DeviceTokenPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   learningModulesCreated<T extends Prisma.User$learningModulesCreatedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$learningModulesCreatedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LearningModulePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   learningProgress<T extends Prisma.User$learningProgressArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$learningProgressArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserLearningProgressPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   quizAttempts<T extends Prisma.User$quizAttemptsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$quizAttemptsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuizAttemptPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -8270,6 +8604,30 @@ export type User$notificationsArgs<ExtArgs extends runtime.Types.Extensions.Inte
   take?: number
   skip?: number
   distinct?: Prisma.NotificationScalarFieldEnum | Prisma.NotificationScalarFieldEnum[]
+}
+
+/**
+ * User.deviceTokens
+ */
+export type User$deviceTokensArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the DeviceToken
+   */
+  select?: Prisma.DeviceTokenSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the DeviceToken
+   */
+  omit?: Prisma.DeviceTokenOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DeviceTokenInclude<ExtArgs> | null
+  where?: Prisma.DeviceTokenWhereInput
+  orderBy?: Prisma.DeviceTokenOrderByWithRelationInput | Prisma.DeviceTokenOrderByWithRelationInput[]
+  cursor?: Prisma.DeviceTokenWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.DeviceTokenScalarFieldEnum | Prisma.DeviceTokenScalarFieldEnum[]
 }
 
 /**

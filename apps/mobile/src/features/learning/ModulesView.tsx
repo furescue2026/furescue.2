@@ -4,6 +4,7 @@ import { useCallback } from "react";
 import {
   Image,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -26,7 +27,8 @@ import { useModulesViewModel } from "./useModulesViewModel";
  */
 export function ModulesView() {
   const router = useRouter();
-  const { modules, loading, error, reload } = useModulesViewModel();
+  const { modules, loading, refreshing, refresh, error, reload } =
+    useModulesViewModel();
 
   useFocusEffect(
     useCallback(() => {
@@ -43,14 +45,19 @@ export function ModulesView() {
             <Text style={styles.headerTitle}>Modules</Text>
             <Text style={styles.headerSubtitle}>City Vet learning</Text>
           </View>
-          <View style={styles.headerBadge}>
-            <BookIcon size={17} color={Brand.forest} />
-          </View>
         </View>
 
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={refresh}
+              tintColor={Brand.clay}
+              colors={[Brand.clay]}
+            />
+          }
         >
           <LinearGradient
             colors={["rgba(15,58,36,0.96)", "rgba(31,122,77,0.88)"]}
@@ -204,16 +211,6 @@ const styles = StyleSheet.create({
     letterSpacing: 1.2,
     textTransform: "uppercase",
     color: Brand.ink55,
-  },
-  headerBadge: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 1,
-    borderColor: Brand.line,
-    backgroundColor: Brand.paper,
-    alignItems: "center",
-    justifyContent: "center",
   },
   content: {
     width: "100%",

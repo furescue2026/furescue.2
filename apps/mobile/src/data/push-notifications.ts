@@ -1,0 +1,44 @@
+import Constants from "expo-constants";
+import * as Device from "expo-device";
+import * as Notifications from "expo-notifications";
+import { Platform } from "react-native";
+
+function projectId(): string | undefined {
+  return (
+    Constants.expoConfig?.extra?.eas?.projectId ??
+    Constants.easConfig?.projectId
+  );
+}
+
+/**
+ * Requests notification permission and returns this install's Expo push token.
+ * Returns null on web, simulators, denied permission, or a missing project id.
+ */
+export async function getDevicePushToken(): Promise<string | null> {
+  if (Platform.OS === "web" || !Device.isDevice) return null;
+
+  const current = await Notifications.getPermissionsAsync();
+  const status =
+    current.status === "granted"
+      ? current.status
+      : (await Notifications.requestPermissionsAsync()).status;
+
+  if (status !== "granted") return null;
+
+  if (Platform.OS === "android") {
+    await Notifications.setNotificationChannelAsync("default", {
+      name: "Default",
+      importance: Notifications.AndroidImportance.DEFAULT,
+    });
+  }
+
+  const id = projectId();
+  if (!id) return null;
+
+  try {
+    const token = await Notifications.getExpoPushTokenAsync({ projectId: id });
+    return token.data;
+  } catch {
+    return null;
+  }
+}

@@ -52,9 +52,14 @@ import {
 } from "./animals-utils";
 
 type AnimalAction =
-  | { kind: "care" | "ready" | "publish" | "adopt" | "archive"; animal: AnimalRow }
+  | { kind: "care" | "ready" | "publish" | "adopt" | "archive" | "model3d"; animal: AnimalRow }
   | { kind: "reject"; animal: AnimalRow }
   | { kind: "status"; animal: AnimalRow; status: LifecycleStatus };
+
+interface ModelJob {
+  status: "starting" | "queued" | "running";
+  progress: number;
+}
 
 interface AnimalsConsoleProps {
   animals: AnimalRow[];
@@ -90,6 +95,7 @@ export function AnimalsConsole({
     entry?: HealthEntryEdit;
   } | null>(null);
   const [initialTab, setInitialTab] = useState<"profile" | "health">("profile");
+  const [modelJobs, setModelJobs] = useState<Record<string, ModelJob>>({});
 
   useEffect(() => {
     setRows(animals);
@@ -174,6 +180,82 @@ export function AnimalsConsole({
       throw new Error(json?.error?.message ?? "The request could not be completed");
     }
     return json;
+  }
+
+  async function get(url: string) {
+    const response = await fetch(url, { cache: "no-store" });
+    const json = await response.json().catch(() => null);
+    if (!response.ok) {
+      throw new Error(json?.error?.message ?? "The request could not be completed");
+    }
+    return json;
+  }
+
+  /**
+   * Kicks off Tripo's image-to-3D job from the animal's photo, then polls in
+   * the background until the model is saved on the record. Confirm closes the
+   * overlay first, so the list stays usable while the job runs.
+   */
+  async function runGenerateModel(animal: AnimalRow) {
+    setModelJobs((current) => ({
+      ...current,
+      [animal.id]: { status: "starting", progress: 0 },
+    }));
+
+    try {
+      const started = await post(`/api/admin/animals/${animal.id}/model3d`, {});
+      const taskId: string | undefined = started?.data?.taskId;
+      if (!taskId) throw new Error("The 3D service did not return a task.");
+
+      toast.success("Building the 3D model", {
+        description: `${animal.animalCode} is being turned into a 3D model. This can take a few minutes.`,
+      });
+
+      for (let attempt = 0; attempt < 90; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 4000));
+        const result = await get(
+          `/api/admin/animals/${animal.id}/model3d?taskId=${encodeURIComponent(taskId)}`,
+        );
+        const data = result?.data as
+          | { status?: string; progress?: number; modelUrl?: string; saved?: boolean }
+          | undefined;
+
+        if (data?.status === "success" && data.saved && data.modelUrl) {
+          patch(animal.id, { model3dUrl: data.modelUrl });
+          toast.success("3D model ready", {
+            description: `${animal.animalCode} can now be viewed in 3D in the app.`,
+          });
+          router.refresh();
+          return;
+        }
+
+        if (data?.status === "failed" || data?.status === "cancelled") {
+          throw new Error("The 3D service could not build this model. Try a clearer photo.");
+        }
+
+        setModelJobs((current) => ({
+          ...current,
+          [animal.id]: {
+            status: data?.status === "running" ? "running" : "queued",
+            progress: data?.progress ?? 0,
+          },
+        }));
+      }
+
+      throw new Error("The 3D service took too long. Please try again later.");
+    } catch (modelError) {
+      toast.error("Couldn't generate the 3D model", {
+        description: `${
+          modelError instanceof Error ? modelError.message : "Something went wrong."
+        }`,
+      });
+    } finally {
+      setModelJobs((current) => {
+        const next = { ...current };
+        delete next[animal.id];
+        return next;
+      });
+    }
   }
 
   function openHealth(animal: AnimalRow) {
@@ -373,6 +455,9 @@ export function AnimalsConsole({
       case "archive":
         void runArchive(animal);
         break;
+      case "model3d":
+        void runGenerateModel(animal);
+        break;
       case "status":
         void runLifecycle(animal, action.status, remarks);
         break;
@@ -420,6 +505,7 @@ export function AnimalsConsole({
             <AnimalCard
               key={animal.id}
               animal={animal}
+              modelJob={modelJobs[animal.id]}
               onOpen={() => {
                 if (animal.pending) return;
                 setInitialTab("profile");
@@ -440,6 +526,7 @@ export function AnimalsConsole({
           key={selected.id}
           animal={selected}
           initialTab={initialTab}
+          modelJob={modelJobs[selected.id]}
           onClose={() => setSelectedId(null)}
           onAction={setAction}
           onAddHealthEntry={(kind) => openHealthEntry(selected, kind)}
@@ -504,11 +591,13 @@ export function AnimalsConsole({
 
 function AnimalCard({
   animal,
+  modelJob,
   onOpen,
   onOpenHealth,
   onAction,
 }: {
   animal: AnimalRow;
+  modelJob?: ModelJob;
   onOpen: () => void;
   onOpenHealth: () => void;
   onAction: (action: AnimalAction) => void;
@@ -520,6 +609,8 @@ function AnimalCard({
   const needsHealthFirst = workflow === "ready" && !readiness.ready;
   const photo = animal.primaryPhotoUrl ?? animal.media.find((item) => item.mediaType === "photo")?.fileUrl;
   const SpeciesIcon = animal.species === "cat" ? Cat : Dog;
+  const canGenerateModel =
+    animal.lifecycleStatus === "available" || animal.lifecycleStatus === "adoption_pending";
   const pendingVaccines = animal.vaccinations.filter(
     (vaccination) => vaccination.status === "due" || vaccination.status === "overdue",
   ).length;
@@ -666,6 +757,23 @@ function AnimalCard({
               >
                 Profile
               </Button>
+              {canGenerateModel && (
+                <Button
+                  size="sm"
+                  variant="tertiary"
+                  disabled={Boolean(modelJob)}
+                  aria-label={`Generate a 3D model for ${animal.animalCode}`}
+                  title="Generate a 3D model from the animal's photo"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onAction({ kind: "model3d", animal });
+                  }}
+                  className="shrink-0 px-1.5"
+                >
+                  <Sparkles className="h-2.5 w-2.5" strokeWidth={2} />
+                  {modelJob ? `${modelJob.progress}%` : "3D"}
+                </Button>
+              )}
             </>
           )}
         </div>
@@ -677,6 +785,7 @@ function AnimalCard({
 function AnimalDrawer({
   animal,
   initialTab = "profile",
+  modelJob,
   onClose,
   onAction,
   onAddHealthEntry,
@@ -685,6 +794,7 @@ function AnimalDrawer({
 }: {
   animal: AnimalRow;
   initialTab?: "profile" | "health";
+  modelJob?: ModelJob;
   onClose: () => void;
   onAction: (action: AnimalAction) => void;
   onAddHealthEntry: (kind: HealthEntryKind) => void;
@@ -698,6 +808,8 @@ function AnimalDrawer({
   const workflow = primaryWorkflow(animal);
   const readiness = adoptionReadiness(animal);
   const needsHealthFirst = workflow === "ready" && !readiness.ready;
+  const canGenerateModel =
+    animal.lifecycleStatus === "available" || animal.lifecycleStatus === "adoption_pending";
   const workflowInfo = workflowCopy(workflow);
   const photo =
     animal.primaryPhotoUrl ?? animal.media.find((item) => item.mediaType === "photo")?.fileUrl;
@@ -778,6 +890,51 @@ function AnimalDrawer({
                           <img src={item.fileUrl} alt={item.caption ?? ""} className="h-full w-full object-cover" />
                         </div>
                       ))}
+                  </div>
+                )}
+
+                {canGenerateModel && (
+                  <div className="rounded-xl border border-[#c99a4e]/30 bg-[#c99a4e]/[0.06] p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[0.5625rem] font-semibold uppercase tracking-[0.14em] text-[#7a5212]">
+                        3D model
+                      </p>
+                      <Sparkles className="h-3.5 w-3.5 text-clay" strokeWidth={1.9} />
+                    </div>
+                    {animal.model3dUrl ? (
+                      <>
+                        <p className="mt-1 text-[0.6875rem] text-ink/60">
+                          A 3D model is ready. Residents can view it in the mobile app.
+                        </p>
+                        <a
+                          href={animal.model3dUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="mt-2 inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-clay underline-offset-2 hover:underline"
+                        >
+                          Open the 3D model
+                          <ExternalLink className="h-2.5 w-2.5" strokeWidth={2} />
+                        </a>
+                      </>
+                    ) : (
+                      <p className="mt-1 text-[0.6875rem] leading-[1.5] text-ink/55">
+                        Turn this animal&apos;s photo into a 3D model people can rotate in the app.
+                      </p>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="tertiary"
+                      className="mt-2 w-full justify-center"
+                      disabled={Boolean(modelJob)}
+                      onClick={() => onAction({ kind: "model3d", animal })}
+                    >
+                      <Sparkles className="h-3 w-3" strokeWidth={2} />
+                      {modelJob
+                        ? `Generating… ${modelJob.progress}%`
+                        : animal.model3dUrl
+                          ? "Regenerate 3D model"
+                          : "Generate 3D model"}
+                    </Button>
                   </div>
                 )}
 
@@ -1069,6 +1226,8 @@ function actionTitle(action: AnimalAction | null): string {
       return "Mark this animal as adopted?";
     case "archive":
       return "Remove this animal from the list?";
+    case "model3d":
+      return "Generate a 3D model from this photo?";
     case "status":
       return `Move to ${MOVE_LABELS[action.status]}?`;
   }
@@ -1090,6 +1249,8 @@ function actionDescription(action: AnimalAction | null): string {
       return `${code} will be marked as adopted and removed from the adoption page.`;
     case "archive":
       return `${code} will be removed from the active lists. Its medical notes and history are kept.`;
+    case "model3d":
+      return `${code}'s primary photo will be sent to Tripo AI to build a 3D model. It can take a few minutes and appears in the mobile app when ready.`;
     case "status":
       return `${code} will move from ${MOVE_LABELS[action.animal.lifecycleStatus].toLowerCase()} to ${MOVE_LABELS[action.status].toLowerCase()}.`;
   }
@@ -1110,6 +1271,8 @@ function actionConfirmLabel(action: AnimalAction | null): string {
       return "Mark adopted";
     case "archive":
       return "Remove from lists";
+    case "model3d":
+      return "Generate 3D";
     case "status":
       return "Save status";
   }
@@ -1120,6 +1283,5 @@ function actionTone(action: AnimalAction | null): "default" | "danger" | "succes
   if (action.kind === "reject" || action.kind === "archive") return "danger";
   if (action.kind === "ready" || action.kind === "publish" || action.kind === "adopt") {
     return "success";
-  }
-  return "default";
+  }  return "default";
 }

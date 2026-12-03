@@ -10,6 +10,7 @@ import { HttpCommunityGateway } from "./community-gateway";
 import { ExpoGoogleAuthBrowser } from "./google-browser";
 import { HttpLearningGateway } from "./learning-gateway";
 import { HttpMessagingGateway } from "./messaging-gateway";
+import { HttpNotificationsGateway } from "./notifications";
 import { HttpOnboardingGateway } from "./onboarding-gateway";
 import { HttpReportMapDataSource } from "./report-map-gateway";
 import { HttpReportsGateway } from "./reports-gateway";
@@ -26,6 +27,7 @@ import type {
   ChatPreviewDataSource,
   ResidentContactsDataSource,
 } from "./messaging-gateway";
+import type { NotificationsDataSource } from "./notifications";
 import type { OnboardingDataSource } from "./onboarding";
 import type { ReportMapDataSource } from "./report-map";
 import type {
@@ -52,6 +54,7 @@ const httpAdoptionApplicationsGateway = new HttpAdoptionApplicationsGateway(
   httpCommunityGateway,
 );
 const httpMessagingGateway = new HttpMessagingGateway(sessionStorage);
+const httpNotificationsGateway = new HttpNotificationsGateway(sessionStorage);
 const httpReportMapDataSource = new HttpReportMapDataSource(sessionStorage);
 const httpOnboardingGateway = new HttpOnboardingGateway();
 const httpReportsGateway = new HttpReportsGateway(sessionStorage);
@@ -114,6 +117,10 @@ export const residentContactsDataSource: ResidentContactsDataSource =
 /** Latest direct-thread activity per contact, used by the chat list. */
 export const chatPreviewDataSource: ChatPreviewDataSource = httpMessagingGateway;
 
+/** The signed-in user's notification feed and unread badge. */
+export const notificationsDataSource: NotificationsDataSource =
+  httpNotificationsGateway;
+
 /** Explore map markers: live report coordinates from `GET /api/reports/map`. */
 export const reportMapDataSource: ReportMapDataSource = httpReportMapDataSource;
 
@@ -139,6 +146,7 @@ export type { AdoptionsDataSource } from "./adoptions";
 export type { AnimalsDataSource } from "./animals";
 export type { CommunityDataSource } from "./community";
 export type { LearningDataSource } from "./learning";
+export type { NotificationsDataSource } from "./notifications";
 export type { OnboardingDataSource } from "./onboarding";
 export type { ReportMapDataSource } from "./report-map";
 export type {

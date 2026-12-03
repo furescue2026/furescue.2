@@ -15,6 +15,8 @@ function normalize(animal: Animal): Animal {
   return {
     ...animal,
     primaryPhotoUrl: absoluteUrl(animal.primaryPhotoUrl),
+    model3dUrl: absoluteUrl(animal.model3dUrl),
+    model3dThumbnailUrl: absoluteUrl(animal.model3dThumbnailUrl),
     media: animal.media.map((item) => ({
       ...item,
       fileUrl: absoluteUrl(item.fileUrl) ?? item.fileUrl,

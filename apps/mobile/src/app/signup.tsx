@@ -19,6 +19,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { PawMark, Wordmark } from "@/components/brand";
 import { ArrowUpRightIcon, CheckIcon, ChevronDownIcon, EyeIcon, GoogleMark } from "@/components/icons";
+import { LegalOverlay, type LegalDoc } from "@/components/legal-overlay";
 import { Brand, FontFamily } from "@/constants/theme";
 import type { Role } from "@/domain/auth";
 import { useSignupViewModel } from "@/features/auth/useSignupViewModel";
@@ -115,6 +116,7 @@ export default function SignupScreen() {
   // UI-only state: focus ring and keyboard-driven layout.
   const [focused, setFocused] = useState<string | null>(null);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
+  const [legalDoc, setLegalDoc] = useState<LegalDoc | null>(null);
 
   const short = height < 720;
   const titleSize = short ? 29 : 34;
@@ -665,27 +667,42 @@ export default function SignupScreen() {
                     />
                   </View>
 
-                  <Pressable
-                    onPress={() => setTerms((value) => !value)}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: terms }}
-                    style={({ pressed }) => [
-                      styles.termsRow,
-                      pressed && styles.pressed,
-                    ]}
-                  >
-                    <View
-                      style={[styles.checkbox, terms && styles.checkboxChecked]}
+                  <View style={styles.termsRow}>
+                    <Pressable
+                      onPress={() => setTerms((value) => !value)}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: terms }}
+                      hitSlop={8}
+                      style={({ pressed }) => [pressed && styles.pressed]}
                     >
-                      {terms ? (
-                        <CheckIcon size={12} color={Brand.paper} strokeWidth={3} />
-                      ) : null}
-                    </View>
+                      <View
+                        style={[styles.checkbox, terms && styles.checkboxChecked]}
+                      >
+                        {terms ? (
+                          <CheckIcon size={12} color={Brand.paper} strokeWidth={3} />
+                        ) : null}
+                      </View>
+                    </Pressable>
                     <Text style={styles.termsText}>
-                      I agree to the volunteer code of conduct and adoption
-                      guidelines.
+                      I agree to the{" "}
+                      <Text
+                        style={styles.termsLink}
+                        onPress={() => setLegalDoc("terms")}
+                        accessibilityRole="link"
+                      >
+                        Terms and Conditions
+                      </Text>{" "}
+                      and{" "}
+                      <Text
+                        style={styles.termsLink}
+                        onPress={() => setLegalDoc("privacy")}
+                        accessibilityRole="link"
+                      >
+                        Privacy Policy
+                      </Text>
+                      .
                     </Text>
-                  </Pressable>
+                  </View>
                 </>
               ) : null}
             </View>
@@ -874,6 +891,12 @@ export default function SignupScreen() {
           </View>
         </View>
       </Modal>
+
+      <LegalOverlay
+        visible={legalDoc !== null}
+        doc={legalDoc ?? "terms"}
+        onClose={() => setLegalDoc(null)}
+      />
     </View>
   );
 }
@@ -1280,6 +1303,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
     color: Brand.ink70,
+  },
+  termsLink: {
+    fontFamily: FontFamily.medium,
+    color: Brand.moss,
+    textDecorationLine: "underline",
   },
   footer: {
     paddingHorizontal: 24,

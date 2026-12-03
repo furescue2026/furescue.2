@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import {
   Image,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -48,7 +49,8 @@ const STATUS_STEPS: AdoptionStatus[] = [
  */
 export function ResidentApplicationsView() {
   const router = useRouter();
-  const { adoptions, loading, error, reload } = useMyAdoptionsViewModel();
+  const { adoptions, loading, refreshing, refresh, error, reload } =
+    useMyAdoptionsViewModel();
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   useFocusEffect(
@@ -67,22 +69,21 @@ export function ResidentApplicationsView() {
             <View style={styles.headerText}>
               <Text style={styles.headerTitle}>My applications</Text>
             </View>
-
-            <View style={styles.headerBadge}>
-              <PawIcon size={17} color="#6B4FC2" />
-            </View>
           </View>
         </View>
 
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={refresh}
+              tintColor={Brand.clay}
+              colors={[Brand.clay]}
+            />
+          }
         >
-          <Text style={styles.intro}>
-            Track every adoption request you have sent — from the first review
-            to the interview and the final decision.
-          </Text>
-
           {error && adoptions.length === 0 ? (
             <View style={styles.errorCard}>
               <Text style={styles.errorText}>{error}</Text>
@@ -255,7 +256,7 @@ function ApplicationCard({
                   </View>
                   {followup.animalCondition ? (
                     <Text style={styles.followupCondition}>
-                      Condition · {followup.animalCondition}
+                      Condition: {followup.animalCondition}
                     </Text>
                   ) : null}
                   {followup.remarks ? (
@@ -385,16 +386,6 @@ const styles = StyleSheet.create({
     letterSpacing: -0.6,
     color: Brand.ink,
   },
-  headerBadge: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 1,
-    borderColor: Brand.line,
-    backgroundColor: "rgba(255,255,255,0.72)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
   content: {
     width: "100%",
     maxWidth: 560,
@@ -402,14 +393,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     paddingTop: 6,
     paddingBottom: 140,
-  },
-  intro: {
-    marginTop: 4,
-    marginBottom: 18,
-    fontFamily: FontFamily.sans,
-    fontSize: 13,
-    lineHeight: 20,
-    color: Brand.ink70,
   },
   list: {
     gap: 10,
@@ -678,21 +661,24 @@ const styles = StyleSheet.create({
     backgroundColor: Brand.paper,
     padding: 24,
     gap: 8,
+    alignItems: "center",
   },
   emptyTitle: {
     fontFamily: FontFamily.medium,
     fontSize: 15,
+    textAlign: "center",
     color: Brand.ink,
   },
   emptyBody: {
     fontFamily: FontFamily.sans,
     fontSize: 13,
     lineHeight: 20,
+    textAlign: "center",
     color: Brand.ink55,
   },
   emptyAction: {
     marginTop: 4,
-    alignSelf: "flex-start",
+    alignSelf: "center",
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: 999,

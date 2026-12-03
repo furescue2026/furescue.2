@@ -172,6 +172,86 @@ export class AnimalsService {
     });
   }
 
+  /**
+   * A resident editing their own adoption post. Any content change sends a
+   * published post back to review before it is visible again.
+   */
+  async updateCommunityPost(id: string, input: CreateAnimalInput, actor?: Actor) {
+    const current = requireActor(actor);
+    const animal = await this.ownCommunityPost(id, current.userId);
+
+    return prisma.$transaction(async (tx) => {
+      const updated = await this.repo.update(
+        id,
+        {
+          name: input.name,
+          species: input.species,
+          breedType: input.breedType,
+          sex: input.sex,
+          estimatedAgeMonths: input.estimatedAgeMonths,
+          size: input.size,
+          colorMarkings: input.colorMarkings,
+          temperament: input.temperament,
+          description: input.description,
+          listingStatus: "pending_review",
+          ...(input.media
+            ? {
+                media: {
+                  deleteMany: {},
+                  create: input.media.map((item) => ({
+                    mediaType: item.mediaType,
+                    fileUrl: item.fileUrl,
+                    caption: item.caption,
+                    sortOrder: item.sortOrder,
+                  })),
+                },
+              }
+            : {}),
+        },
+        tx,
+      );
+
+      await writeAuditLog(tx, {
+        userId: current.userId,
+        action: "update_community_post",
+        entityType: "animal",
+        entityId: id,
+        oldValue: { listingStatus: animal.listingStatus },
+        newValue: { listingStatus: "pending_review" } as Prisma.InputJsonValue,
+      });
+
+      return updated;
+    });
+  }
+
+  /** A resident removing their own adoption post (soft delete). */
+  async deleteCommunityPost(id: string, actor?: Actor) {
+    const current = requireActor(actor);
+    const animal = await this.ownCommunityPost(id, current.userId);
+
+    return prisma.$transaction(async (tx) => {
+      await this.repo.archive(id, tx);
+      await writeAuditLog(tx, {
+        userId: current.userId,
+        action: "delete_community_post",
+        entityType: "animal",
+        entityId: id,
+        oldValue: { listingStatus: animal.listingStatus },
+        newValue: { deleted: true },
+      });
+      return { id };
+    });
+  }
+
+  private async ownCommunityPost(id: string, userId: string) {
+    const animal = await this.repo.getById(id);
+    if (animal.originType !== "community_post") throw new NotFoundError("Animal");
+    if (animal.postedByUserId !== userId) {
+      throw new ForbiddenError("You can only change your own adoption posts");
+    }
+    return animal;
+  }
+
   async updateLifecycle(
     id: string,
     status: LifecycleStatus,

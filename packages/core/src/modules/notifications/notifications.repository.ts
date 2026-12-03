@@ -1,6 +1,10 @@
 import type { Prisma } from "../../generated/prisma/client.ts";
 import { prisma, type Db } from "../../db/prisma.ts";
-import type { CreateNotificationInput, ListNotificationsQuery } from "./notifications.types.ts";
+import type {
+  CreateNotificationInput,
+  ListNotificationsQuery,
+  RegisterDeviceTokenInput,
+} from "./notifications.types.ts";
 
 export class NotificationsRepository {
   constructor(private readonly db: Db = prisma) {}
@@ -66,6 +70,44 @@ export class NotificationsRepository {
 
   unreadCount(recipientUserId: string) {
     return this.db.notification.count({ where: { recipientUserId, isRead: false } });
+  }
+
+  upsertDeviceToken(userId: string, input: RegisterDeviceTokenInput) {
+    return this.db.deviceToken.upsert({
+      where: { expoPushToken: input.expoPushToken },
+      create: {
+        userId,
+        expoPushToken: input.expoPushToken,
+        platform: input.platform,
+        deviceId: input.deviceId,
+      },
+      update: {
+        userId,
+        platform: input.platform,
+        deviceId: input.deviceId,
+        lastSeenAt: new Date(),
+      },
+    });
+  }
+
+  deleteDeviceToken(userId: string, expoPushToken: string) {
+    return this.db.deviceToken.deleteMany({
+      where: { userId, expoPushToken },
+    });
+  }
+
+  listDeviceTokens(userId: string) {
+    return this.db.deviceToken.findMany({
+      where: { userId },
+      select: { expoPushToken: true },
+    });
+  }
+
+  deleteDeviceTokens(expoPushTokens: string[]) {
+    if (expoPushTokens.length === 0) return Promise.resolve({ count: 0 });
+    return this.db.deviceToken.deleteMany({
+      where: { expoPushToken: { in: expoPushTokens } },
+    });
   }
 }
 

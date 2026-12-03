@@ -20,6 +20,7 @@ import type {
 } from "@/domain/ports";
 
 import { ApiError } from "./http";
+import { registerPushToken, unregisterPushToken } from "./push-registration";
 
 /**
  * Coordinates the auth gateway and session storage.
@@ -35,6 +36,7 @@ export class DefaultAuthRepository implements AuthRepository {
   async login(input: LoginInput): Promise<Session> {
     const session = await this.gateway.login(input);
     await this.storage.save(session);
+    void registerPushToken(session.token);
     return session;
   }
 
@@ -42,6 +44,7 @@ export class DefaultAuthRepository implements AuthRepository {
     const result = await this.gateway.signup(input);
     if (result.status === "active") {
       await this.storage.save(result.session);
+      void registerPushToken(result.session.token);
     }
     return result;
   }
@@ -53,6 +56,7 @@ export class DefaultAuthRepository implements AuthRepository {
     try {
       const user = await this.gateway.fetchMe(cached.token);
       await this.storage.save({ token: cached.token, user });
+      void registerPushToken(cached.token);
       return { status: "valid", user };
     } catch (error) {
       // Offline: keep the cached session instead of forcing a sign-in.
@@ -84,8 +88,10 @@ export class DefaultAuthRepository implements AuthRepository {
     return this.gateway.uploadProfilePhoto(cached.token, photo);
   }
 
-  signOut(): Promise<void> {
-    return this.storage.clear();
+  async signOut(): Promise<void> {
+    const cached = await this.storage.read();
+    if (cached) void unregisterPushToken(cached.token);
+    await this.storage.clear();
   }
 
   loadBarangays(): Promise<Barangay[]> {
@@ -110,6 +116,7 @@ export class DefaultAuthRepository implements AuthRepository {
         const user = await this.gateway.fetchMe(token);
         const session = { token, user };
         await this.storage.save(session);
+        void registerPushToken(session.token);
         return { status: "active", session };
       } catch (error) {
         return {
@@ -153,6 +160,7 @@ export class DefaultAuthRepository implements AuthRepository {
     const result = await this.gateway.completeGoogleSignup(input);
     if (result.status === "active") {
       await this.storage.save(result.session);
+      void registerPushToken(result.session.token);
     }
     return result;
   }

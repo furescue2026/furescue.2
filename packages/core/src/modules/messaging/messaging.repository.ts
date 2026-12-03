@@ -370,6 +370,22 @@ export class MessagingRepository {
     });
   }
 
+  /** Total unread messages (not conversations) across the user's threads. */
+  async countUnreadMessages(userId: string): Promise<number> {
+    const rows = await this.db.$queryRaw<{ count: number }[]>`
+      SELECT COUNT(*)::int AS count
+      FROM messages m
+      JOIN conversation_participants p
+        ON p.conversation_id = m.conversation_id AND p.user_id = ${userId}
+      JOIN conversations c ON c.id = m.conversation_id
+      WHERE c.deleted_at IS NULL
+        AND m.is_deleted = false
+        AND m.sender_user_id <> ${userId}
+        AND (p.last_read_at IS NULL OR m.sent_at > p.last_read_at)
+    `;
+    return rows[0]?.count ?? 0;
+  }
+
   /** Unread messages across every conversation the user participates in. */
   async unreadForUser(userId: string): Promise<number> {
     const conversations = await this.db.conversation.findMany({

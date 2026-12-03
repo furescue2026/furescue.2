@@ -5,6 +5,7 @@ import {
   Image,
   Modal,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -45,7 +46,8 @@ export function AnimalsView({
   showBack?: boolean;
 } = {}) {
   const router = useRouter();
-  const { animals, loading, error, reload } = useAnimalsViewModel();
+  const { animals, loading, refreshing, refresh, error, reload } =
+    useAnimalsViewModel();
   const [selected, setSelected] = useState<Animal | null>(null);
   const { width } = useWindowDimensions();
 
@@ -92,15 +94,15 @@ export function AnimalsView({
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={refresh}
+              tintColor={Brand.clay}
+              colors={[Brand.clay]}
+            />
+          }
         >
-          <View style={styles.intro}>
-            <Text style={styles.introEyebrow}>Read-only</Text>
-            <Text style={styles.introBody}>
-              Every rescued animal, their health records, and rescue history.
-              Care records are maintained by the City Vet team.
-            </Text>
-          </View>
-
           {error && animals.length === 0 ? (
             <Text style={styles.error}>{error}</Text>
           ) : null}
@@ -217,7 +219,7 @@ function AnimalCard({
             {animalName(animal)}
           </Text>
           <Text style={styles.cardMeta} numberOfLines={1}>
-            {SPECIES_LABEL[animal.species]} · {ageLabel(animal.estimatedAgeMonths)}
+            {SPECIES_LABEL[animal.species]}, {ageLabel(animal.estimatedAgeMonths)}
           </Text>
         </View>
       </View>
@@ -320,7 +322,7 @@ function AnimalHero({ animal, onClose }: { animal: Animal; onClose: () => void }
           {animalName(animal)}
         </Text>
         <Text style={styles.heroMeta}>
-          {animal.animalCode} · {SPECIES_LABEL[animal.species]} ·{" "}
+          {animal.animalCode}, {SPECIES_LABEL[animal.species]},{" "}
           {capitalize(animal.breedType)}
         </Text>
       </View>
@@ -344,10 +346,10 @@ function AnimalFacts({ animal }: { animal: Animal }) {
       </View>
 
       {animal.temperament ? (
-        <Text style={styles.note}>Temperament · {animal.temperament}</Text>
+        <Text style={styles.note}>Temperament: {animal.temperament}</Text>
       ) : null}
       {animal.colorMarkings ? (
-        <Text style={styles.note}>Markings · {animal.colorMarkings}</Text>
+        <Text style={styles.note}>Markings: {animal.colorMarkings}</Text>
       ) : null}
     </View>
   );
@@ -640,24 +642,6 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.72)",
     alignItems: "center",
     justifyContent: "center",
-  },
-  intro: {
-    marginTop: 6,
-    marginBottom: 20,
-  },
-  introEyebrow: {
-    fontFamily: FontFamily.medium,
-    fontSize: 9,
-    letterSpacing: 1.3,
-    textTransform: "uppercase",
-    color: Brand.moss,
-  },
-  introBody: {
-    marginTop: 6,
-    fontFamily: FontFamily.sans,
-    fontSize: 13,
-    lineHeight: 20,
-    color: Brand.ink70,
   },
   error: {
     marginBottom: 14,

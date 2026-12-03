@@ -5,6 +5,7 @@ import {
   Modal,
   Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -35,7 +36,7 @@ export default function ChatScreen() {
     photo?: string;
     role?: string;
   }>();
-  const { contactName, contactPhotoUrl, messages, loading, ready, error, loadError, send, deleteMessage } =
+  const { contactName, contactPhotoUrl, messages, loading, ready, refreshing, refresh, error, loadError, send, deleteMessage } =
     useChatViewModel(userId, name, photo);
   const [body, setBody] = useState("");
   const [selected, setSelected] = useState<ChatMessage | null>(null);
@@ -83,6 +84,14 @@ export default function ChatScreen() {
             contentContainerStyle={styles.thread}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={refresh}
+                tintColor={Brand.clay}
+                colors={[Brand.clay]}
+              />
+            }
           >
             {!ready && messages.length === 0 ? (
               loading || !loadError ? (

@@ -7,6 +7,7 @@ import type {
   ResidentProfileSnapshot,
   ResidentProfileStats,
 } from "@/domain/resident-profile";
+import { useLiveRefresh } from "@/hooks/use-live-refresh";
 
 interface Options {
   auth?: AuthRepository;
@@ -67,11 +68,17 @@ export function useResidentProfileViewModel({
 
   const signOut = () => auth.signOut();
 
+  const { refreshing, refresh } = useLiveRefresh(load, {
+    onError: () => setError("Couldn't load your profile."),
+  });
+
   return {
     user: snapshot?.user ?? null,
     stats: snapshot?.stats ?? EMPTY_STATS,
     barangayName: snapshot?.barangayName ?? null,
     loading,
+    refreshing,
+    refresh,
     error,
     reload,
     signOut,

@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import {
   Image,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,7 +11,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { ChatIcon, CheckIcon, PawIcon, BookIcon } from "@/components/icons";
+import { ChatIcon, CheckIcon, PawIcon, BookIcon, ExpandIcon } from "@/components/icons";
+import { ModelViewer } from "@/components/model-viewer";
 import { Skeleton } from "@/components/skeleton";
 import { UserAvatar } from "@/components/user-avatar";
 import { BottomTabInset, Brand, FontFamily } from "@/constants/theme";
@@ -55,6 +57,8 @@ export function ResidentAdoptionsView() {
   const {
     animals,
     loading,
+    refreshing,
+    refresh,
     error,
     reload,
     submitting,
@@ -68,11 +72,14 @@ export function ResidentAdoptionsView() {
     posts,
     currentUserId,
     loading: feedLoading,
+    refreshing: feedRefreshing,
+    refresh: refreshFeed,
     error: feedError,
     reload: reloadFeed,
   } = useCommunityViewModel();
   const [source, setSource] = useState<AdoptionSource>("vet");
   const [selected, setSelected] = useState<AdoptableAnimal | null>(null);
+  const [viewer, setViewer] = useState<AdoptableAnimal | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -160,18 +167,18 @@ export function ResidentAdoptionsView() {
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing || feedRefreshing}
+              onRefresh={() => {
+                void refresh();
+                void refreshFeed();
+              }}
+              tintColor={Brand.clay}
+              colors={[Brand.clay]}
+            />
+          }
         >
-          <View style={styles.intro}>
-            <Text style={styles.introEyebrow}>
-              {source === "vet" ? "City Vet listings" : "Community posts"}
-            </Text>
-            <Text style={styles.introBody}>
-              {source === "vet"
-                ? "These animals are in the City Vet's care and ready for a family. Open one to apply — every application is reviewed by the team."
-                : "Animals posted by residents looking for a home. Message the poster to ask about the pet and arrange the adoption directly with them."}
-            </Text>
-          </View>
-
           {source === "vet" ? (
             <VetSection
               animals={animals}
@@ -180,6 +187,7 @@ export function ResidentAdoptionsView() {
               notice={notice}
               onReload={() => void reload()}
               onApply={openApplication}
+              onView3d={setViewer}
             />
           ) : (
             <FeedSection
@@ -215,6 +223,13 @@ export function ResidentAdoptionsView() {
         onSubmit={apply}
         onUpload={uploadValidId}
       />
+
+      <ModelViewer
+        visible={viewer !== null}
+        modelUrl={viewer?.model3dUrl ?? null}
+        title={viewer ? adoptableName(viewer) : "3D model"}
+        onClose={() => setViewer(null)}
+      />
     </View>
   );
 }
@@ -226,6 +241,7 @@ function VetSection({
   notice,
   onReload,
   onApply,
+  onView3d,
 }: {
   animals: AdoptableAnimal[];
   loading: boolean;
@@ -233,6 +249,7 @@ function VetSection({
   notice: string | null;
   onReload: () => void;
   onApply: (animal: AdoptableAnimal) => void;
+  onView3d: (animal: AdoptableAnimal) => void;
 }) {
   return (
     <>
@@ -265,6 +282,7 @@ function VetSection({
               key={animal.id}
               animal={animal}
               onApply={() => onApply(animal)}
+              onView3d={animal.model3dUrl ? () => onView3d(animal) : undefined}
             />
           ))}
         </View>
@@ -321,9 +339,11 @@ function FeedSection({
 function AdoptableCard({
   animal,
   onApply,
+  onView3d,
 }: {
   animal: AdoptableAnimal;
   onApply: () => void;
+  onView3d?: () => void;
 }) {
   const photo = adoptablePhoto(animal);
   const facts = [
@@ -348,7 +368,7 @@ function AdoptableCard({
           <Text style={styles.cardName} numberOfLines={1}>
             {adoptableName(animal)}
           </Text>
-          <Text style={styles.cardFacts}>{facts.join(" · ")}</Text>
+          <Text style={styles.cardFacts}>{facts.join(", ")}</Text>
           {animal.size ? (
             <Text style={styles.cardSize}>{animal.size} size</Text>
           ) : null}
@@ -366,11 +386,23 @@ function AdoptableCard({
         </Text>
       ) : null}
 
+      {onView3d ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`View ${adoptableName(animal)} in 3D`}
+          onPress={onView3d}
+          style={({ pressed }) => [styles.view3d, pressed && styles.pressed]}
+        >
+          <ExpandIcon size={14} color={Brand.clay} />
+          <Text style={styles.view3dText}>View in 3D</Text>
+        </Pressable>
+      ) : null}
+
       {animal.application ? (
         <View style={styles.applied}>
           <CheckIcon size={13} color={Brand.forest} />
           <Text style={styles.appliedText}>
-            {APPLICATION_STATUS_LABEL[animal.application.status]} ·{" "}
+            {APPLICATION_STATUS_LABEL[animal.application.status]} —{" "}
             {animal.application.requestCode}
           </Text>
         </View>
@@ -420,7 +452,7 @@ function FeedAdoptionCard({
           <Text style={styles.cardName} numberOfLines={1}>
             {postTitle(post)}
           </Text>
-          <Text style={styles.cardFacts}>{facts.join(" · ")}</Text>
+          <Text style={styles.cardFacts}>{facts.join(", ")}</Text>
           {post.size ? (
             <Text style={styles.cardSize}>{post.size} size</Text>
           ) : null}
@@ -604,21 +636,6 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     paddingBottom: 140,
   },
-  intro: { marginBottom: 16 },
-  introEyebrow: {
-    fontFamily: FontFamily.medium,
-    fontSize: 9.5,
-    letterSpacing: 1.4,
-    textTransform: "uppercase",
-    color: Brand.clay,
-  },
-  introBody: {
-    marginTop: 5,
-    fontFamily: FontFamily.sans,
-    fontSize: 13,
-    lineHeight: 20,
-    color: Brand.ink70,
-  },
   notice: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -693,6 +710,18 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     color: Brand.ink70,
   },
+  view3d: {
+    height: 36,
+    flexDirection: "row",
+    gap: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "rgba(31,122,77,0.28)",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(31,122,77,0.07)",
+  },
+  view3dText: { fontFamily: FontFamily.medium, fontSize: 12, color: Brand.clay },
   apply: {
     height: 38,
     flexDirection: "row",

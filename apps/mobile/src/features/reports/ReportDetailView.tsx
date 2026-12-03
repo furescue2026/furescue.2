@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import {
   Image,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -35,7 +36,8 @@ import { useReportDetailViewModel } from "./useReportDetailViewModel";
 /** Full case file for one resident report, with live status and contact. */
 export function ReportDetailView({ id }: { id: string }) {
   const router = useRouter();
-  const { report, loading, error, reload } = useReportDetailViewModel(id);
+  const { report, loading, refreshing, refresh, error, reload } =
+    useReportDetailViewModel(id);
 
   const goBack = () => {
     if (router.canGoBack()) {
@@ -61,6 +63,14 @@ export function ReportDetailView({ id }: { id: string }) {
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={refresh}
+              tintColor={Brand.clay}
+              colors={[Brand.clay]}
+            />
+          }
         >
           {loading && !report ? (
             <DetailSkeleton />
@@ -110,7 +120,7 @@ function ReportBody({
   const timeline = reportTimeline(report);
   const place = [report.barangay, report.locationLandmark]
     .filter(Boolean)
-    .join(" · ");
+    .join(", ");
 
   return (
     <>
@@ -236,7 +246,7 @@ function AssignmentCard({
               {rescuer?.name ?? "Rescuer assigned"}
             </Text>
             <Text style={styles.personMeta}>
-              {ASSIGNMENT_STATUS_LABEL[assignment.status]} · Assigned{" "}
+              {ASSIGNMENT_STATUS_LABEL[assignment.status]} — Assigned{" "}
               {formatReportDate(assignment.assignedAt)}
             </Text>
           </View>
@@ -311,7 +321,7 @@ function TimelineRow({
         <Text style={styles.timelineTitle}>{meta.label}</Text>
         <Text style={styles.timelineMeta}>
           {formatReportDateTime(event.changedAt)}
-          {event.changedBy ? ` · ${event.changedBy.name}` : ""}
+          {event.changedBy ? `, ${event.changedBy.name}` : ""}
         </Text>
         {event.remarks ? (
           <Text style={styles.timelineRemarks}>{event.remarks}</Text>

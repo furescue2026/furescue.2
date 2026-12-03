@@ -7,6 +7,7 @@ import {
 } from "@/domain/rescuer-reports";
 
 import type { RescuerHomeDataSource } from "@/data/rescuer-home";
+import { useLiveRefresh } from "@/hooks/use-live-refresh";
 
 interface Options {
   data?: RescuerHomeDataSource;
@@ -50,5 +51,9 @@ export function useRescuerReportsViewModel({
     }
   }, [load]);
 
-  return { insights, loading, error, reload };
+  const { refreshing, refresh } = useLiveRefresh(load, {
+    onError: () => setError("Couldn't load your reports."),
+  });
+
+  return { insights, loading, refreshing, refresh, error, reload };
 }

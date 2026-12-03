@@ -15,6 +15,11 @@ apps/mobile/credentials.json
 *.keystore
 *.jks
 
+# Push notification credentials
+apps/mobile/google-services.json
+*fcm-v1*.json
+*firebase-adminsdk*.json
+
 # Local APK artifacts; release builds are attached to GitHub Releases
 apps/web/public/downloads/
 
@@ -22,5 +27,7 @@ apps/web/public/downloads/
 .DS_Store
 Thumbs.db
 *.tsbuildinfo
+
+.vercel
 
 .vercel

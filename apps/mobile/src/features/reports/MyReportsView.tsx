@@ -2,6 +2,7 @@ import { useFocusEffect, useRouter, type Href } from "expo-router";
 import { useCallback } from "react";
 import {
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -22,7 +23,8 @@ import { useReportHistoryViewModel } from "./useReportHistoryViewModel";
  */
 export function MyReportsView({ showBack = true }: { showBack?: boolean }) {
   const router = useRouter();
-  const { reports, loading, error, reload } = useReportHistoryViewModel();
+  const { reports, loading, refreshing, error, reload, refresh } =
+    useReportHistoryViewModel();
 
   useFocusEffect(
     useCallback(() => {
@@ -62,6 +64,14 @@ export function MyReportsView({ showBack = true }: { showBack?: boolean }) {
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={refresh}
+              tintColor={Brand.clay}
+              colors={[Brand.clay]}
+            />
+          }
         >
           <Text style={styles.intro}>
             Follow every case you submitted, from verification to rescue.

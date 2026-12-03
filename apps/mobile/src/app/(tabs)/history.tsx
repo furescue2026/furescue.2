@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter, type Href } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, {
   FadeIn,
   FadeOut,
@@ -43,7 +43,8 @@ const STATUS_TONE: Record<AssignmentStatus, { background: string; ink: string }>
 
 export default function HistoryScreen() {
   const router = useRouter();
-  const { history, loading, error, reload } = useRescuerHistoryViewModel();
+  const { history, loading, refreshing, refresh, error, reload } =
+    useRescuerHistoryViewModel();
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   useFocusEffect(
@@ -62,6 +63,14 @@ export default function HistoryScreen() {
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={refresh}
+              tintColor={Brand.clay}
+              colors={[Brand.clay]}
+            />
+          }
         >
           <View style={styles.header}>
             <Text style={styles.headerTitle}>History</Text>

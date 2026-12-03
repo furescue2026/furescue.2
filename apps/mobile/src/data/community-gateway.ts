@@ -29,6 +29,25 @@ function photoFile(photo: CommunityPhotoUpload): { name: string; type: string } 
   return { name, type };
 }
 
+function postPayload(input: NewCommunityPost) {
+  return {
+    name: input.name,
+    species: input.species,
+    breedType: input.breedType,
+    sex: input.sex,
+    estimatedAgeMonths: input.estimatedAgeMonths,
+    size: input.size,
+    colorMarkings: input.colorMarkings,
+    temperament: input.temperament,
+    description: input.description,
+    media: (input.photoUrls ?? []).map((fileUrl, sortOrder) => ({
+      mediaType: "photo" as const,
+      fileUrl,
+      sortOrder,
+    })),
+  };
+}
+
 function normalize(post: CommunityPost): CommunityPost {
   return {
     ...post,
@@ -68,29 +87,37 @@ export class HttpCommunityGateway implements CommunityDataSource {
     const post = await requestJson<CommunityPost>("/api/community/posts", {
       method: "POST",
       token,
-      body: {
-        name: input.name,
-        species: input.species,
-        breedType: input.breedType,
-        sex: input.sex,
-        estimatedAgeMonths: input.estimatedAgeMonths,
-        size: input.size,
-        colorMarkings: input.colorMarkings,
-        temperament: input.temperament,
-        description: input.description,
-        media: input.photoUrls?.length
-          ? input.photoUrls.map((fileUrl, sortOrder) => ({
-              mediaType: "photo" as const,
-              fileUrl,
-              sortOrder,
-            }))
-          : undefined,
-      },
+      body: postPayload(input),
       networkMessage: "Can't reach FuRescue. Check your connection.",
       fallbackMessage: "We couldn't submit your adoption post.",
     });
 
     return normalize(post);
+  }
+
+  async updatePost(id: string, input: NewCommunityPost): Promise<CommunityPost> {
+    const token = (await this.session.read())?.token;
+
+    const post = await requestJson<CommunityPost>(`/api/community/posts/${id}`, {
+      method: "PUT",
+      token,
+      body: postPayload(input),
+      networkMessage: "Can't reach FuRescue. Check your connection.",
+      fallbackMessage: "We couldn't save your changes.",
+    });
+
+    return normalize(post);
+  }
+
+  async deletePost(id: string): Promise<void> {
+    const token = (await this.session.read())?.token;
+
+    await requestJson<{ id: string }>(`/api/community/posts/${id}`, {
+      method: "DELETE",
+      token,
+      networkMessage: "Can't reach FuRescue. Check your connection.",
+      fallbackMessage: "We couldn't delete your post.",
+    });
   }
 
   async getCurrentUserId(): Promise<string | null> {
