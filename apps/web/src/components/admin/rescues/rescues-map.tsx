@@ -166,7 +166,8 @@ export function RescuesMap({
     };
   }, [ready]);
 
-  // Render a density heat layer from the same geotagged report points.
+  // Match the mobile heatmap: soft density kernels that ride a travelling
+  // wave. Urgency never feeds the palette — only how tightly reports cluster.
   useEffect(() => {
     if (!ready || mode !== "heat") return;
     const map = mapRef.current;
@@ -177,11 +178,23 @@ export function RescuesMap({
     // gives the soft bloom a density map needs instead of hard little discs.
     const SCALE = 2;
     // Density at which the palette reaches its hottest colour.
-    const HOT = 0.75;
+    const HOT = 0.6;
+    const BLOB_RADIUS = 32;
+    const WAVE_PERIOD_MS = 3800;
+    const FRAME_MS = 90;
 
-    let frame = 0;
+    let raf = 0;
+    let lastDraw = 0;
+    let paused = false;
 
-    function render() {
+    const pause = () => {
+      paused = true;
+    };
+    const resume = () => {
+      paused = false;
+    };
+
+    function render(timestamp: number) {
       const size = map!.getSize();
       if (size.x === 0 || size.y === 0) return;
 
@@ -200,17 +213,23 @@ export function RescuesMap({
       // Additive blobs: overlapping reports brighten into a real hotspot.
       octx.globalCompositeOperation = "lighter";
 
-      const radius = Math.max(30, 20 + (map!.getZoom() - 10) * 9) / SCALE;
+      const radius = BLOB_RADIUS / SCALE;
+      const cycles = timestamp / WAVE_PERIOD_MS;
 
       for (const report of reportsRef.current) {
+        // Phase by position so the wave rolls across the city like a weather map.
+        const phase = ((report.latitude + report.longitude) * 6) % 1;
+        const wave = Math.sin((cycles - phase) * Math.PI * 2);
+        const weight = 0.45 + 0.55 * (0.5 + 0.5 * wave);
+
         const point = map!.latLngToContainerPoint([report.latitude, report.longitude]);
         const x = point.x / SCALE;
         const y = point.y / SCALE;
 
         const gradient = octx.createRadialGradient(x, y, 0, x, y, radius);
-        gradient.addColorStop(0, "rgba(0,0,0,0.22)");
-        gradient.addColorStop(0.4, "rgba(0,0,0,0.1)");
-        gradient.addColorStop(0.75, "rgba(0,0,0,0.03)");
+        gradient.addColorStop(0, `rgba(0,0,0,${(0.34 * weight).toFixed(3)})`);
+        gradient.addColorStop(0.45, `rgba(0,0,0,${(0.16 * weight).toFixed(3)})`);
+        gradient.addColorStop(0.75, `rgba(0,0,0,${(0.05 * weight).toFixed(3)})`);
         gradient.addColorStop(1, "rgba(0,0,0,0)");
         octx.fillStyle = gradient;
         octx.beginPath();
@@ -259,18 +278,26 @@ export function RescuesMap({
     }
 
     function draw() {
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        render();
-      });
+      render(performance.now());
+    }
+
+    function tick(timestamp: number) {
+      raf = requestAnimationFrame(tick);
+      if (paused || timestamp - lastDraw < FRAME_MS) return;
+      lastDraw = timestamp;
+      render(timestamp);
     }
 
     draw();
+    raf = requestAnimationFrame(tick);
     map.on("move zoom resize", draw);
+    map.on("dragstart zoomstart", pause);
+    map.on("dragend zoomend", resume);
     return () => {
-      if (frame) cancelAnimationFrame(frame);
+      cancelAnimationFrame(raf);
       map.off("move zoom resize", draw);
+      map.off("dragstart zoomstart", pause);
+      map.off("dragend zoomend", resume);
     };
   }, [ready, mode, reports]);
 
@@ -440,7 +467,7 @@ export function RescuesMap({
               className="mt-1.5 h-1.5 w-36 rounded-full"
               style={{
                 background:
-                  "linear-gradient(90deg, #1f7a4d 0%, #06b6d4 20%, #22c55e 38%, #facc15 58%, #f97316 78%, #dc2626 100%)",
+                  "linear-gradient(90deg, #5B4BC4 0%, #2D7FD3 22%, #3FBF7F 42%, #C9E04A 58%, #F5C542 76%, #E23D2B 100%)",
               }}
             />
             <div className="mt-1 flex justify-between text-[0.5rem] text-ink/35">
@@ -496,15 +523,14 @@ function TooltipField({ label, value }: { label: string; value: string }) {
   );
 }
 
-// Classic density ramp: cool blue for sparse cases, through green/yellow,
-// up to red for concentrated hotspots.
+// Same density ramp as the mobile app: indigo → blue → green → lime → yellow → red.
 const HEAT_STOPS = [
-  { at: 0, color: [37, 99, 235], alpha: 0.06 },
-  { at: 0.18, color: [6, 182, 212], alpha: 0.22 },
-  { at: 0.36, color: [34, 197, 94], alpha: 0.38 },
-  { at: 0.55, color: [250, 204, 21], alpha: 0.54 },
-  { at: 0.76, color: [249, 115, 22], alpha: 0.66 },
-  { at: 1, color: [220, 38, 38], alpha: 0.78 },
+  { at: 0, color: [91, 75, 196], alpha: 0.35 },
+  { at: 0.22, color: [45, 127, 211], alpha: 0.6 },
+  { at: 0.42, color: [63, 191, 127], alpha: 0.8 },
+  { at: 0.58, color: [201, 224, 74], alpha: 0.9 },
+  { at: 0.76, color: [245, 197, 66], alpha: 0.95 },
+  { at: 1, color: [226, 61, 43], alpha: 1 },
 ] as const;
 
 function heatColor(intensity: number): [number, number, number, number] {
