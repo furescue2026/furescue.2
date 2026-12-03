@@ -20,6 +20,8 @@ export interface AuthGateway {
   login(input: LoginInput): Promise<Session>;
   signup(input: SignupInput): Promise<SignupResult>;
   fetchMe(token: string): Promise<AuthUser>;
+  /** Ends the server-side session (including leftover OAuth cookies). */
+  logout(token: string): Promise<void>;
   updateProfile(token: string, input: UpdateProfileInput): Promise<AuthUser>;
   /** Uploads one local profile photo and returns its public URL. */
   uploadProfilePhoto(token: string, photo: ProfilePhotoUpload): Promise<string>;

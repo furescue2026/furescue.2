@@ -80,6 +80,16 @@ export class HttpAuthGateway implements AuthGateway {
     return { status: "pending", user: data.user };
   }
 
+  async logout(token: string): Promise<void> {
+    await requestJson<null>("/api/auth/logout", {
+      method: "POST",
+      token,
+      mobile: true,
+      networkMessage: "Can't reach FuRescue.",
+      fallbackMessage: "We couldn't sign you out.",
+    }).catch(() => undefined);
+  }
+
   fetchMe(token: string): Promise<AuthUser> {
     return requestJson<{ user: AuthUser }>("/api/auth/me", {
       token,

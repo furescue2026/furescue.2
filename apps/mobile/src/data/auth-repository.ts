@@ -95,7 +95,12 @@ export class DefaultAuthRepository implements AuthRepository {
 
   async signOut(): Promise<void> {
     const cached = await this.storage.read();
-    if (cached) void unregisterPushToken(cached.token);
+    if (cached) {
+      // Best effort: clear the server-side OAuth session too, but never block
+      // the local sign-out on the network.
+      void this.gateway.logout(cached.token);
+      void unregisterPushToken(cached.token);
+    }
     await this.storage.clear();
   }
 

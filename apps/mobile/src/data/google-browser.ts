@@ -18,6 +18,9 @@ export class ExpoGoogleAuthBrowser implements GoogleAuthBrowser {
     const result = await WebBrowser.openAuthSessionAsync(
       url,
       GOOGLE_REDIRECT_URL,
+      // Keep the auth session out of the shared browser jar so a second person
+      // never inherits the previous Google session.
+      { preferEphemeralSession: true },
     );
 
     return result.type === "success" ? result.url : null;

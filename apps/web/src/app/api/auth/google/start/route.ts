@@ -25,6 +25,11 @@ export async function GET(request: NextRequest) {
   if (appRedirect) callback.set("redirect", appRedirect);
 
   const supabase = await createSupabaseServerClient();
+  // The in-app browser keeps cookies between sign-ins, so a previous person's
+  // Supabase session can still be sitting there. Drop it before starting a new
+  // flow or the next Google account can inherit the old session.
+  await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {

@@ -61,8 +61,9 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  // Always clear the Supabase auth cookies; FurRescue uses its own JWT.
-  await supabase.auth.signOut().catch(() => undefined);
+  // Always clear the Supabase auth cookies; FurRescue uses its own JWT. Scope
+  // to this browser so signing in here doesn't end the person's other sessions.
+  await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
 
   let registration = null;
   try {
