@@ -479,6 +479,98 @@ const REPORTS: ReportSpec[] = [
     status: "submitted",
     submittedHoursAgo: 7,
   },
+  // Five fresh submissions tightly clustered around the city proper so the
+  // density heatmap has one clearly packed hotspot to show.
+  {
+    reporterEmail: "jessa.villanueva@furescue.demo",
+    barangayName: "Central (City Proper)",
+    reportType: "injured",
+    species: "dog",
+    urgencyLevel: "high",
+    animalCount: 1,
+    latitude: 6.9589,
+    longitude: 126.2093,
+    locationLandmark:
+      "On the sidewalk in front of the Mati City Hall annex, beside the flagpole",
+    description:
+      "A brown aspin is lying on the sidewalk in front of the city hall annex with a swollen front paw. It has been there since early morning and cannot put weight on the leg. It lets people come close and drinks water from a bowl the guards placed beside it.",
+    photoUrl:
+      "https://images.unsplash.com/photo-1552053831-71594a27632d?w=1200&q=80",
+    status: "submitted",
+    submittedHoursAgo: 1,
+  },
+  {
+    reporterEmail: "jessa.villanueva@furescue.demo",
+    barangayName: "Central (City Proper)",
+    reportType: "stray",
+    species: "cat",
+    urgencyLevel: "medium",
+    animalCount: 3,
+    latitude: 6.9592,
+    longitude: 126.2087,
+    locationLandmark:
+      "Behind the public market, between the fish stalls and the loading bay",
+    description:
+      "Three young cats are living between the fish stalls and the loading bay behind the public market. They are thin and one has a bald patch on its side. The vendors feed them scraps but nobody can take them home, and the market closes early on Sundays.",
+    photoUrl:
+      "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=1200&q=80",
+    status: "submitted",
+    submittedHoursAgo: 2,
+  },
+  {
+    reporterEmail: "mark.dapitan@furescue.demo",
+    barangayName: "Matiao",
+    reportType: "abandoned",
+    species: "dog",
+    urgencyLevel: "high",
+    animalCount: 2,
+    latitude: 6.9585,
+    longitude: 126.2099,
+    locationLandmark:
+      "At the old bus terminal, inside a box beside the baggage counter",
+    description:
+      "Two puppies were left in a box beside the baggage counter at the old bus terminal this afternoon. They look about two months old and cry whenever someone walks past. The terminal staff can only watch them until closing time.",
+    photoUrl:
+      "https://images.unsplash.com/photo-1548199973-03cce0bbc87b?w=1200&q=80",
+    status: "submitted",
+    submittedHoursAgo: 3,
+  },
+  {
+    reporterEmail: "angel.delacruz@furescue.demo",
+    barangayName: "Dahican",
+    reportType: "injured",
+    species: "cat",
+    urgencyLevel: "critical",
+    animalCount: 1,
+    latitude: 6.9588,
+    longitude: 126.2084,
+    locationLandmark:
+      "Near the San Nicolas de Tolentino Cathedral garden, by the side gate",
+    description:
+      "A gray tabby cat near the cathedral garden has a deep wound on its hind leg and is dragging it when it walks. It hides under the benches and only comes out when the parish staff leave food. The wound looks infected and needs a vet soon.",
+    photoUrl:
+      "https://images.unsplash.com/photo-1573865526739-10659fec78a5?w=1200&q=80",
+    status: "submitted",
+    submittedHoursAgo: 4,
+  },
+  {
+    reporterEmail: "ronel.magbanua@furescue.demo",
+    barangayName: "Badas",
+    reportType: "stray",
+    species: "dog",
+    urgencyLevel: "low",
+    animalCount: 2,
+    latitude: 6.9591,
+    longitude: 126.2096,
+    locationLandmark:
+      "Along the city plaza, under the acacia trees near the stage",
+    description:
+      "Two calm dogs sleep under the acacia trees at the city plaza every afternoon and follow joggers around the stage. They wear no collars and look healthy, but they cross the road when the plaza gets busy. Reporting so the city can check on them.",
+    photoUrl:
+      "https://images.unsplash.com/photo-1517849845537-4d257902454a?w=1200&q=80",
+    status: "submitted",
+    submittedHoursAgo: 5,
+  },
 ];
 
 const STATUS_CHAIN: Record<ReportStatus, ReportStatus[]> = {
