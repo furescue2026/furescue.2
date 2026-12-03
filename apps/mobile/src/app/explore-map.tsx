@@ -365,10 +365,11 @@ function HeatLegend({
       </View>
 
       <View style={styles.heatBar}>
-        <View style={[styles.heatStop, { backgroundColor: "#7CB388" }]} />
-        <View style={[styles.heatStop, { backgroundColor: "#E7B860" }]} />
-        <View style={[styles.heatStop, { backgroundColor: "#D67042" }]} />
-        <View style={[styles.heatStop, { backgroundColor: "#C44030" }]} />
+        <View style={[styles.heatStop, { backgroundColor: "#5B4BC4" }]} />
+        <View style={[styles.heatStop, { backgroundColor: "#2D7FD3" }]} />
+        <View style={[styles.heatStop, { backgroundColor: "#3FBF7F" }]} />
+        <View style={[styles.heatStop, { backgroundColor: "#DDD54A" }]} />
+        <View style={[styles.heatStop, { backgroundColor: "#E23D2B" }]} />
       </View>
 
       <View style={styles.heatScale}>

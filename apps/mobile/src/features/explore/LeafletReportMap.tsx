@@ -157,7 +157,7 @@ export const LeafletReportMap = forwardRef<
   );
 });
 
-/** Density ramp: calm moss → amber → clay. Heat means volume, never severity. */
+/** Density heatlook: indigo → blue → green → lime → yellow → red. */
 const MAP_HTML = `<!DOCTYPE html>
 <html>
   <head>
@@ -172,6 +172,7 @@ const MAP_HTML = `<!DOCTYPE html>
   <body>
     <div id="map"></div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
     <script>
       (function () {
         var map;
@@ -179,44 +180,23 @@ const MAP_HTML = `<!DOCTYPE html>
         var userLayer;
         var userDot = null;
         var last = null;
-        var heatCells = [];
-        var heatStart = 0;
+        var heatLayer = null;
         var heatFrame = null;
-        var heatPeriod = 2800;
+        var heatStart = 0;
 
-        var RAMP = [
-          { at: 0.0, rgb: [124, 179, 136] },
-          { at: 0.45, rgb: [231, 184, 96] },
-          { at: 0.8, rgb: [214, 112, 66] },
-          { at: 1.0, rgb: [196, 64, 48] },
-        ];
+        var HEAT_GRADIENT = {
+          0.0: "rgba(91,75,196,0.35)",
+          0.22: "rgba(45,127,211,0.6)",
+          0.42: "rgba(63,191,127,0.8)",
+          0.58: "rgba(201,224,74,0.9)",
+          0.76: "rgba(245,197,66,0.95)",
+          1.0: "rgba(226,61,43,1)",
+        };
 
         function post(message) {
           if (window.ReactNativeWebView) {
             window.ReactNativeWebView.postMessage(JSON.stringify(message));
           }
-        }
-
-        function heatColor(intensity) {
-          var t = Math.max(0, Math.min(1, intensity));
-          for (var i = 1; i < RAMP.length; i += 1) {
-            if (t <= RAMP[i].at) {
-              var prev = RAMP[i - 1];
-              var next = RAMP[i];
-              var span = next.at - prev.at || 1;
-              var local = (t - prev.at) / span;
-              return (
-                "rgb(" +
-                Math.round(prev.rgb[0] + (next.rgb[0] - prev.rgb[0]) * local) +
-                "," +
-                Math.round(prev.rgb[1] + (next.rgb[1] - prev.rgb[1]) * local) +
-                "," +
-                Math.round(prev.rgb[2] + (next.rgb[2] - prev.rgb[2]) * local) +
-                ")"
-              );
-            }
-          }
-          return "rgb(196,64,48)";
         }
 
         function fitAll() {
@@ -280,69 +260,72 @@ const MAP_HTML = `<!DOCTYPE html>
             cancelAnimationFrame(heatFrame);
             heatFrame = null;
           }
-          heatCells = [];
+          heatLayer = null;
         }
 
-        function tickHeat(timestamp) {
-          if (!heatCells.length) {
-            heatFrame = null;
-            return;
+        /** Slow breathing so the heat reads as a living surface, not a sticker. */
+        function breatheHeat() {
+          heatStart = performance.now();
+
+          function tick(timestamp) {
+            if (!heatLayer || !heatLayer._canvas) {
+              heatFrame = null;
+              return;
+            }
+            var seconds = (timestamp - heatStart) / 1000;
+            heatLayer._canvas.style.opacity = (
+              0.86 +
+              0.12 * Math.sin(seconds * 1.5)
+            ).toFixed(3);
+            heatFrame = requestAnimationFrame(tick);
           }
 
-          var elapsed = (timestamp - heatStart) / heatPeriod;
-
-          heatCells.forEach(function (cell) {
-            var phase = (elapsed + cell.offset) % 1;
-            cell.rings.forEach(function (ring, index) {
-              var local = (phase + index * 0.5) % 1;
-              var spread = 0.55 + local * 1.9;
-              ring.setRadius(cell.baseRadius * spread);
-              ring.setStyle({
-                fillOpacity: 0.34 * cell.intensity * (1 - local),
-              });
-            });
-          });
-
-          heatFrame = requestAnimationFrame(tickHeat);
+          heatFrame = requestAnimationFrame(tick);
         }
 
         function renderHeat(cells) {
           stopHeat();
           layer.clearLayers();
+          if (!cells.length) return;
 
-          heatCells = cells.map(function (cell, index) {
-            var color = heatColor(cell.intensity);
-            var baseRadius = 90 + cell.intensity * 230;
-
-            L.circle([cell.latitude, cell.longitude], {
-              radius: baseRadius,
-              stroke: false,
-              fillColor: color,
-              fillOpacity: 0.16 + cell.intensity * 0.44,
-              interactive: false,
-            }).addTo(layer);
-
-            var rings = [0, 1].map(function () {
-              return L.circle([cell.latitude, cell.longitude], {
-                radius: baseRadius * 0.6,
-                stroke: false,
-                fillColor: color,
-                fillOpacity: 0,
-                interactive: false,
-              }).addTo(layer);
-            });
-
-            return {
-              intensity: cell.intensity,
-              baseRadius: baseRadius,
-              rings: rings,
-              offset: (index % 5) / 5,
-            };
+          var busiest = 1;
+          cells.forEach(function (cell) {
+            busiest = Math.max(busiest, cell.count);
           });
 
-          if (!heatCells.length) return;
-          heatStart = performance.now();
-          heatFrame = requestAnimationFrame(tickHeat);
+          if (window.L && L.heatLayer) {
+            var points = cells.map(function (cell) {
+              return [cell.latitude, cell.longitude, cell.count / busiest];
+            });
+
+            heatLayer = L.heatLayer(points, {
+              radius: 30,
+              blur: 22,
+              max: 1,
+              maxZoom: 17,
+              minOpacity: 0.25,
+              gradient: HEAT_GRADIENT,
+            }).addTo(layer);
+
+            breatheHeat();
+            return;
+          }
+
+          // Fallback if the heat plugin cannot load: stacked soft rings.
+          cells.forEach(function (cell) {
+            var weight = cell.count / busiest;
+            [[0.3, 1.05], [0.55, 0.78], [0.8, 0.55], [1, 0.36]].forEach(
+              function (stop) {
+                L.circle([cell.latitude, cell.longitude], {
+                  radius: 220 + 260 * weight * stop[1],
+                  stroke: false,
+                  fillColor: stop[0] <= 0.35 ? "#3f7fd3" : stop[0] <= 0.65 ? "#5cc383" : "#f2c53d",
+                  fillOpacity: 0.12 * weight,
+                  interactive: false,
+                }).addTo(layer);
+              },
+            );
+          });
         }
 
         function setData(data) {
