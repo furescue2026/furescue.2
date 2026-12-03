@@ -514,20 +514,32 @@ export class MessagingService {
   }
 
   private async assertRescuerCanMessage(current: Actor, userId: string) {
-    const allowed = await prisma.rescueOperation.findFirst({
-      where: {
-        rescuerUserId: current.userId,
-        report: { deletedAt: null },
-        OR: [
-          { assignedBy: userId },
-          { report: { reporterUserId: userId } },
-        ],
-      },
-      select: { id: true },
-    });
-    if (!allowed) {
+    const [operation, publishedPoster] = await Promise.all([
+      prisma.rescueOperation.findFirst({
+        where: {
+          rescuerUserId: current.userId,
+          report: { deletedAt: null },
+          OR: [
+            { assignedBy: userId },
+            { report: { reporterUserId: userId } },
+          ],
+        },
+        select: { id: true },
+      }),
+      // The community feed lets a rescuer ask a pet's poster about a listing.
+      prisma.animal.findFirst({
+        where: {
+          postedByUserId: userId,
+          listingStatus: "published",
+          deletedAt: null,
+        },
+        select: { id: true },
+      }),
+    ]);
+
+    if (!operation && !publishedPoster) {
       throw new ConflictError(
-        "You can only message your dispatcher or a reporter from your assignments",
+        "You can only message your dispatcher, a reporter from your assignments, or a pet's poster",
       );
     }
   }
