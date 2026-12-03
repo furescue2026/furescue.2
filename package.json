@@ -22,6 +22,7 @@
     "db:seed-learning": "tsx scripts/seed-learning.ts",
     "db:seed-clinic": "tsx scripts/seed-clinic-demo.ts",
     "db:seed-community": "tsx scripts/seed-community-posts.ts",
+    "db:seed-mati-reports": "tsx scripts/seed-mati-reports.ts",
     "db:studio": "prisma studio",
     "db:reset": "prisma migrate reset",
     "db:apply-init": "node scripts/apply-supabase-sql.mjs",

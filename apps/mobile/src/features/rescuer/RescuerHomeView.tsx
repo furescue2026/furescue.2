@@ -17,7 +17,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
   ArrowUpRightIcon,
-  BellIcon,
   ChartIcon,
   ChatIcon,
   CompassIcon,
@@ -87,21 +86,6 @@ export function RescuerHomeView() {
             <View>
               <Text style={styles.headerLabel}>Today</Text>
               <Text style={styles.headerDate}>{formatToday()}</Text>
-            </View>
-
-            <View style={styles.headerActions}>
-              <IconPill
-                count={home?.unreadNotifications ?? 0}
-                accessibilityLabel="Notifications"
-              >
-                <BellIcon size={17} color={Brand.ink} />
-              </IconPill>
-              <IconPill
-                count={home?.unreadMessages ?? 0}
-                accessibilityLabel="Chat"
-              >
-                <ChatIcon size={17} color={Brand.ink} />
-              </IconPill>
             </View>
           </View>
 
@@ -200,29 +184,6 @@ export function RescuerHomeView() {
         </ScrollView>
       </SafeAreaView>
     </View>
-  );
-}
-
-function IconPill({
-  count,
-  accessibilityLabel,
-  children,
-}: {
-  count: number;
-  accessibilityLabel: string;
-  children: ReactNode;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={
-        count > 0 ? `${accessibilityLabel}, ${count} unread` : accessibilityLabel
-      }
-      style={({ pressed }) => [styles.iconPill, pressed && styles.pressed]}
-    >
-      {children}
-      {count > 0 ? <View style={styles.iconDot} /> : null}
-    </Pressable>
   );
 }
 
@@ -832,29 +793,6 @@ const styles = StyleSheet.create({
     letterSpacing: 1.2,
     textTransform: "uppercase",
     color: Brand.ink55,
-  },
-  headerActions: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  iconPill: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 1,
-    borderColor: Brand.line,
-    backgroundColor: "rgba(255,255,255,0.7)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  iconDot: {
-    position: "absolute",
-    top: 9,
-    right: 9,
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: Brand.clay,
   },
   pressed: {
     opacity: 0.6,

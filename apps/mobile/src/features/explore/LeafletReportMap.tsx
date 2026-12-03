@@ -12,6 +12,8 @@ export interface LeafletReportMapHandle {
   fitAll: () => void;
   /** Move the camera to a coordinate (used by "show my location"). */
   flyTo: (latitude: number, longitude: number) => void;
+  /** Drop/update the user's own location dot and move the camera to it. */
+  showUserLocation: (latitude: number, longitude: number) => void;
 }
 
 interface LeafletReportMapProps {
@@ -48,6 +50,10 @@ export const LeafletReportMap = forwardRef<
     flyTo: (latitude, longitude) =>
       send(
         `window.__furescue && window.__furescue.flyTo(${latitude}, ${longitude})`,
+      ),
+    showUserLocation: (latitude, longitude) =>
+      send(
+        `window.__furescue && window.__furescue.showUserLocation(${latitude}, ${longitude})`,
       ),
   }));
 
@@ -127,6 +133,8 @@ const MAP_HTML = `<!DOCTYPE html>
       (function () {
         var map;
         var layer;
+        var userLayer;
+        var userDot = null;
         var last = null;
 
         function post(message) {
@@ -151,6 +159,21 @@ const MAP_HTML = `<!DOCTYPE html>
 
         function flyTo(latitude, longitude) {
           map.flyTo([latitude, longitude], 15, { duration: 0.45 });
+        }
+
+        function showUserLocation(latitude, longitude) {
+          if (!userDot) {
+            userDot = L.circleMarker([latitude, longitude], {
+              radius: 7,
+              color: "#ffffff",
+              weight: 3,
+              fillColor: "#2F6BFF",
+              fillOpacity: 1,
+            }).addTo(userLayer);
+          } else {
+            userDot.setLatLng([latitude, longitude]);
+          }
+          map.flyTo([latitude, longitude], 16, { duration: 0.45 });
         }
 
         function addPin(marker, selected) {
@@ -209,8 +232,14 @@ const MAP_HTML = `<!DOCTYPE html>
             { maxZoom: 19, attribution: "Esri" },
           ).addTo(map);
           layer = L.layerGroup().addTo(map);
+          userLayer = L.layerGroup().addTo(map);
 
-          window.__furescue = { setData: setData, fitAll: fitAll, flyTo: flyTo };
+          window.__furescue = {
+            setData: setData,
+            fitAll: fitAll,
+            flyTo: flyTo,
+            showUserLocation: showUserLocation,
+          };
           post({ type: "ready" });
         }
 

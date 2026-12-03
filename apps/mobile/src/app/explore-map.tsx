@@ -15,7 +15,6 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import {
   ArrowUpRightIcon,
   CloseIcon,
-  ExpandIcon,
   LocateIcon,
 } from "@/components/icons";
 import { Skeleton } from "@/components/skeleton";
@@ -77,7 +76,7 @@ export default function ExploreMapScreen() {
         accuracy: Location.Accuracy.Balanced,
       });
 
-      mapRef.current?.flyTo(
+      mapRef.current?.showUserLocation(
         position.coords.latitude,
         position.coords.longitude,
       );
@@ -88,17 +87,11 @@ export default function ExploreMapScreen() {
     }
   };
 
-  const activeFilterLabel =
-    filter === "all" ? "All" : REPORT_STATUS_META[filter].label;
-
   return (
     <View style={styles.root}>
       <SafeAreaView style={styles.flex} edges={["top"]}>
         <RescuerScreenHeader
           title="Explore map"
-          subtitle={`${visible.length} reports · ${activeFilterLabel} · ${
-            mode === "heatmap" ? "Heatmap" : "Dots"
-          }`}
           onBack={() => router.back()}
         />
 
@@ -171,17 +164,6 @@ export default function ExploreMapScreen() {
           </View>
 
           <View style={styles.mapActions}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Fit all reports"
-              onPress={() => mapRef.current?.fitAll()}
-              style={({ pressed }) => [
-                styles.mapButton,
-                pressed && styles.pressed,
-              ]}
-            >
-              <ExpandIcon size={17} color={Brand.moss} />
-            </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Show my location"
