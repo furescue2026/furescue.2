@@ -1,6 +1,18 @@
-# FurRescue
+<p align="center">
+  <img src="logo/MONO%20ICON.png" alt="FurRescue" width="120" />
+</p>
 
-Animal rescue, health monitoring, and adoption platform for Mati City, Davao Oriental.
+<h1 align="center">FurRescue</h1>
+
+<p align="center">
+  Animal rescue, health monitoring, and adoption platform for Mati City, Davao Oriental.
+</p>
+
+<p align="center">
+  <a href="https://furescue-web.vercel.app">Web app</a> ·
+  <a href="https://github.com/furescue2026/furescue.2">Repository</a> ·
+  <a href="docs/ARCHITECTURE.md">Architecture</a>
+</p>
 
 FurRescue connects residents, rescuers, and administrators in one system: residents
 report animals in need and apply to adopt, rescuers get assigned cases and update them
@@ -22,7 +34,7 @@ community health. The same domain logic powers both the web app and the mobile a
 | **Community** | Posts, comments, and interactions from residents and rescuers. |
 | **Messaging** | Conversations between residents, rescuers, and admins, with assignment and realtime updates. |
 | **Learning** | Articles and resources on animal care and welfare. |
-| **Notifications** | In-app notifications for users and admins, with email support. |
+| **Notifications** | In-app feed plus push notifications. The app shows a branded pre-permission explainer before the OS prompt. |
 | **Analytics & audit** | Admin dashboards plus an audit trail of sensitive actions. |
 | **Settings** | Platform and account configuration. |
 
@@ -87,9 +99,10 @@ learning, notifications, analytics, audit, settings), and the REST API.
 | Maps / location | **react-native-maps**, **expo-location** |
 | Media | **expo-image**, **expo-image-picker**, **expo-file-system** |
 | Secure storage | **expo-secure-store** (session tokens) |
+| Notifications | **expo-notifications** (remote push, lazily loaded; unavailable in Expo Go) |
 | Fonts / assets | **expo-font**, **@expo-google-fonts** (Geist, Instrument Serif, Material Symbols) |
 | Linking / OAuth | **expo-linking**, **expo-web-browser**, **expo-constants** |
-| Builds | **EAS** (`eas.json`) + `expo run:android` / `expo run:ios` |
+| Builds | **EAS** (`eas.json`, `preview` = APK) + `expo run:android` / `expo run:ios` |
 | Domain layer | `@furescue/core` (shared services and contracts) |
 
 The mobile app covers resident and rescuer flows: onboarding, auth, report submission,
@@ -112,21 +125,34 @@ and profile — laid out under `src/features/*` and `src/app/*`.
 
 ---
 
+## Brand assets
+
+The client mark lives in [`logo/MONO ICON.png`](logo/MONO%20ICON.png) and is used consistently:
+
+- **Web:** `apps/web/src/app/icon.png`, `favicon.ico`, `apple-icon.png`, and the
+  `PawMark` component (`apps/web/public/brand/logo-mono.png`).
+- **Mobile:** `icon.png`, `splash-icon*.png`, `favicon.png`, and the Android adaptive
+  icon set under `apps/mobile/assets/images/`.
+
+---
+
 ## Requirements
 
 - **Node.js 20.9 or later**
 - **npm** (workspace-aware; npm 10+ recommended)
 - A **Supabase** project (PostgreSQL + Storage + Auth)
-- Optional: Android Studio / Xcode or the Expo Go app for mobile
+- Optional: Android Studio / Xcode for native builds
+- Optional: the Expo Go app for quick JS previews (push notifications require a dev build)
 - Optional: a Google Cloud OAuth client for Google sign-in
+- Optional: an Expo account for EAS cloud builds
 
 ---
 
 ## Install
 
 ```bash
-git clone <repo-url>
-cd furescue
+git clone https://github.com/furescue2026/furescue.2.git
+cd furescue.2
 npm install
 ```
 
@@ -163,8 +189,14 @@ Notes:
 
 - URL-encode special characters in the database password.
 - Never commit `.env`; it is git-ignored. `.env.example` is the template.
-- The mobile app has its own `.env`/`.env.example` under `apps/mobile` for client-side
-  configuration (API base URL, Supabase keys, app scheme).
+- The mobile app has its own `.env`/`.env.example` under `apps/mobile`:
+
+  ```bash
+  EXPO_PUBLIC_API_URL=https://furescue-web.vercel.app
+  EXPO_PUBLIC_RESCUER_API=true
+  ```
+
+  Leave `EXPO_PUBLIC_API_URL` empty to auto-detect the Metro LAN host in development.
 
 ---
 
@@ -201,10 +233,10 @@ npm run db:create-admin       # create an admin account
 ## Run
 
 ```bash
-npm run dev:web       # web app → http://localhost:3000
-npm run dev:mobile    # Expo → scan the QR code, or press w for web
+npm run dev:web        # web app → http://localhost:3000
+npm run dev:mobile     # Expo → scan the QR code, or press w for web
 
-npm run build:web     # production build of the web app
+npm run build:web      # production build of the web app
 npm run typecheck:core # type-check the shared domain package
 ```
 
@@ -216,6 +248,62 @@ npm run ios
 npm run web
 npm run lint
 ```
+
+If Metro serves stale code after switching branches or assets:
+
+```bash
+cd apps/mobile
+npx expo start -c
+```
+
+---
+
+## Notifications
+
+- The mobile app shows a **brand-designed explainer sheet** the first time a signed-in
+  user reaches the app, explaining the benefit before any system dialog appears.
+- Only **Allow notifications** triggers the OS permission prompt; **Not now** is
+  remembered on the device.
+- Push tokens are registered only when permission is already granted, so login never
+  produces an unexpected system alert.
+- **Expo Go on Android (SDK 53+) cannot receive remote push.** Use a development build
+  for real notifications:
+
+  ```bash
+  cd apps/mobile
+  npx expo run:android
+  ```
+
+- The module is skipped entirely in Expo Go and on web, keeping the app free of
+  "not fully supported" warnings.
+
+---
+
+## Build the Android APK
+
+EAS cloud builds produce a shareable APK through the `preview` profile
+(`eas.json` → `android.buildType: "apk"`).
+
+```bash
+cd apps/mobile
+
+npx eas-cli login
+npx eas-cli build --platform android --profile preview
+```
+
+When the build finishes, EAS prints a build URL with an **Install / Download** button.
+The artifact link expires after 14 days; the build page stays available under
+`expo.dev → Projects → furescue → Builds`.
+
+Other profiles:
+
+| Profile | Output | Use |
+| --- | --- | --- |
+| `preview` | APK (internal distribution) | QA, demo devices, sideloading |
+| `production` | APK | Release build |
+
+> Push notifications need the `google-services.json` file (already tracked) and a
+> development or production build — not Expo Go.
 
 ---
 
@@ -235,6 +323,19 @@ scheme (`MOBILE_APP_SCHEME`, default `mobile`).
 
 ---
 
+## Deployment
+
+| Target | Platform | Notes |
+| --- | --- | --- |
+| **Web + API** | **Vercel** — https://furescue-web.vercel.app | Set the server env vars from `.env.example` (`DATABASE_URL`, `JWT_SECRET`, Supabase keys). |
+| **Database** | **Supabase** | Run `npm run db:deploy` then `npm run db:seed` against the production project. |
+| **Mobile** | **EAS Build** | Use the `production` profile; update `apps/mobile/.env` so `EXPO_PUBLIC_API_URL` points at the deployed API. |
+
+Because the mobile app talks to the deployed API, run migrations and deploy the web app
+before shipping a new APK.
+
+---
+
 ## Project layout
 
 ```
@@ -247,6 +348,7 @@ prisma/schema.prisma  Full data dictionary → Supabase
 prisma/migrations     Versioned schema migrations
 prisma/seed.ts        Roles + 26 Mati barangays
 scripts/              Seed, verification, admin and migration helper scripts
+logo/                 Client brand assets (mono icon)
 docs/ARCHITECTURE.md  Layering, conventions, integration guide
 ```
 
@@ -271,3 +373,8 @@ docs/ARCHITECTURE.md  Layering, conventions, integration guide
   `localhost`, when testing on a physical device.
 - **Google sign-in redirect error** — confirm the callback URLs in both Supabase and
   Google Cloud Console match the running origin.
+- **Notification warnings in Expo Go** — expected; remote push needs a development
+  build. The app skips loading the module in Expo Go.
+- **Stale icons/splash after rebranding** — the launcher icon and splash are native
+  assets. Rebuild (`npx expo run:android` or a new EAS build); in-app logos refresh with
+  `npx expo start -c`.
