@@ -1,25 +1,23 @@
 import * as Location from "expo-location";
-import { useEffect, useRef, useState } from "react";
-import type { RefObject } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Modal,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from "react-native";
-import MapView, { Marker, UrlTile } from "react-native-maps";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { CloseIcon, ExpandIcon, LocateIcon } from "@/components/icons";
 import { Brand, FontFamily } from "@/constants/theme";
+import {
+  LeafletReportMap,
+  type LeafletReportMapHandle,
+} from "@/features/explore/LeafletReportMap";
 
-/** Same tile source as the admin web map. */
-const TILE_URL =
-  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
-
-const REGION_DELTA = 0.005;
+const REGION_PADDING = { top: 34, right: 34, bottom: 34, left: 34 };
+const PREVIEW_ZOOM = 16;
 
 interface ReportLocationMapProps {
   latitude: number;
@@ -29,58 +27,10 @@ interface ReportLocationMapProps {
   pinColor?: string;
 }
 
-interface MapCanvasProps extends ReportLocationMapProps {
-  interactive: boolean;
-  showsUserLocation?: boolean;
-  mapRef?: RefObject<MapView | null>;
-}
-
-function MapCanvas({
-  latitude,
-  longitude,
-  label,
-  detail,
-  pinColor = Brand.clay,
-  interactive,
-  showsUserLocation = false,
-  mapRef,
-}: MapCanvasProps) {
-  return (
-    <MapView
-      ref={mapRef}
-      style={styles.map}
-      initialRegion={{
-        latitude,
-        longitude,
-        latitudeDelta: REGION_DELTA,
-        longitudeDelta: REGION_DELTA,
-      }}
-      mapType={Platform.OS === "android" ? "none" : "standard"}
-      scrollEnabled={interactive}
-      zoomEnabled={interactive}
-      rotateEnabled={interactive}
-      pitchEnabled={interactive}
-      toolbarEnabled={false}
-      showsUserLocation={showsUserLocation}
-      showsMyLocationButton={false}
-      showsPointsOfInterests={false}
-      showsBuildings={false}
-      showsCompass={false}
-    >
-      <UrlTile urlTemplate={TILE_URL} maximumZ={19} flipY={false} />
-      <Marker
-        coordinate={{ latitude, longitude }}
-        title={label}
-        description={detail}
-        pinColor={pinColor}
-      />
-    </MapView>
-  );
-}
-
 /**
- * Report pin preview with a fullscreen, fully interactive map. The current
- * position is shown as the native blue dot once location access is granted.
+ * Report pin preview with a fullscreen, fully interactive map. Uses the same
+ * keyless Leaflet/Esri map as the Explore screen, so release builds never mount
+ * the Google Maps SDK and every map surface looks identical.
  */
 export function ReportLocationMap({
   latitude,
@@ -90,27 +40,45 @@ export function ReportLocationMap({
   pinColor = Brand.clay,
 }: ReportLocationMapProps) {
   const [expanded, setExpanded] = useState(false);
-  const [locationGranted, setLocationGranted] = useState(false);
+  const [ready, setReady] = useState(false);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
-  const fullMapRef = useRef<MapView | null>(null);
+  const [userLocation, setUserLocation] = useState<{
+    latitude: number;
+    longitude: number;
+  } | null>(null);
+  const fullMapRef = useRef<LeafletReportMapHandle | null>(null);
 
-  const coordinates = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+  const markers = useMemo(
+    () => [
+      {
+        id: "report",
+        latitude,
+        longitude,
+        color: pinColor,
+        label,
+      },
+    ],
+    [latitude, longitude, label, pinColor],
+  );
 
   useEffect(() => {
-    if (!expanded) return;
-    let active = true;
+    if (!ready || !userLocation) return;
+    fullMapRef.current?.showUserLocation(
+      userLocation.latitude,
+      userLocation.longitude,
+    );
+  }, [ready, userLocation]);
 
-    void Location.getForegroundPermissionsAsync().then((permission) => {
-      if (active && permission.status === "granted") {
-        setLocationGranted(true);
-      }
-    });
-
-    return () => {
-      active = false;
-    };
-  }, [expanded]);
+  const handleFullscreenReady = () => {
+    setReady(true);
+    if (userLocation) {
+      fullMapRef.current?.showUserLocation(
+        userLocation.latitude,
+        userLocation.longitude,
+      );
+    }
+  };
 
   const locateMe = async () => {
     if (locating) return;
@@ -126,20 +94,14 @@ export function ReportLocationMap({
         return;
       }
 
-      setLocationGranted(true);
       const position = await Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.Balanced,
       });
 
-      fullMapRef.current?.animateToRegion(
-        {
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-          latitudeDelta: 0.004,
-          longitudeDelta: 0.004,
-        },
-        500,
-      );
+      setUserLocation({
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+      });
     } catch {
       setLocationError("Couldn't get your location. Try again.");
     } finally {
@@ -147,18 +109,20 @@ export function ReportLocationMap({
     }
   };
 
+  const coordinates = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+
   return (
     <>
       <View style={styles.wrap}>
-        <MapCanvas
-          latitude={latitude}
-          longitude={longitude}
-          label={label}
-          detail={detail}
-          pinColor={pinColor}
-          showsUserLocation={locationGranted}
-          interactive={false}
-        />
+        <View pointerEvents="none" style={styles.preview}>
+          <LeafletReportMap
+            markers={markers}
+            mode="pins"
+            fitPadding={REGION_PADDING}
+            maxFitZoom={PREVIEW_ZOOM}
+            style={StyleSheet.absoluteFill}
+          />
+        </View>
 
         <Pressable
           accessibilityRole="button"
@@ -216,15 +180,14 @@ export function ReportLocationMap({
           </View>
 
           <View style={styles.fullMapWrap}>
-            <MapCanvas
-              mapRef={fullMapRef}
-              latitude={latitude}
-              longitude={longitude}
-              label={label}
-              detail={detail}
-              pinColor={pinColor}
-              interactive
-              showsUserLocation={locationGranted}
+            <LeafletReportMap
+              ref={fullMapRef}
+              markers={markers}
+              mode="pins"
+              fitPadding={REGION_PADDING}
+              maxFitZoom={PREVIEW_ZOOM}
+              onReady={handleFullscreenReady}
+              style={StyleSheet.absoluteFill}
             />
 
             <Pressable
@@ -272,7 +235,7 @@ const styles = StyleSheet.create({
     borderColor: Brand.line,
     backgroundColor: Brand.sand,
   },
-  map: {
+  preview: {
     flex: 1,
   },
   pressed: {

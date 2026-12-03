@@ -1,6 +1,6 @@
 import * as Location from "expo-location";
 import { useRouter } from "expo-router";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Linking,
@@ -20,6 +20,7 @@ import {
 import { Skeleton } from "@/components/skeleton";
 import { Brand, FontFamily } from "@/constants/theme";
 import {
+  buildReportDensity,
   REPORT_STATUS_META,
   REPORT_STATUS_ORDER,
   type ReportMapMarker,
@@ -60,6 +61,20 @@ export default function ExploreMapScreen() {
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
 
+  const mapMarkers = useMemo(
+    () =>
+      visible.map((report) => ({
+        id: report.id,
+        latitude: report.latitude,
+        longitude: report.longitude,
+        color: REPORT_STATUS_META[report.reportStatus]?.pin,
+        label: report.reportCode,
+      })),
+    [visible],
+  );
+
+  const hotSpots = useMemo(() => buildReportDensity(visible).length, [visible]);
+
   const locateMe = async () => {
     if (locating) return;
     setLocating(true);
@@ -98,7 +113,7 @@ export default function ExploreMapScreen() {
         <View style={styles.mapWrap}>
           <LeafletReportMap
             ref={mapRef}
-            markers={visible}
+            markers={mapMarkers}
             selectedId={selectedId}
             mode={mode}
             onSelect={select}
@@ -211,6 +226,12 @@ export default function ExploreMapScreen() {
             />
           ) : loading ? (
             <LegendSkeleton bottom={Math.max(insets.bottom, 12)} />
+          ) : mode === "heatmap" ? (
+            <HeatLegend
+              total={counts.total}
+              spots={hotSpots}
+              bottom={Math.max(insets.bottom, 12)}
+            />
           ) : (
             <StatusLegend
               counts={counts}
@@ -321,6 +342,44 @@ function StatusLegend({
           );
         })}
       </View>
+    </View>
+  );
+}
+
+function HeatLegend({
+  total,
+  spots,
+  bottom,
+}: {
+  total: number;
+  spots: number;
+  bottom: number;
+}) {
+  return (
+    <View style={[styles.legend, { bottom }]}>
+      <View style={styles.legendHead}>
+        <Text style={styles.legendTitle}>Report density</Text>
+        <Text style={styles.legendTotal}>
+          {spots} {spots === 1 ? "spot" : "spots"} · {total} reports
+        </Text>
+      </View>
+
+      <View style={styles.heatBar}>
+        <View style={[styles.heatStop, { backgroundColor: "#7CB388" }]} />
+        <View style={[styles.heatStop, { backgroundColor: "#E7B860" }]} />
+        <View style={[styles.heatStop, { backgroundColor: "#D67042" }]} />
+        <View style={[styles.heatStop, { backgroundColor: "#C44030" }]} />
+      </View>
+
+      <View style={styles.heatScale}>
+        <Text style={styles.heatScaleLabel}>Few reports</Text>
+        <Text style={styles.heatScaleLabel}>Packed together</Text>
+      </View>
+
+      <Text style={styles.heatHint}>
+        Colour and pulse show how many reports share one spot — not how severe
+        they are.
+      </Text>
     </View>
   );
 }
@@ -690,6 +749,34 @@ const styles = StyleSheet.create({
   legendCount: {
     fontFamily: FontFamily.medium,
     fontSize: 9,
+    color: Brand.ink55,
+  },
+  heatBar: {
+    flexDirection: "row",
+    height: 8,
+    borderRadius: 999,
+    overflow: "hidden",
+    gap: 2,
+  },
+  heatStop: {
+    flex: 1,
+  },
+  heatScale: {
+    marginTop: 6,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  heatScaleLabel: {
+    fontFamily: FontFamily.medium,
+    fontSize: 9,
+    color: Brand.ink55,
+  },
+  heatHint: {
+    marginTop: 8,
+    fontFamily: FontFamily.sans,
+    fontSize: 9.5,
+    lineHeight: 14,
     color: Brand.ink55,
   },
   card: {

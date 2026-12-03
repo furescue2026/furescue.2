@@ -62,6 +62,66 @@ export const REPORT_STATUS_META: Record<
   closed: { label: "Closed", pin: "#5f7a6b" },
 };
 
+/**
+ * One heat cell: reports packed into the same grid square. Intensity is the
+ * cell's share of the busiest cell, so "heat" means density — not urgency.
+ */
+export interface ReportDensityCell {
+  latitude: number;
+  longitude: number;
+  count: number;
+  /** 0..1, relative to the busiest cell in the same dataset. */
+  intensity: number;
+}
+
+/** ~0.0035° per cell ≈ 390 m, a "single spot" at city zoom levels. */
+export const REPORT_DENSITY_CELL_DEGREES = 0.0035;
+
+export function buildReportDensity(
+  markers: readonly { latitude: number; longitude: number }[],
+  cellSize = REPORT_DENSITY_CELL_DEGREES,
+): ReportDensityCell[] {
+  const buckets = new Map<
+    string,
+    { latitude: number; longitude: number; count: number }
+  >();
+
+  for (const marker of markers) {
+    const key = `${Math.round(marker.latitude / cellSize)}:${Math.round(
+      marker.longitude / cellSize,
+    )}`;
+    const bucket = buckets.get(key);
+
+    if (bucket) {
+      bucket.latitude += marker.latitude;
+      bucket.longitude += marker.longitude;
+      bucket.count += 1;
+    } else {
+      buckets.set(key, {
+        latitude: marker.latitude,
+        longitude: marker.longitude,
+        count: 1,
+      });
+    }
+  }
+
+  const cells = [...buckets.values()].map((bucket) => ({
+    latitude: bucket.latitude / bucket.count,
+    longitude: bucket.longitude / bucket.count,
+    count: bucket.count,
+  }));
+
+  const busiest = cells.reduce(
+    (max, cell) => Math.max(max, cell.count),
+    1,
+  );
+
+  return cells.map((cell) => ({
+    ...cell,
+    intensity: cell.count / busiest,
+  }));
+}
+
 export function countReportMarkers(
   markers: readonly ReportMapMarker[],
 ): ReportStatusCounts {
