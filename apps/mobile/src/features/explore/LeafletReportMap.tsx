@@ -182,7 +182,10 @@ const MAP_HTML = `<!DOCTYPE html>
         var last = null;
         var heatLayer = null;
         var heatFrame = null;
-        var heatStart = 0;
+        var heatPoints = [];
+        var heatPeriod = 3800;
+        var HEAT_FRAME_MS = 90;
+        var heatPaused = false;
 
         var HEAT_GRADIENT = {
           0.0: "rgba(91,75,196,0.35)",
@@ -261,26 +264,43 @@ const MAP_HTML = `<!DOCTYPE html>
             heatFrame = null;
           }
           heatLayer = null;
+          heatPoints = [];
         }
 
-        /** Slow breathing so the heat reads as a living surface, not a sticker. */
-        function breatheHeat() {
-          heatStart = performance.now();
+        /**
+         * Weather-radar style wave: each spot's weight rides a travelling sine
+         * (phased by position), so hot areas swell and recede in sequence
+         * instead of blinking in place.
+         */
+        function startHeatWave() {
+          var lastDraw = 0;
 
-          function tick(timestamp) {
-            if (!heatLayer || !heatLayer._canvas) {
+          function frame(timestamp) {
+            if (!heatLayer) {
               heatFrame = null;
               return;
             }
-            var seconds = (timestamp - heatStart) / 1000;
-            heatLayer._canvas.style.opacity = (
-              0.86 +
-              0.12 * Math.sin(seconds * 1.5)
-            ).toFixed(3);
-            heatFrame = requestAnimationFrame(tick);
+
+            if (!heatPaused && timestamp - lastDraw >= HEAT_FRAME_MS) {
+              lastDraw = timestamp;
+              var cycles = timestamp / heatPeriod;
+
+              heatLayer.setLatLngs(
+                heatPoints.map(function (point) {
+                  var wave = Math.sin((cycles - point.phase) * Math.PI * 2);
+                  return [
+                    point.lat,
+                    point.lng,
+                    point.weight * (0.45 + 0.55 * (0.5 + 0.5 * wave)),
+                  ];
+                }),
+              );
+            }
+
+            heatFrame = requestAnimationFrame(frame);
           }
 
-          heatFrame = requestAnimationFrame(tick);
+          heatFrame = requestAnimationFrame(frame);
         }
 
         function renderHeat(cells) {
@@ -294,20 +314,31 @@ const MAP_HTML = `<!DOCTYPE html>
           });
 
           if (window.L && L.heatLayer) {
-            var points = cells.map(function (cell) {
-              return [cell.latitude, cell.longitude, cell.count / busiest];
+            heatPoints = cells.map(function (cell) {
+              var phase = (cell.latitude + cell.longitude) * 6;
+              return {
+                lat: cell.latitude,
+                lng: cell.longitude,
+                weight: cell.count / busiest,
+                phase: phase - Math.floor(phase),
+              };
             });
 
-            heatLayer = L.heatLayer(points, {
-              radius: 30,
-              blur: 22,
-              max: 1,
-              maxZoom: 17,
-              minOpacity: 0.25,
-              gradient: HEAT_GRADIENT,
-            }).addTo(layer);
+            heatLayer = L.heatLayer(
+              heatPoints.map(function (point) {
+                return [point.lat, point.lng, point.weight];
+              }),
+              {
+                radius: 30,
+                blur: 22,
+                max: 1,
+                maxZoom: 17,
+                minOpacity: 0.25,
+                gradient: HEAT_GRADIENT,
+              },
+            ).addTo(layer);
 
-            breatheHeat();
+            startHeatWave();
             return;
           }
 
@@ -360,6 +391,14 @@ const MAP_HTML = `<!DOCTYPE html>
           ).addTo(map);
           layer = L.layerGroup().addTo(map);
           userLayer = L.layerGroup().addTo(map);
+
+          // Pause the wave while the camera moves so redraws never fight zoom.
+          map.on("movestart zoomstart", function () {
+            heatPaused = true;
+          });
+          map.on("moveend zoomend", function () {
+            heatPaused = false;
+          });
 
           window.__furescue = {
             setData: setData,

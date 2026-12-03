@@ -378,8 +378,8 @@ function HeatLegend({
       </View>
 
       <Text style={styles.heatHint}>
-        Colour and pulse show how many reports share one spot — not how severe
-        they are.
+        Colour and moving waves show how many reports share one spot — not how
+        severe they are.
       </Text>
     </View>
   );
