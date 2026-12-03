@@ -1,7 +1,8 @@
 import Constants, { ExecutionEnvironment } from "expo-constants";
 import * as Device from "expo-device";
-import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
+
+import { loadNotifications } from "./notifications-module";
 
 function projectId(): string | undefined {
   return (
@@ -22,6 +23,9 @@ export async function getDevicePushToken(): Promise<string | null> {
   if (Constants.executionEnvironment === ExecutionEnvironment.StoreClient) {
     return null;
   }
+
+  const Notifications = await loadNotifications();
+  if (!Notifications) return null;
 
   const current = await Notifications.getPermissionsAsync();
   const status =
