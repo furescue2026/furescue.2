@@ -23,6 +23,8 @@ import {
   ArrowUpRightIcon,
   CheckIcon,
   ChevronDownIcon,
+  CloseIcon,
+  ExpandIcon,
   PawIcon,
 } from "@/components/icons";
 import { Brand, FontFamily } from "@/constants/theme";
@@ -92,7 +94,9 @@ export default function NewReportScreen() {
   } = useReportViewModel();
 
   const mapRef = useRef<LeafletReportMapHandle | null>(null);
+  const fullMapRef = useRef<LeafletReportMapHandle | null>(null);
 
+  const [mapExpanded, setMapExpanded] = useState(false);
   const [reportType, setReportType] = useState<ReportType>("stray");
   const [species, setSpecies] = useState<ReportSpecies>("dog");
   const [breed, setBreed] = useState<ReportBreed>("aspin");
@@ -119,11 +123,25 @@ export default function NewReportScreen() {
 
   const remainingPhotos = MAX_REPORT_PHOTOS - photos.length;
 
+  const mapMarkers = coordinates
+    ? [
+        {
+          id: "report",
+          latitude: coordinates.latitude,
+          longitude: coordinates.longitude,
+          color: Brand.clay,
+          label: "Report pin",
+          permanentLabel: true,
+        },
+      ]
+    : [];
+
   const locateMe = async () => {
     if (locating) return;
     const next = await retryLocation();
     if (next) {
       mapRef.current?.showUserLocation(next.latitude, next.longitude);
+      fullMapRef.current?.showUserLocation(next.latitude, next.longitude);
     }
   };
 
@@ -260,19 +278,7 @@ export default function NewReportScreen() {
               <View style={styles.map}>
                 <LeafletReportMap
                   ref={mapRef}
-                  markers={
-                    coordinates
-                      ? [
-                          {
-                            id: "report",
-                            latitude: coordinates.latitude,
-                            longitude: coordinates.longitude,
-                            color: Brand.clay,
-                            label: "Report pin",
-                          },
-                        ]
-                      : []
-                  }
+                  markers={mapMarkers}
                   mode="pins"
                   fitPadding={MAP_FIT_PADDING}
                   maxFitZoom={16}
@@ -286,6 +292,18 @@ export default function NewReportScreen() {
                   locating={locating}
                   style={styles.mapControls}
                 />
+
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Open map fullscreen"
+                  onPress={() => setMapExpanded(true)}
+                  style={({ pressed }) => [
+                    styles.mapExpand,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <ExpandIcon size={15} color={Brand.ink} />
+                </Pressable>
 
                 <View pointerEvents="none" style={styles.attribution}>
                   <Text style={styles.attributionText}>Esri</Text>
@@ -488,6 +506,67 @@ export default function NewReportScreen() {
       </SafeAreaView>
 
       <Modal
+        visible={mapExpanded}
+        animationType="slide"
+        statusBarTranslucent
+        onRequestClose={() => setMapExpanded(false)}
+      >
+        <SafeAreaView style={styles.fullRoot} edges={["top", "bottom"]}>
+          <View style={styles.fullHeader}>
+            <View style={styles.fullHeaderText}>
+              <Text style={styles.fullEyebrow}>Report location</Text>
+              <Text style={styles.fullTitle} numberOfLines={1}>
+                {coordinates
+                  ? `${coordinates.latitude.toFixed(5)}, ${coordinates.longitude.toFixed(5)}`
+                  : "Waiting for your location"}
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close fullscreen map"
+              onPress={() => setMapExpanded(false)}
+              style={({ pressed }) => [
+                styles.fullClose,
+                pressed && styles.pressed,
+              ]}
+            >
+              <CloseIcon size={18} color={Brand.ink} />
+            </Pressable>
+          </View>
+
+          <View style={styles.fullMapWrap}>
+            <LeafletReportMap
+              ref={fullMapRef}
+              markers={mapMarkers}
+              mode="pins"
+              fitPadding={MAP_FIT_PADDING}
+              maxFitZoom={16}
+              style={StyleSheet.absoluteFill}
+            />
+
+            <MapControls
+              onZoomIn={() => fullMapRef.current?.zoomIn()}
+              onZoomOut={() => fullMapRef.current?.zoomOut()}
+              onLocate={() => void locateMe()}
+              locating={locating}
+              style={styles.fullControls}
+            />
+
+            <View pointerEvents="none" style={styles.attribution}>
+              <Text style={styles.attributionText}>Esri</Text>
+            </View>
+          </View>
+
+          <View style={styles.fullFooter}>
+            <Text style={styles.fullHint}>
+              This pin marks where the report will be sent. Tap the locate
+              button to center the map on you.
+            </Text>
+          </View>
+        </SafeAreaView>
+      </Modal>
+
+      <Modal
         visible={barangayOpen}
         transparent
         animationType="slide"
@@ -677,6 +756,66 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 10,
     right: 10,
+  },
+  mapExpand: {
+    position: "absolute",
+    top: 10,
+    left: 10,
+    width: 32,
+    height: 32,
+    borderRadius: 11,
+    backgroundColor: "rgba(255,255,255,0.95)",
+    borderWidth: 1,
+    borderColor: "rgba(16,36,26,0.08)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  fullRoot: { flex: 1, backgroundColor: Brand.paper2 },
+  fullHeader: {
+    height: 62,
+    paddingHorizontal: 18,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  fullHeaderText: { flex: 1, gap: 1 },
+  fullEyebrow: {
+    fontFamily: FontFamily.medium,
+    fontSize: 9.5,
+    letterSpacing: 1,
+    textTransform: "uppercase",
+    color: Brand.ink55,
+  },
+  fullTitle: {
+    fontFamily: FontFamily.semibold,
+    fontSize: 17,
+    letterSpacing: -0.2,
+    color: Brand.ink,
+  },
+  fullClose: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: Brand.paper,
+    borderWidth: 1,
+    borderColor: Brand.line,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  fullMapWrap: { flex: 1, overflow: "hidden" },
+  fullControls: { position: "absolute", right: 16, bottom: 18 },
+  fullFooter: {
+    paddingHorizontal: 18,
+    paddingTop: 14,
+    paddingBottom: 10,
+    backgroundColor: Brand.paper2,
+  },
+  fullHint: {
+    fontFamily: FontFamily.sans,
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: Brand.ink70,
   },
   attribution: {
     position: "absolute",

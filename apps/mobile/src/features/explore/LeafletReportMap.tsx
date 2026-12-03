@@ -15,6 +15,8 @@ export interface MapMarkerInput {
   color?: string;
   /** Optional tooltip text, e.g. a report code. */
   label?: string;
+  /** Keep the tooltip open instead of showing it only on tap. */
+  permanentLabel?: boolean;
 }
 
 export interface LeafletReportMapHandle {
@@ -54,6 +56,8 @@ interface LeafletReportMapProps {
   fitPadding?: FitPadding;
   /** Max zoom applied when fitting markers. */
   maxFitZoom?: number;
+  /** Show Leaflet's built-in +/- zoom buttons (useful for small previews). */
+  zoomControls?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -74,6 +78,7 @@ export const LeafletReportMap = forwardRef<
     onReady,
     fitPadding = DEFAULT_FIT_PADDING,
     maxFitZoom = 16,
+    zoomControls = false,
     style,
   },
   ref,
@@ -121,6 +126,7 @@ export const LeafletReportMap = forwardRef<
         lng: marker.longitude,
         color: marker.color ?? "#5f7a6b",
         label: marker.label ?? "",
+        permanentLabel: marker.permanentLabel ?? false,
       })),
       cells: mode === "heatmap" ? buildReportDensity(markers) : [],
     };
@@ -151,7 +157,7 @@ export const LeafletReportMap = forwardRef<
     <WebView
       ref={webRef}
       originWhitelist={["*"]}
-      source={{ html: MAP_HTML }}
+      source={{ html: MAP_HTML(zoomControls) }}
       style={style}
       onMessage={handleMessage}
       javaScriptEnabled
@@ -164,7 +170,7 @@ export const LeafletReportMap = forwardRef<
 });
 
 /** Density heatlook: indigo → blue → green → lime → yellow → red. */
-const MAP_HTML = `<!DOCTYPE html>
+const MAP_HTML = (zoomControls: boolean) => `<!DOCTYPE html>
 <html>
   <head>
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
@@ -264,7 +270,11 @@ const MAP_HTML = `<!DOCTYPE html>
             fillOpacity: 1,
           });
           if (marker.label) {
-            pin.bindTooltip(marker.label, { direction: "top", offset: [0, -8] });
+            pin.bindTooltip(marker.label, {
+              direction: "top",
+              offset: [0, -8],
+              permanent: !!marker.permanentLabel,
+            });
           }
           pin.on("click", function () {
             post({ type: "select", id: marker.id });
@@ -395,7 +405,9 @@ const MAP_HTML = `<!DOCTYPE html>
             return;
           }
 
-          map = L.map("map", { zoomControl: false }).setView(
+          map = L.map("map", {
+            zoomControl: ${zoomControls ? "true" : "false"},
+          }).setView(
             [7.0731, 125.6128],
             12,
           );

@@ -9,8 +9,9 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { CloseIcon, ExpandIcon, LocateIcon } from "@/components/icons";
+import { CloseIcon, ExpandIcon } from "@/components/icons";
 import { Brand, FontFamily } from "@/constants/theme";
+import { MapControls } from "@/features/explore/MapControls";
 import {
   LeafletReportMap,
   type LeafletReportMapHandle,
@@ -25,6 +26,10 @@ interface ReportLocationMapProps {
   label: string;
   detail?: string;
   pinColor?: string;
+  /** Keep the pin tooltip open instead of showing it only on tap. */
+  permanentLabel?: boolean;
+  /** Let the inline preview pan/zoom; otherwise tapping opens fullscreen. */
+  interactivePreview?: boolean;
 }
 
 /**
@@ -38,6 +43,8 @@ export function ReportLocationMap({
   label,
   detail,
   pinColor = Brand.clay,
+  permanentLabel = false,
+  interactivePreview = false,
 }: ReportLocationMapProps) {
   const [expanded, setExpanded] = useState(false);
   const [ready, setReady] = useState(false);
@@ -47,6 +54,7 @@ export function ReportLocationMap({
     latitude: number;
     longitude: number;
   } | null>(null);
+  const previewRef = useRef<LeafletReportMapHandle | null>(null);
   const fullMapRef = useRef<LeafletReportMapHandle | null>(null);
 
   const markers = useMemo(
@@ -57,9 +65,10 @@ export function ReportLocationMap({
         longitude,
         color: pinColor,
         label,
+        permanentLabel,
       },
     ],
-    [latitude, longitude, label, pinColor],
+    [latitude, longitude, label, pinColor, permanentLabel],
   );
 
   useEffect(() => {
@@ -98,10 +107,12 @@ export function ReportLocationMap({
         accuracy: Location.Accuracy.Balanced,
       });
 
-      setUserLocation({
+      const next = {
         latitude: position.coords.latitude,
         longitude: position.coords.longitude,
-      });
+      };
+      setUserLocation(next);
+      previewRef.current?.showUserLocation(next.latitude, next.longitude);
     } catch {
       setLocationError("Couldn't get your location. Try again.");
     } finally {
@@ -114,8 +125,12 @@ export function ReportLocationMap({
   return (
     <>
       <View style={styles.wrap}>
-        <View pointerEvents="none" style={styles.preview}>
+        <View
+          pointerEvents={interactivePreview ? "auto" : "none"}
+          style={styles.preview}
+        >
           <LeafletReportMap
+            ref={previewRef}
             markers={markers}
             mode="pins"
             fitPadding={REGION_PADDING}
@@ -124,16 +139,20 @@ export function ReportLocationMap({
           />
         </View>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Open map fullscreen"
-          onPress={() => setExpanded(true)}
-          style={StyleSheet.absoluteFill}
-        />
+        {!interactivePreview ? (
+          <>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open map fullscreen"
+              onPress={() => setExpanded(true)}
+              style={StyleSheet.absoluteFill}
+            />
 
-        <View pointerEvents="none" style={styles.labelPill}>
-          <Text style={styles.labelText}>Report pin</Text>
-        </View>
+            <View pointerEvents="none" style={styles.labelPill}>
+              <Text style={styles.labelText}>Report pin</Text>
+            </View>
+          </>
+        ) : null}
 
         <Pressable
           accessibilityRole="button"
@@ -146,6 +165,16 @@ export function ReportLocationMap({
         >
           <ExpandIcon size={15} color={Brand.ink} />
         </Pressable>
+
+        {interactivePreview ? (
+          <MapControls
+            onZoomIn={() => previewRef.current?.zoomIn()}
+            onZoomOut={() => previewRef.current?.zoomOut()}
+            onLocate={() => void locateMe()}
+            locating={locating}
+            style={styles.previewControls}
+          />
+        ) : null}
 
         <View pointerEvents="none" style={styles.attribution}>
           <Text style={styles.attributionText}>Esri</Text>
@@ -190,19 +219,13 @@ export function ReportLocationMap({
               style={StyleSheet.absoluteFill}
             />
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Show my location"
-              onPress={() => void locateMe()}
-              disabled={locating}
-              style={({ pressed }) => [
-                styles.locateButton,
-                pressed && styles.pressed,
-                locating && styles.disabled,
-              ]}
-            >
-              <LocateIcon size={19} color={Brand.moss} />
-            </Pressable>
+            <MapControls
+              onZoomIn={() => fullMapRef.current?.zoomIn()}
+              onZoomOut={() => fullMapRef.current?.zoomOut()}
+              onLocate={() => void locateMe()}
+              locating={locating}
+              style={styles.fullControls}
+            />
 
             <View pointerEvents="none" style={styles.attribution}>
               <Text style={styles.attributionText}>Esri</Text>
@@ -275,6 +298,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  previewControls: {
+    position: "absolute",
+    top: 49,
+    right: 9,
+  },
+  fullControls: {
+    position: "absolute",
+    right: 16,
+    bottom: 18,
+  },
   attribution: {
     position: "absolute",
     bottom: 4,
@@ -331,24 +364,6 @@ const styles = StyleSheet.create({
   fullMapWrap: {
     flex: 1,
     overflow: "hidden",
-  },
-  locateButton: {
-    position: "absolute",
-    right: 16,
-    bottom: 18,
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: Brand.paper,
-    borderWidth: 1,
-    borderColor: Brand.line,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#10231A",
-    shadowOpacity: 0.16,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 4,
   },
   fullFooter: {
     paddingHorizontal: 18,

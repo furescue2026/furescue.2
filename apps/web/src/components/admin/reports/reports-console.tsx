@@ -13,7 +13,7 @@ import {
   type ReportFilters,
 } from "./reports-toolbar";
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 12;
 
 function matchesQuery(report: ReportCardData, query: string): boolean {
   const needle = query.trim().toLowerCase();

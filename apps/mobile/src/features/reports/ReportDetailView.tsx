@@ -21,6 +21,7 @@ import type {
   ReportAssignmentInfo,
   ReportTimelineEvent,
 } from "@/domain/report-submission";
+import { ReportLocationMap } from "@/features/rescuer/ReportLocationMap";
 
 import {
   ASSIGNMENT_STATUS_LABEL,
@@ -172,6 +173,17 @@ function ReportBody({
         <Text style={styles.coords}>
           {report.latitude.toFixed(5)}, {report.longitude.toFixed(5)}
         </Text>
+        <View style={styles.mapWrap}>
+          <ReportLocationMap
+            latitude={report.latitude}
+            longitude={report.longitude}
+            label="Reported animal location"
+            detail={place || undefined}
+            pinColor={status.pin}
+            permanentLabel
+            interactivePreview
+          />
+        </View>
       </Section>
 
       <Section title="Verification">
@@ -510,6 +522,7 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     color: Brand.ink55,
   },
+  mapWrap: { marginTop: 10 },
   personRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   personIcon: {
     width: 34,

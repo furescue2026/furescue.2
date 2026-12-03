@@ -30,7 +30,11 @@ export async function GET() {
       animalCounts,
       communityPending,
     ] = await Promise.all([
-      reportsService.list({ status: "submitted", pageSize: 1 }),
+      reportsService.list({
+        status: "submitted",
+        includeDuplicates: true,
+        pageSize: 1,
+      }),
       authService.listPendingRescuers(),
       adoptionsService.getCounts(),
       messagingService.getCounts(auth.actor),
