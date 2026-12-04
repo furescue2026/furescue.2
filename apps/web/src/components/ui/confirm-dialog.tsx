@@ -37,8 +37,11 @@ interface ConfirmDialogProps {
   cancelLabel?: string;
   tone?: ConfirmTone;
   confirmDisabled?: boolean;
+  /** Overrides the confirm button colour to match the originating action. */
+  confirmClassName?: string;
   onConfirm: () => void;
   children?: ReactNode;
+  overlayClassName?: string;
 }
 
 /**
@@ -55,8 +58,10 @@ export function ConfirmDialog({
   cancelLabel = "Cancel",
   tone = "default",
   confirmDisabled = false,
+  confirmClassName,
   onConfirm,
   children,
+  overlayClassName,
 }: ConfirmDialogProps) {
   const confirmRef = useRef<HTMLButtonElement>(null);
   const onOpenChangeRef = useRef(onOpenChange);
@@ -88,7 +93,7 @@ export function ConfirmDialog({
 
   return createPortal(
     <div
-      className="dialog-overlay fixed inset-0 z-[90] flex items-end justify-center bg-[#062013]/55 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className={`dialog-overlay fixed inset-0 ${overlayClassName ?? "z-[90]"} flex items-end justify-center bg-[#062013]/55 p-0 backdrop-blur-sm sm:items-center sm:p-4`}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onOpenChange(false);
       }}
@@ -150,7 +155,7 @@ export function ConfirmDialog({
               onConfirm();
               onOpenChange(false);
             }}
-            className={`inline-flex h-10 w-full items-center justify-center rounded-lg px-3.5 text-[0.75rem] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay/40 disabled:cursor-not-allowed disabled:opacity-50 sm:h-9 sm:w-auto ${style.button}`}
+            className={`inline-flex h-10 w-full items-center justify-center rounded-lg px-3.5 text-[0.75rem] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay/40 disabled:cursor-not-allowed disabled:opacity-50 sm:h-9 sm:w-auto ${confirmClassName ?? style.button}`}
           >
             {confirmLabel}
           </button>

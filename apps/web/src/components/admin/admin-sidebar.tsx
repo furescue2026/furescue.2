@@ -20,6 +20,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { LogoMark, Wordmark } from "@/components/brand";
+import { useNavSeen } from "@/components/ui/use-nav-seen";
 
 interface NavItem {
   href: string;
@@ -36,8 +37,7 @@ interface NavGroup {
   items: NavItem[];
 }
 
-const NAV_GROUPS: NavGroup[] = [
-  {
+const NAV_GROUPS: NavGroup[] = [  {
     label: "Overview",
     items: [{ href: "/admin", label: "Dashboard", icon: LayoutDashboard }],
   },
@@ -74,6 +74,10 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
 ];
+
+const COUNT_HREFS = NAV_GROUPS.flatMap((group) =>
+  group.items.map((item) => item.href),
+);
 
 interface AdminSidebarProps {
   mobileOpen: boolean;
@@ -175,7 +179,14 @@ export function AdminSidebar({
     };
   }, []);
 
-  const unseenFor = (href: string) => Math.max(0, counts[href] ?? 0);
+  const remaining = useNavSeen(
+    "admin",
+    counts,
+    COUNT_HREFS.find((href) => isActive(pathname, href)) ?? null,
+  );
+
+  const unseenFor = (href: string) =>
+    isActive(pathname, href) ? 0 : remaining(href, counts[href] ?? 0);
 
   return (
     <aside

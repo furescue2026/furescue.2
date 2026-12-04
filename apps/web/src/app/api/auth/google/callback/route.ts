@@ -109,7 +109,13 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const response = NextResponse.redirect(`${origin}/feed`);
+    const destination =
+      registration.user.role === "admin"
+        ? "/admin"
+        : registration.user.role === "rescuer"
+          ? "/rescuer"
+          : "/feed";
+    const response = NextResponse.redirect(`${origin}${destination}`);
     setSessionCookie(response, registration.session.token);
     clearOnboardingCookie(response);
     return response;

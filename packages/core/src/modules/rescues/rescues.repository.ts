@@ -122,6 +122,20 @@ export class RescuesRepository {
     });
   }
 
+  /** Count only — used by the nav badge without loading full operation rows. */
+  countMineByStatus(
+    rescuerUserId: string,
+    statuses: Array<"pending" | "accepted" | "declined" | "en_route" | "on_site" | "completed" | "failed">,
+  ): Promise<number> {
+    return this.db.rescueOperation.count({
+      where: {
+        rescuerUserId,
+        assignmentStatus: { in: statuses },
+        report: { deletedAt: null },
+      },
+    });
+  }
+
   listReports(limit = 500): Promise<ReportMarkerWithRelations[]> {
     return this.db.report.findMany({
       where: { deletedAt: null },

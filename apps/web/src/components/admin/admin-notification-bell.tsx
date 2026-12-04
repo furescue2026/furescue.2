@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Loader2 } from "lucide-react";
+import { Bell, CheckCheck, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -47,6 +47,7 @@ interface AdminNotificationBellProps {
   /** Endpoints and links default to the admin console. */
   listEndpoint?: string;
   unreadEndpoint?: string;
+  markAllReadEndpoint?: string;
   hrefFor?: (notification: MessagingNotificationRow) => string;
   allHref?: string;
 }
@@ -59,6 +60,7 @@ export function AdminNotificationBell({
   initialUnread,
   listEndpoint = "/api/admin/notifications",
   unreadEndpoint = "/api/admin/notifications/unread-count",
+  markAllReadEndpoint = "/api/admin/notifications/mark-all-read",
   hrefFor = notificationHref,
   allHref = "/admin/notifications",
 }: AdminNotificationBellProps) {
@@ -67,6 +69,7 @@ export function AdminNotificationBell({
   const [loading, setLoading] = useState(false);
   const [items, setItems] = useState<MessagingNotificationRow[]>([]);
   const [reloadKey, setReloadKey] = useState(0);
+  const [markingAll, setMarkingAll] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<number | null>(null);
 
@@ -141,6 +144,25 @@ export function AdminNotificationBell({
     };
   }, [open]);
 
+  async function markAllRead() {
+    if (unread === 0 || markingAll) return;
+    const previousUnread = unread;
+    const previousItems = items;
+    setUnread(0);
+    setItems((current) => current.map((item) => ({ ...item, isRead: true })));
+    setMarkingAll(true);
+
+    try {
+      const response = await fetch(markAllReadEndpoint, { method: "POST" });
+      if (!response.ok) throw new Error();
+    } catch {
+      setUnread(previousUnread);
+      setItems(previousItems);
+    } finally {
+      setMarkingAll(false);
+    }
+  }
+
   const cancelClose = () => {
     if (closeTimer.current !== null) {
       window.clearTimeout(closeTimer.current);
@@ -186,18 +208,29 @@ export function AdminNotificationBell({
       </button>
 
       {open && (
-        <div className="absolute right-0 top-[calc(100%+8px)] w-[min(360px,calc(100vw-1rem))] origin-top-right overflow-hidden rounded-xl border border-ink/10 bg-white shadow-[0_12px_32px_-8px_rgba(20,30,25,0.22),0_2px_8px_-2px_rgba(20,30,25,0.08)]">
+        <div className="absolute right-0 top-[calc(100%+8px)] z-[70] w-[min(360px,calc(100vw-1rem))] origin-top-right overflow-hidden rounded-xl border border-ink/10 bg-white shadow-[0_12px_32px_-8px_rgba(20,30,25,0.22),0_2px_8px_-2px_rgba(20,30,25,0.08)]">
           <div className="flex items-center justify-between gap-2 border-b border-ink/[0.07] px-3.5 py-2.5">
-            <p className="text-[0.8125rem] font-semibold leading-tight text-ink">
-              Notifications
-            </p>
-            {unread > 0 ? (
-              <span className="rounded-full bg-[#d64545]/10 px-2 py-0.5 text-[0.75rem] font-medium text-[#a83a3a]">
-                {unread} new
-              </span>
-            ) : (
-              <span className="text-[0.75rem] text-ink/40">All read</span>
-            )}
+            <div className="flex min-w-0 items-center gap-2">
+              <p className="truncate text-[0.8125rem] font-semibold leading-tight text-ink">
+                Notifications
+              </p>
+              {unread > 0 ? (
+                <span className="shrink-0 rounded-full bg-[#d64545]/10 px-2 py-0.5 text-[0.75rem] font-medium text-[#a83a3a]">
+                  {unread} new
+                </span>
+              ) : (
+                <span className="shrink-0 text-[0.75rem] text-ink/40">All read</span>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => void markAllRead()}
+              disabled={unread === 0 || markingAll}
+              className="flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-[0.75rem] font-medium text-clay transition-colors hover:bg-clay/[0.08] disabled:cursor-not-allowed disabled:text-ink/30 disabled:hover:bg-transparent"
+            >
+              <CheckCheck className="h-3.5 w-3.5" strokeWidth={2} />
+              Mark all read
+            </button>
           </div>
 
           <div className="max-h-[min(380px,60vh)] overflow-y-auto">

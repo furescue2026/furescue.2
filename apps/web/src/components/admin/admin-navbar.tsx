@@ -66,7 +66,7 @@ export function AdminNavbar({
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-ink/10 bg-white/85 backdrop-blur-md">
+    <header className="sticky top-0 z-50 border-b border-ink/10 bg-white/85 backdrop-blur-md">
       <div className="relative overflow-hidden border-b border-ink/[0.06] bg-gradient-to-r from-[#fbf3e6] via-[#fdfbf7] to-white">
         <div className="pointer-events-none absolute inset-y-0 left-0 w-40 bg-[radial-gradient(120%_140%_at_0%_50%,rgba(201,154,78,0.16),transparent_70%)]" />
         <div className="relative flex h-9 items-center gap-2 px-3 sm:gap-2.5 sm:px-4">

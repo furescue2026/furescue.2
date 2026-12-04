@@ -25,6 +25,8 @@ import type {
   RescueFeedEntry,
   RescueOperationRow,
   RescuerAssignmentRow,
+  RescuerAnalyticsDto,
+  RescuerAnalyticsRange,
   RescuerHistoryPayload,
   RescuerHomePayload,
   RescuerQueuePayload,
@@ -60,6 +62,179 @@ function reporterName(
   reporter: { firstName: string; lastName: string } | null | undefined,
 ): string {
   return reporter ? `${reporter.firstName} ${reporter.lastName}` : "Anonymous";
+}
+
+const ANALYTICS_DAY = 24 * 60 * 60 * 1000;
+const ANALYTICS_STATUS_LABELS: Record<string, string> = {
+  pending: "Pending offer",
+  accepted: "Accepted",
+  en_route: "En route",
+  on_site: "On site",
+  completed: "Completed",
+  failed: "Failed",
+  declined: "Declined",
+};
+
+function hoursBetweenDates(
+  start: Date | null,
+  end: Date | null,
+): number | null {
+  if (!start || !end) return null;
+  const diff = end.getTime() - start.getTime();
+  return diff >= 0 ? diff / (60 * 60 * 1000) : null;
+}
+
+function meanOf(values: number[]): number {
+  if (values.length === 0) return 0;
+  return values.reduce((total, value) => total + value, 0) / values.length;
+}
+
+function roundMetric(value: number, digits = 1): number {
+  const factor = 10 ** digits;
+  return Math.round(value * factor) / factor;
+}
+
+function parseDateInput(value: string | undefined, endOfDay: boolean) {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const date = new Date(`${value}T${endOfDay ? "23:59:59.999" : "00:00:00.000"}`);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/** Resolves preset or custom date range for the rescuer report. */
+function rescuerAnalyticsWindow(
+  range: RescuerAnalyticsRange,
+  fromInput?: string,
+  toInput?: string,
+) {
+  const now = new Date();
+  const customFrom = parseDateInput(fromInput, false);
+  const customTo = parseDateInput(toInput, true);
+  const to = customTo ?? now;
+  let from = customFrom;
+
+  if (!from) {
+    from = new Date(to);
+    from.setHours(0, 0, 0, 0);
+    if (range === "7d") from.setDate(from.getDate() - 6);
+    else if (range === "30d") from.setDate(from.getDate() - 29);
+    else if (range === "90d") from.setDate(from.getDate() - 89);
+    else if (range === "12m") {
+      from.setMonth(from.getMonth() - 11);
+      from.setDate(1);
+    } else {
+      from.setFullYear(2020, 0, 1);
+    }
+  }
+
+  return {
+    from,
+    to,
+    custom: Boolean(customFrom || customTo),
+  };
+}
+
+function analyticsBuckets(from: Date, to: Date, monthly: boolean) {
+  const buckets: Array<{ label: string; fullLabel: string; date: Date }> = [];
+  const dayLabel = new Intl.DateTimeFormat("en-PH", {
+    month: "short",
+    day: "numeric",
+  });
+  const monthLabel = new Intl.DateTimeFormat("en-PH", {
+    month: "short",
+    year: "2-digit",
+  });
+
+  if (monthly) {
+    const cursor = new Date(from.getFullYear(), from.getMonth(), 1);
+    while (cursor <= to) {
+      buckets.push({
+        label: monthLabel.format(cursor),
+        fullLabel: monthLabel.format(cursor),
+        date: new Date(cursor),
+      });
+      cursor.setMonth(cursor.getMonth() + 1);
+    }
+  } else {
+    const cursor = new Date(from);
+    while (cursor <= to) {
+      buckets.push({
+        label: dayLabel.format(cursor),
+        fullLabel: dayLabel.format(cursor),
+        date: new Date(cursor),
+      });
+      cursor.setDate(cursor.getDate() + 1);
+    }
+  }
+  return buckets;
+}
+
+function bucketIndex(
+  buckets: Array<{ date: Date }>,
+  when: Date,
+  monthly: boolean,
+) {
+  return buckets.findIndex((bucket) =>
+    monthly
+      ? bucket.date.getFullYear() === when.getFullYear() &&
+        bucket.date.getMonth() === when.getMonth()
+      : bucket.date.getFullYear() === when.getFullYear() &&
+        bucket.date.getMonth() === when.getMonth() &&
+        bucket.date.getDate() === when.getDate(),
+  );
+}
+
+function summarizeAssignments(operations: OperationWithRelations[]) {
+  let completed = 0;
+  let failed = 0;
+  let declined = 0;
+  let active = 0;
+  let animalsRescued = 0;
+  const barangays = new Set<number>();
+  const responses: number[] = [];
+  const completions: number[] = [];
+
+  for (const operation of operations) {
+    const status = operation.assignmentStatus;
+    if (status === "completed") completed += 1;
+    else if (status === "failed") failed += 1;
+    else if (status === "declined") declined += 1;
+    else active += 1;
+
+    if (status === "completed") animalsRescued += operation.animalsRescued ?? 0;
+    if (operation.report.barangayId != null) {
+      barangays.add(operation.report.barangayId);
+    }
+
+    const response = hoursBetweenDates(
+      operation.report.submittedAt,
+      operation.arrivedAt ?? operation.acceptedAt,
+    );
+    if (response != null) responses.push(response);
+
+    if (operation.completedAt) {
+      const duration = hoursBetweenDates(
+        operation.assignedAt,
+        operation.completedAt,
+      );
+      if (duration != null) completions.push(duration);
+    }
+  }
+
+  return {
+    assigned: operations.length,
+    completed,
+    failed,
+    declined,
+    active,
+    animalsRescued,
+    activeBarangays: barangays.size,
+    completionRate:
+      operations.length > 0
+        ? roundMetric((completed / operations.length) * 100)
+        : 0,
+    avgResponseHours: roundMetric(meanOf(responses)),
+    avgCompletionHours: roundMetric(meanOf(completions)),
+  };
 }
 
 function toOperationRow(operation: OperationWithRelations): RescueOperationRow {
@@ -404,6 +579,41 @@ export class RescuesService {
     };
   }
 
+  /** Open assignments for the signed-in rescuer's queue page only. */
+  async rescuerOpenAssignments(
+    actor: Actor | undefined,
+  ): Promise<RescuerAssignmentRow[]> {
+    const rescuer = requireRole(actor, "rescuer");
+    const operations = await this.repo.listMineByStatus(rescuer.userId, [
+      "pending",
+      "accepted",
+      "en_route",
+      "on_site",
+    ]);
+    return operations.map(toRescuerAssignment);
+  }
+
+  /** Lightweight counts for the rescuer shell: no full operation rows. */
+  async rescuerNav(actor: Actor | undefined): Promise<{
+    assignedCount: number;
+    unreadMessages: number;
+    unreadNotifications: number;
+  }> {
+    const rescuer = requireRole(actor, "rescuer");
+    const [assignedCount, unreadNotifications, unreadMessages] =
+      await Promise.all([
+        this.repo.countMineByStatus(rescuer.userId, [
+          "pending",
+          "accepted",
+          "en_route",
+          "on_site",
+        ]),
+        notificationsService.unreadCount(rescuer.userId),
+        messagingService.unreadForUser(rescuer.userId),
+      ]);
+    return { assignedCount, unreadMessages, unreadNotifications };
+  }
+
   /** Completed, failed and declined operations owned by the rescuer. */
   async rescuerHistory(actor: Actor | undefined): Promise<RescuerHistoryPayload> {
     const rescuer = requireRole(actor, "rescuer");
@@ -413,6 +623,162 @@ export class RescuesService {
       "declined",
     ]);
     return { assignments: operations.map(toRescuerAssignment) };
+  }
+
+  /**
+   * Personal performance report for the signed-in rescuer. Scoped to the
+   * operations they own and the selected range, so the numbers always match
+   * their queue and history.
+   */
+  async rescuerAnalytics(
+    actor: Actor | undefined,
+    input: {
+      range?: RescuerAnalyticsRange;
+      from?: string;
+      to?: string;
+    } = {},
+  ): Promise<RescuerAnalyticsDto> {
+    const rescuer = requireRole(actor, "rescuer");
+    const range = input.range ?? "30d";
+    const { from, to, custom } = rescuerAnalyticsWindow(
+      range,
+      input.from,
+      input.to,
+    );
+
+    const operations = await this.repo.listMine(rescuer.userId, 1000);
+    const inRange = operations.filter(
+      (operation) =>
+        operation.assignedAt >= from && operation.assignedAt <= to,
+    );
+    const current = summarizeAssignments(inRange);
+
+    const span = to.getTime() - from.getTime();
+    const previousFrom = new Date(from.getTime() - span - 1);
+    const previousTo = new Date(from.getTime() - 1);
+    const previous = summarizeAssignments(
+      operations.filter(
+        (operation) =>
+          operation.assignedAt >= previousFrom &&
+          operation.assignedAt <= previousTo,
+      ),
+    );
+
+    const monthly = span > 120 * ANALYTICS_DAY;
+    const buckets = analyticsBuckets(from, to, monthly);
+    const assignedSeries = buckets.map(() => 0);
+    const completedSeries = buckets.map(() => 0);
+
+    for (const operation of inRange) {
+      const assignedIndex = bucketIndex(buckets, operation.assignedAt, monthly);
+      if (assignedIndex >= 0) assignedSeries[assignedIndex]! += 1;
+      if (operation.completedAt) {
+        const completedIndex = bucketIndex(
+          buckets,
+          operation.completedAt,
+          monthly,
+        );
+        if (completedIndex >= 0) completedSeries[completedIndex]! += 1;
+      }
+    }
+
+    const statusCounts: Record<string, number> = {};
+    const urgencyCounts: Record<string, number> = {};
+    const speciesCounts: Record<string, number> = {};
+    for (const operation of inRange) {
+      statusCounts[operation.assignmentStatus] =
+        (statusCounts[operation.assignmentStatus] ?? 0) + 1;
+      urgencyCounts[operation.report.urgencyLevel] =
+        (urgencyCounts[operation.report.urgencyLevel] ?? 0) + 1;
+      speciesCounts[operation.report.species] =
+        (speciesCounts[operation.report.species] ?? 0) + 1;
+    }
+
+    const byBarangay = new Map<
+      string,
+      { assigned: number; completed: number; responses: number[] }
+    >();
+    for (const operation of inRange) {
+      const name = operation.report.barangay?.name ?? "Unspecified";
+      const entry = byBarangay.get(name) ?? {
+        assigned: 0,
+        completed: 0,
+        responses: [],
+      };
+      entry.assigned += 1;
+      if (operation.assignmentStatus === "completed") entry.completed += 1;
+      const response = hoursBetweenDates(
+        operation.report.submittedAt,
+        operation.arrivedAt ?? operation.acceptedAt,
+      );
+      if (response != null) entry.responses.push(response);
+      byBarangay.set(name, entry);
+    }
+
+    const recent = [...inRange]
+      .sort((a, b) => b.assignedAt.getTime() - a.assignedAt.getTime())
+      .slice(0, 8)
+      .map((operation) => ({
+        id: operation.id,
+        reportCode: operation.report.reportCode,
+        status: operation.assignmentStatus,
+        urgency: operation.report.urgencyLevel,
+        species: operation.report.species,
+        barangay: operation.report.barangay?.name ?? null,
+        assignedAt: operation.assignedAt.toISOString(),
+        completedAt: operation.completedAt?.toISOString() ?? null,
+      }));
+
+    return {
+      filters: {
+        range,
+        from: from.toISOString(),
+        to: to.toISOString(),
+        custom,
+      },
+      kpis: current,
+      deltas: {
+        assigned: current.assigned - previous.assigned,
+        completed: current.completed - previous.completed,
+        completionRate: roundMetric(
+          current.completionRate - previous.completionRate,
+        ),
+        avgResponseHours: roundMetric(
+          current.avgResponseHours - previous.avgResponseHours,
+        ),
+      },
+      activity: buckets.map((bucket, position) => ({
+        label: bucket.label,
+        fullLabel: bucket.fullLabel,
+        assigned: assignedSeries[position]!,
+        completed: completedSeries[position]!,
+      })),
+      statusMix: Object.entries(statusCounts).map(([key, value]) => ({
+        label: ANALYTICS_STATUS_LABELS[key] ?? key,
+        value,
+      })),
+      urgencyMix: Object.entries(urgencyCounts).map(([key, value]) => ({
+        label: key.charAt(0).toUpperCase() + key.slice(1),
+        value,
+      })),
+      speciesMix: Object.entries(speciesCounts).map(([key, value]) => ({
+        label: key === "unknown" ? "Unknown" : key.charAt(0).toUpperCase() + key.slice(1),
+        value,
+      })),
+      barangayTable: Array.from(byBarangay.entries())
+        .map(([barangay, entry]) => ({
+          barangay,
+          assigned: entry.assigned,
+          completed: entry.completed,
+          completionRate:
+            entry.assigned > 0
+              ? roundMetric((entry.completed / entry.assigned) * 100)
+              : 0,
+          avgResponseHours: roundMetric(meanOf(entry.responses)),
+        }))
+        .sort((a, b) => b.assigned - a.assigned),
+      recent,
+    };
   }
 
   /**
@@ -440,6 +806,8 @@ export class RescuesService {
         description: report.description,
         barangay: report.barangay?.name ?? null,
         landmark: report.locationLandmark,
+        latitude: Number(report.latitude),
+        longitude: Number(report.longitude),
         distanceKm: null,
         submittedAt: report.submittedAt.toISOString(),
         verifiedAt: report.verifiedAt?.toISOString() ?? null,

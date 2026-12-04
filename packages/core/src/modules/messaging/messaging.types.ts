@@ -184,13 +184,13 @@ export interface NotificationCounts {
   read: number;
 }
 
-/** A person a resident may open a direct chat with. */
+/** A person a resident or rescuer may open a direct chat with. */
 export interface ResidentContactRow {
   userId: string;
   fullName: string;
-  role: "admin" | "rescuer";
+  role: "admin" | "rescuer" | "community_user";
   profilePhotoUrl: string | null;
-  /** Report codes that link this person to the resident's reports. */
+  /** Report codes that link this person to the viewer's reports. */
   reportCodes: string[];
 }
 

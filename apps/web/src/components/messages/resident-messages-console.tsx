@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, MessageSquare } from "lucide-react";
+import { MessageSquare } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { DirectChat } from "@/components/messages/direct-chat";
@@ -12,10 +12,20 @@ interface ChatRow {
   contactId: string;
   name: string;
   photo: string | null;
+  role?: string | null;
   lastMessage: string;
   outgoing: boolean;
   timeLabel: string;
   unreadCount: number;
+  reportCodes?: string[];
+}
+
+interface ContactRow {
+  userId: string;
+  fullName: string;
+  role: string;
+  profilePhotoUrl: string | null;
+  reportCodes: string[];
 }
 
 interface ThreadMessage {
@@ -30,9 +40,17 @@ interface ThreadRow {
     userId: string;
     fullName: string;
     profilePhotoUrl: string | null;
+    role?: string;
   }[];
   lastMessage: ThreadMessage | null;
   unreadCount: number;
+}
+
+type ViewerRole = "community_user" | "rescuer";
+
+interface ChatTab {
+  key: "rescuer" | "community_user" | "admin" | "all";
+  label: string;
 }
 
 const CHAT_TABLES = new Set([
@@ -40,6 +58,20 @@ const CHAT_TABLES = new Set([
   "conversations",
   "conversation_participants",
 ]);
+
+function tabsFor(viewerRole: ViewerRole): ChatTab[] {
+  return viewerRole === "rescuer"
+    ? [
+        { key: "community_user", label: "Reporters" },
+        { key: "admin", label: "City Vet" },
+        { key: "all", label: "All" },
+      ]
+    : [
+        { key: "rescuer", label: "Rescuers" },
+        { key: "admin", label: "City Vet" },
+        { key: "all", label: "All" },
+      ];
+}
 
 function chatTime(iso: string) {
   const date = new Date(iso);
@@ -72,27 +104,63 @@ function toChats(threads: ThreadRow[], userId: string): ChatRow[] {
       contactId,
       name: other?.fullName ?? "FuRescue team",
       photo: other?.profilePhotoUrl ?? null,
+      role: other?.role ?? null,
       lastMessage: lastMessage
         ? lastMessage.body || "Sent an attachment"
         : "No messages yet",
       outgoing: lastMessage?.senderUserId === userId,
       timeLabel: lastMessage ? chatTime(lastMessage.sentAt) : "",
       unreadCount: conversation.unreadCount,
+      reportCodes: [],
     });
   }
 
   return [...byContact.values()];
 }
 
-/** Two-pane resident inbox: thread list on the left, conversation on the right. */
+function mergeContacts(chats: ChatRow[], contacts: ContactRow[]): ChatRow[] {
+  const byContact = new Map(chats.map((chat) => [chat.contactId, chat]));
+
+  for (const contact of contacts) {
+    const existing = byContact.get(contact.userId);
+    if (existing) {
+      existing.role = existing.role ?? contact.role;
+      existing.reportCodes = existing.reportCodes?.length
+        ? existing.reportCodes
+        : contact.reportCodes;
+      continue;
+    }
+
+    byContact.set(contact.userId, {
+      id: `contact:${contact.userId}`,
+      contactId: contact.userId,
+      name: contact.fullName,
+      photo: contact.profilePhotoUrl,
+      role: contact.role,
+      lastMessage: "No messages yet",
+      outgoing: false,
+      timeLabel: "",
+      unreadCount: 0,
+      reportCodes: contact.reportCodes,
+    });
+  }
+
+  return [...byContact.values()];
+}
+
+/** Two-pane inbox with role tabs: thread list on the left, conversation on the right. */
 export function ResidentMessagesConsole({
   currentUserId,
   initialChats,
+  viewerRole,
 }: {
   currentUserId: string;
   initialChats: ChatRow[];
+  viewerRole: ViewerRole;
 }) {
+  const tabs = tabsFor(viewerRole);
   const [chats, setChats] = useState(initialChats);
+  const [tab, setTab] = useState<ChatTab["key"]>(tabs[0]!.key);
   const [selectedId, setSelectedId] = useState<string | null>(
     initialChats[0]?.contactId ?? null,
   );
@@ -105,14 +173,27 @@ export function ResidentMessagesConsole({
 
     async function load() {
       try {
-        const response = await fetch("/api/messages/threads", {
-          cache: "no-store",
-        });
-        const json = await response.json().catch(() => null);
-        if (cancelled || !response.ok || !json?.ok) return;
-        setChats(
-          toChats((json.data?.threads ?? []) as ThreadRow[], currentUserId),
+        const [threadsResponse, contactsResponse] = await Promise.all([
+          fetch("/api/messages/threads", { cache: "no-store" }),
+          fetch("/api/messages/contacts", { cache: "no-store" }),
+        ]);
+        const [threadsJson, contactsJson] = await Promise.all([
+          threadsResponse.json().catch(() => null),
+          contactsResponse.json().catch(() => null),
+        ]);
+        if (cancelled || !threadsResponse.ok || !threadsJson?.ok) return;
+
+        let next = toChats(
+          (threadsJson.data?.threads ?? []) as ThreadRow[],
+          currentUserId,
         );
+        if (contactsResponse.ok && contactsJson?.ok) {
+          next = mergeContacts(
+            next,
+            (contactsJson.data?.contacts ?? []) as ContactRow[],
+          );
+        }
+        setChats(next);
       } catch {
         // Keep the last known list on a transient failure.
       }
@@ -125,6 +206,8 @@ export function ResidentMessagesConsole({
         void load();
       }, 250);
     };
+
+    void load();
 
     let client: ReturnType<typeof createSupabaseBrowserClient>;
     try {
@@ -152,7 +235,19 @@ export function ResidentMessagesConsole({
     };
   }, [currentUserId]);
 
+  const visibleChats =
+    tab === "all" ? chats : chats.filter((chat) => chat.role === tab);
   const selected = chats.find((chat) => chat.contactId === selectedId) ?? null;
+
+  function changeTab(next: ChatTab["key"]) {
+    setTab(next);
+    const first =
+      next === "all"
+        ? chats[0]
+        : chats.find((chat) => chat.role === next);
+    setSelectedId(first?.contactId ?? null);
+    setMobileThreadOpen(false);
+  }
 
   return (
     <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden rounded-2xl border border-ink/[0.07] bg-white lg:grid-cols-[320px_1fr]">
@@ -170,19 +265,58 @@ export function ResidentMessagesConsole({
               Chats
             </h1>
             <p className="mt-0.5 truncate text-[0.75rem] text-ink/45">
-              FuRescue team and members
+              {viewerRole === "rescuer"
+                ? "Reporters and the FuRescue team"
+                : "Your rescuers and the FuRescue team"}
             </p>
           </div>
         </header>
 
-        {chats.length === 0 ? (
+        <div className="flex gap-1 border-b border-ink/[0.07] px-3 py-2">
+          {tabs.map((item) => {
+            const active = item.key === tab;
+            const count =
+              item.key === "all"
+                ? chats.length
+                : chats.filter((chat) => chat.role === item.key).length;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => changeTab(item.key)}
+                aria-pressed={active}
+                className={`inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[0.75rem] font-medium transition-colors ${
+                  active
+                    ? "bg-clay/10 text-clay"
+                    : "text-ink/50 hover:bg-ink/[0.03] hover:text-ink/70"
+                }`}
+              >
+                <span className="truncate">{item.label}</span>
+                {count > 0 && (
+                  <span
+                    className={`shrink-0 text-[0.6875rem] tabular-nums ${
+                      active ? "text-clay/70" : "text-ink/35"
+                    }`}
+                  >
+                    {count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {visibleChats.length === 0 ? (
           <p className="px-4 py-6 text-[0.8125rem] leading-relaxed text-ink/45">
-            No conversations yet. Chats with FuRescue and other members will
-            show up here.
+            {tab === "all"
+              ? "No conversations yet. Chats with the FuRescue team and the people linked to your reports will show up here."
+              : viewerRole === "rescuer"
+                ? "No reporters yet. Reporters from reports assigned to you will appear here."
+                : "No rescuers yet. Rescuers assigned to your reports will appear here."}
           </p>
         ) : (
           <ul className="min-h-0 flex-1 divide-y divide-ink/[0.06] overflow-y-auto">
-            {chats.map((chat) => {
+            {visibleChats.map((chat) => {
               const active = chat.contactId === selectedId;
               return (
                 <li key={chat.id}>
@@ -220,6 +354,11 @@ export function ResidentMessagesConsole({
                         )}
                         {chat.lastMessage}
                       </p>
+                      {chat.reportCodes && chat.reportCodes.length > 0 && (
+                        <p className="mt-0.5 truncate font-mono text-[0.6875rem] text-ink/35">
+                          {chat.reportCodes.join(", ")}
+                        </p>
+                      )}
                     </div>
                     {chat.unreadCount > 0 && (
                       <span className="mt-1 grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-clay px-1.5 text-[0.75rem] font-semibold text-paper">

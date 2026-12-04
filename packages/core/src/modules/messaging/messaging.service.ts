@@ -565,34 +565,85 @@ export class MessagingService {
   }
 
   /**
-   * People a rescuer can chat with directly: every City Vet admin, so a
-   * rescuer always has a dispatcher to reach, regardless of assignments.
+   * People a rescuer can chat with directly: every City Vet admin plus the
+   * reporters of reports assigned to them, so both sides can reach each other.
    */
   async listRescuerContacts(actor?: Actor): Promise<ResidentContactRow[]> {
-    requireRole(actor, "rescuer");
+    const current = requireRole(actor, "rescuer");
 
-    const admins = await prisma.user.findMany({
-      where: {
-        deletedAt: null,
-        accountStatus: "active",
-        role: { roleName: "admin" },
-      },
-      orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
-      select: {
-        id: true,
-        firstName: true,
-        lastName: true,
-        profilePhotoUrl: true,
-      },
-    });
+    const [admins, operations] = await Promise.all([
+      prisma.user.findMany({
+        where: {
+          deletedAt: null,
+          accountStatus: "active",
+          role: { roleName: "admin" },
+        },
+        orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          profilePhotoUrl: true,
+        },
+      }),
+      prisma.rescueOperation.findMany({
+        where: {
+          rescuerUserId: current.userId,
+          report: { deletedAt: null, reporterUserId: { not: null } },
+        },
+        orderBy: { assignedAt: "desc" },
+        select: {
+          report: {
+            select: {
+              reportCode: true,
+              reporter: {
+                select: {
+                  id: true,
+                  firstName: true,
+                  lastName: true,
+                  profilePhotoUrl: true,
+                },
+              },
+            },
+          },
+        },
+      }),
+    ]);
 
-    return admins.map((admin) => ({
-      userId: admin.id,
-      fullName: fullName(admin),
-      role: "admin",
-      profilePhotoUrl: admin.profilePhotoUrl,
-      reportCodes: [],
-    }));
+    const contacts = new Map<string, ResidentContactRow>();
+
+    for (const admin of admins) {
+      contacts.set(admin.id, {
+        userId: admin.id,
+        fullName: fullName(admin),
+        role: "admin",
+        profilePhotoUrl: admin.profilePhotoUrl,
+        reportCodes: [],
+      });
+    }
+
+    for (const operation of operations) {
+      const reporter = operation.report.reporter;
+      if (!reporter) continue;
+
+      const existing = contacts.get(reporter.id);
+      if (existing) {
+        if (!existing.reportCodes.includes(operation.report.reportCode)) {
+          existing.reportCodes.push(operation.report.reportCode);
+        }
+        continue;
+      }
+
+      contacts.set(reporter.id, {
+        userId: reporter.id,
+        fullName: fullName(reporter),
+        role: "community_user",
+        profilePhotoUrl: reporter.profilePhotoUrl,
+        reportCodes: [operation.report.reportCode],
+      });
+    }
+
+    return [...contacts.values()];
   }
 
   private async assertRescuerCanMessage(current: Actor, userId: string) {

@@ -30,6 +30,7 @@ export default async function MessagesPage() {
         <ResidentMessagesConsole
           currentUserId={user.id}
           initialChats={chats}
+          viewerRole="community_user"
         />
       </div>
     </div>

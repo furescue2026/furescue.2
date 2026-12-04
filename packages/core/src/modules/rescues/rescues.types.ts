@@ -117,6 +117,8 @@ export interface RescuerQueuePayload {
     description: string;
     barangay: string | null;
     landmark: string | null;
+    latitude: number;
+    longitude: number;
     distanceKm: number | null;
     submittedAt: string;
     verifiedAt: string | null;
@@ -125,6 +127,62 @@ export interface RescuerQueuePayload {
 
 export interface RescuerHistoryPayload {
   assignments: RescuerAssignmentRow[];
+}
+
+export type RescuerAnalyticsRange = "7d" | "30d" | "90d" | "12m" | "all";
+
+/** Personal performance report for the signed-in rescuer. */
+export interface RescuerAnalyticsDto {
+  filters: {
+    range: RescuerAnalyticsRange;
+    from: string;
+    to: string;
+    custom: boolean;
+  };
+  kpis: {
+    assigned: number;
+    completed: number;
+    completionRate: number;
+    active: number;
+    failed: number;
+    declined: number;
+    animalsRescued: number;
+    activeBarangays: number;
+    avgResponseHours: number;
+    avgCompletionHours: number;
+  };
+  deltas: {
+    assigned: number;
+    completed: number;
+    completionRate: number;
+    avgResponseHours: number;
+  };
+  activity: Array<{
+    label: string;
+    fullLabel: string;
+    assigned: number;
+    completed: number;
+  }>;
+  statusMix: Array<{ label: string; value: number }>;
+  urgencyMix: Array<{ label: string; value: number }>;
+  speciesMix: Array<{ label: string; value: number }>;
+  barangayTable: Array<{
+    barangay: string;
+    assigned: number;
+    completed: number;
+    completionRate: number;
+    avgResponseHours: number;
+  }>;
+  recent: Array<{
+    id: string;
+    reportCode: string;
+    status: AssignmentStatus;
+    urgency: UrgencyLevel;
+    species: ReportSpecies;
+    barangay: string | null;
+    assignedAt: string;
+    completedAt: string | null;
+  }>;
 }
 
 export interface RescueConsoleCounts {

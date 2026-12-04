@@ -31,9 +31,12 @@ const ChatDockContext = createContext<ChatDockContextValue | null>(null);
 export function ChatDockProvider({
   currentUserId,
   children,
+  dockClassName,
 }: {
   currentUserId: string;
   children: ReactNode;
+  /** Position overrides for shells that do not have the resident right rail. */
+  dockClassName?: string;
 }) {
   const [contact, setContact] = useState<ChatContact | null>(null);
   const [closing, setClosing] = useState(false);
@@ -69,9 +72,9 @@ export function ChatDockProvider({
 
       {contact && (
         <div
-          className={`fixed bottom-4 right-4 z-[60] w-[calc(100vw-2rem)] max-w-[360px] xl:right-[312px] ${
-            closing ? "chat-dock-out" : "chat-dock-in"
-          }`}
+          className={`fixed bottom-4 z-[60] w-[calc(100vw-2rem)] max-w-[360px] ${
+            dockClassName ?? "right-4 xl:right-[312px]"
+          } ${closing ? "chat-dock-out" : "chat-dock-in"}`}
         >
           <DirectChat
             key={contact.id}

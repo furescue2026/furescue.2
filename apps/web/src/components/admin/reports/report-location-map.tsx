@@ -72,6 +72,7 @@ export function ReportLocationMap({ latitude, longitude, label }: ReportLocation
   useEffect(() => {
     let disposed = false;
     let map: LeafletMap | null = null;
+    let frame = 0;
     setReady(false);
 
     void import("leaflet").then((L) => {
@@ -117,11 +118,14 @@ export function ReportLocationMap({ latitude, longitude, label }: ReportLocation
         .openPopup();
 
       setReady(true);
-      requestAnimationFrame(() => map?.invalidateSize());
+      frame = requestAnimationFrame(() => {
+        if (!disposed) map?.invalidateSize();
+      });
     });
 
     return () => {
       disposed = true;
+      cancelAnimationFrame(frame);
       map?.remove();
       map = null;
       mapRef.current = null;
@@ -169,8 +173,10 @@ export function ReportLocationMap({ latitude, longitude, label }: ReportLocation
     userLayersRef.current = { marker, circle };
 
     return () => {
-      marker.remove();
-      circle.remove();
+      if (mapRef.current === map) {
+        marker.remove();
+        circle.remove();
+      }
       userLayersRef.current = null;
     };
   }, [ready, userLocation, expanded]);
