@@ -123,13 +123,17 @@ export class ReportsService {
     return this.repo.getById(id);
   }
 
-  async verify(id: string, actor: Actor | undefined, remarks?: string): Promise<ReportDetail> {
+  async verify(
+    id: string,
+    actor: Actor | undefined,
+    remarks?: string,
+  ): Promise<{ id: string; status: ReportStatus }> {
     const admin = requireRole(actor, "admin");
-    const current = await this.repo.getById(id);
+    const current = await this.repo.getLifecycleState(id);
     assertTransition(current.status, "verified");
 
     return prisma.$transaction(async (tx) => {
-      const updated = await this.repo.updateStatus(
+      const updated = await this.repo.updateStatusSummary(
         id,
         {
           status: "verified",
@@ -160,8 +164,14 @@ export class ReportsService {
         newValue: { status: "verified" },
       });
 
-      await this.notifyReporter(tx, updated, "Report verified", "Your report has been verified.");
-      return updated;
+      await this.notifyReporter(
+        tx,
+        updated,
+        "Report verified",
+        "Your report has been verified.",
+      );
+
+      return { id: updated.id, status: updated.status };
     });
   }
 
@@ -359,7 +369,7 @@ export class ReportsService {
 
   private async notifyReporter(
     tx: Prisma.TransactionClient,
-    report: ReportDetail,
+    report: { id: string; reporterUserId: string | null },
     title: string,
     body: string,
   ): Promise<void> {

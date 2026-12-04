@@ -49,6 +49,16 @@ export class ReportsRepository {
     return report;
   }
 
+  /** Lightweight lifecycle read for transitions that don't need the full detail. */
+  async getLifecycleState(id: string) {
+    const report = await this.db.report.findFirst({
+      where: { id, deletedAt: null },
+      select: { id: true, status: true, reporterUserId: true },
+    });
+    if (!report) throw new NotFoundError("Report");
+    return report;
+  }
+
   async list(
     query: ListReportsQuery,
     pagination: NormalizedPagination,
@@ -108,6 +118,19 @@ export class ReportsRepository {
 
   updateStatus(id: string, data: Prisma.ReportUpdateInput, tx: Prisma.TransactionClient = this.db) {
     return tx.report.update({ where: { id }, data, include: reportDetailInclude });
+  }
+
+  /** Status update that skips the expensive relation includes (fast path). */
+  updateStatusSummary(
+    id: string,
+    data: Prisma.ReportUpdateInput,
+    tx: Prisma.TransactionClient = this.db,
+  ) {
+    return tx.report.update({
+      where: { id },
+      data,
+      select: { id: true, status: true, reporterUserId: true },
+    });
   }
 
   addStatusHistory(

@@ -160,9 +160,25 @@ export function ReportsGrid({ reports }: { reports: ReportCardData[] }) {
   const [optimisticStatus, setOptimisticStatus] = useState<Record<string, string>>({});
   const [actionError, setActionError] = useState("");
 
-  // Once fresh server data arrives, drop the optimistic overrides.
+  // Keep an optimistic status until the server confirms it (or the row is
+  // gone). Dropping every override on any refresh made a slow verify flicker
+  // back to the old badge while the request was still in flight.
   useEffect(() => {
-    setOptimisticStatus({});
+    setOptimisticStatus((current) => {
+      const ids = new Set(reports.map((report) => report.id));
+      const serverStatus = new Map(reports.map((report) => [report.id, report.status]));
+      let changed = false;
+      const next = { ...current };
+
+      for (const [id, status] of Object.entries(current)) {
+        if (!ids.has(id) || serverStatus.get(id) === status) {
+          delete next[id];
+          changed = true;
+        }
+      }
+
+      return changed ? next : current;
+    });
   }, [reports]);
 
   useEffect(() => {

@@ -18,23 +18,22 @@ function createPrismaClient(): PrismaClient {
   url.searchParams.delete("sslmode");
   url.searchParams.delete("uselibpqcompat");
 
-  // DATABASE_URL uses Supabase's transaction pooler, so each process only needs
-  // a tiny pool. Large per-process pools multiply across serverless invocations
-  // and dev workers and exhaust the pooler's client limit (EMAXCONN).
+  // DATABASE_URL uses Supabase's transaction pooler. Keep a small pool per
+  // process (large pools multiply across serverless invocations and hit
+  // EMAXCONN) but keep idle sockets alive long enough to avoid paying the
+  // TCP/TLS reconnect cost on every request.
   const adapter = new PrismaPg({
     connectionString: url.toString(),
     ssl: { rejectUnauthorized: false },
-    max: env.NODE_ENV === "production" ? 1 : 2,
-    idleTimeoutMillis: 10_000,
+    max: env.NODE_ENV === "production" ? 2 : 4,
+    idleTimeoutMillis: 60_000,
     connectionTimeoutMillis: 15_000,
-    allowExitOnIdle: true,
   });
 
   return new PrismaClient({
     adapter,
-    // Wait longer for a free pooled connection before starting a transaction;
-    // Supabase's pooler can briefly saturate under dashboard refresh bursts.
-    transactionOptions: { maxWait: 10_000, timeout: 15_000 },
+    // Leave headroom for a busy pool before a mutation times out.
+    transactionOptions: { maxWait: 15_000, timeout: 30_000 },
     log: env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],
   });
 }
