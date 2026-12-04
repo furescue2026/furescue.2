@@ -131,7 +131,7 @@ export function AnimalsToolbar({ filters, onChange, onClear }: AnimalsToolbarPro
         <button
           type="button"
           onClick={onClear}
-          className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-lg border border-ink/12 px-2.5 text-[0.6875rem] font-medium text-ink/55 transition-colors hover:border-ink/25 hover:text-ink"
+          className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-lg border border-ink/12 px-2.5 text-[0.75rem] font-medium text-ink/55 transition-colors hover:border-ink/25 hover:text-ink"
         >
           Clear
         </button>

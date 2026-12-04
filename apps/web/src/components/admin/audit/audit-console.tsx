@@ -250,7 +250,7 @@ export function AuditConsole({
     <div className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div>
-          <p className="text-[0.6875rem] font-medium uppercase tracking-[0.14em] text-clay">
+          <p className="text-[0.75rem] font-medium uppercase tracking-[0.14em] text-clay">
             Insights
           </p>
           <h1 className="mt-1 font-display text-[clamp(1.75rem,4vw,2.4rem)] leading-[1.04] tracking-[-0.03em] text-ink">
@@ -272,7 +272,7 @@ export function AuditConsole({
               <RefreshCw className="h-3 w-3" strokeWidth={2} />
             </button>
           )}
-          <span className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-ink/10 bg-white px-3 text-[0.6875rem] font-medium text-ink/50">
+          <span className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-ink/10 bg-white px-3 text-[0.75rem] font-medium text-ink/50">
             <Lock className="h-3 w-3 text-ink/35" strokeWidth={1.9} />
             Append-only
           </span>
@@ -359,7 +359,7 @@ export function AuditConsole({
                 Clear filters
               </Button>
             )}
-            <span className="ml-auto text-[0.6875rem] text-ink/40">
+            <span className="ml-auto text-[0.75rem] text-ink/40">
               {pending ? "Updating…" : `${data.meta.total} events`}
             </span>
           </div>
@@ -377,7 +377,7 @@ export function AuditConsole({
           />
 
           {(filters.entityType || filters.entityId) && (
-            <div className="flex flex-wrap items-center gap-2 text-[0.6875rem] text-ink/50">
+            <div className="flex flex-wrap items-center gap-2 text-[0.75rem] text-ink/50">
               <span>
                 Showing history for {entityLabel(filters.entityType)} ·{" "}
                 <span className="font-mono text-ink/65">{filters.entityId.slice(0, 8)}</span>
@@ -410,7 +410,7 @@ export function AuditConsole({
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[900px] text-left text-[0.75rem]">
-              <thead className="bg-ink/[0.015] text-[0.625rem] uppercase tracking-[0.08em] text-ink/40">
+              <thead className="bg-ink/[0.015] text-[0.75rem] uppercase tracking-[0.08em] text-ink/40">
                 <tr>
                   <th className="px-3 py-2 font-semibold">When</th>
                   <th className="px-3 py-2 font-semibold">Actor</th>
@@ -435,7 +435,7 @@ export function AuditConsole({
                         <span className="block tabular-nums text-ink/70">
                           {TIME.format(new Date(row.createdAt))}
                         </span>
-                        <span className="text-[0.625rem] text-ink/35">
+                        <span className="text-[0.75rem] text-ink/35">
                           {DAY.format(new Date(row.createdAt))} · {relativeTime(row.createdAt)}
                         </span>
                       </td>
@@ -450,7 +450,7 @@ export function AuditConsole({
                             <p className="truncate font-medium text-ink/75">
                               {row.actor?.fullName ?? "System"}
                             </p>
-                            <p className="truncate text-[0.625rem] capitalize text-ink/40">
+                            <p className="truncate text-[0.75rem] capitalize text-ink/40">
                               {row.actor?.role.replaceAll("_", " ") ?? "automated"}
                             </p>
                           </div>
@@ -470,20 +470,20 @@ export function AuditConsole({
                             <Link
                               href={recordHref(row.record)}
                               onClick={(event) => event.stopPropagation()}
-                              className="block truncate font-mono text-[0.6875rem] font-semibold text-clay hover:underline"
+                              className="block truncate font-mono text-[0.75rem] font-semibold text-clay hover:underline"
                             >
                               {row.record.code ?? row.record.title}
                             </Link>
-                            <p className="truncate text-[0.625rem] text-ink/40">
+                            <p className="truncate text-[0.75rem] text-ink/40">
                               {entityLabel(row.entityType)} · {row.record.title}
                             </p>
                           </div>
                         ) : (
                           <div className="min-w-0">
-                            <p className="text-[0.6875rem] text-ink/50">
+                            <p className="text-[0.75rem] text-ink/50">
                               {entityLabel(row.entityType)}
                             </p>
-                            <p className="truncate text-[0.625rem] text-ink/30">No linked record</p>
+                            <p className="truncate text-[0.75rem] text-ink/30">No linked record</p>
                           </div>
                         )}
                       </td>
@@ -492,7 +492,7 @@ export function AuditConsole({
                           {row.changeSummary}
                         </p>
                       </td>
-                      <td className="whitespace-nowrap px-3 py-2 font-mono text-[0.625rem] text-ink/35">
+                      <td className="whitespace-nowrap px-3 py-2 font-mono text-[0.75rem] text-ink/35">
                         {row.ipAddress ?? "—"}
                       </td>
                     </tr>
@@ -618,7 +618,7 @@ function AuditTableSkeleton({ rows }: { rows: number }) {
   return (
     <div className="overflow-x-auto" aria-busy="true" aria-label="Loading audit entries">
       <table className="w-full min-w-[900px] text-left text-[0.75rem]">
-        <thead className="bg-ink/[0.015] text-[0.625rem] uppercase tracking-[0.08em] text-ink/40">
+        <thead className="bg-ink/[0.015] text-[0.75rem] uppercase tracking-[0.08em] text-ink/40">
           <tr>
             {["When", "Actor", "Action", "Record", "Change", "Source"].map((header) => (
               <th key={header} className="px-3 py-2 font-semibold">

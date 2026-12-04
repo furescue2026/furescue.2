@@ -295,7 +295,7 @@ export function HealthEntryDialog({
       eyebrow={`Health · ${animal.animalCode}`}
       title={editing ? "Edit health detail" : `Add ${current.label.toLowerCase()}`}
       meta={
-        <span className="text-[0.6875rem] text-ink/45">
+        <span className="text-[0.75rem] text-ink/45">
           {editing ? "Update the details below." : "Fill in the details below."}
         </span>
       }
@@ -328,7 +328,7 @@ export function HealthEntryDialog({
           <div className="space-y-4 px-4 py-4">
             <div>
               <h3 className="text-[0.8125rem] font-semibold text-ink">{current.label}</h3>
-              <p className="mt-0.5 text-[0.6875rem] leading-[1.5] text-ink/45">{current.hint}</p>
+              <p className="mt-0.5 text-[0.75rem] leading-[1.5] text-ink/45">{current.hint}</p>
             </div>
 
             <FormAlert message={error} />
@@ -511,7 +511,7 @@ export function HealthEntryDialog({
                     className={inputClass}
                   />
                 </Field>
-                <p className="text-[0.625rem] leading-[1.5] text-ink/40 sm:col-span-2">
+                <p className="text-[0.75rem] leading-[1.5] text-ink/40 sm:col-span-2">
                   A healthy resting heart rate for a {animal.species} is {range.min}–{range.max}{" "}
                   bpm. Readings outside this range are flagged for you.
                 </p>
@@ -551,10 +551,10 @@ function Field({
 }) {
   return (
     <label className={`block min-w-0 ${className}`}>
-      <span className="text-[0.6875rem] font-medium text-ink/60">{label}</span>
+      <span className="text-[0.75rem] font-medium text-ink/60">{label}</span>
       {children}
       {error && (
-        <span className="mt-1 block text-[0.625rem] font-medium text-[#b42318]">{error}</span>
+        <span className="mt-1 block text-[0.75rem] font-medium text-[#b42318]">{error}</span>
       )}
     </label>
   );

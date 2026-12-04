@@ -24,8 +24,8 @@ const VARIANTS: Record<ButtonVariant, string> = {
 };
 
 const SIZES: Record<ButtonSize, string> = {
-  xs: "h-6 gap-1 px-1.5 text-[0.5625rem]",
-  sm: "h-7 gap-1 px-2 text-[0.625rem]",
+  xs: "h-6 gap-1 px-1.5 text-[0.75rem]",
+  sm: "h-7 gap-1 px-2 text-[0.75rem]",
   md: "h-8 gap-1.5 px-3 text-[0.75rem]",
   icon: "h-7 w-7 p-0",
 };

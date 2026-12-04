@@ -254,7 +254,7 @@ export function DatePicker({
             {WEEKDAYS.map((weekday) => (
               <span
                 key={weekday}
-                className="grid h-6 place-items-center text-[0.5625rem] font-semibold uppercase tracking-wide text-ink/35"
+                className="grid h-6 place-items-center text-[0.75rem] font-semibold uppercase tracking-wide text-ink/35"
               >
                 {weekday}
               </span>
@@ -272,7 +272,7 @@ export function DatePicker({
                   disabled={beforeMin}
                   aria-pressed={selected}
                   aria-disabled={beforeMin || undefined}
-                  className={`grid h-7 place-items-center rounded-md text-[0.6875rem] tabular-nums transition-colors ${
+                  className={`grid h-7 place-items-center rounded-md text-[0.75rem] tabular-nums transition-colors ${
                     beforeMin
                       ? "cursor-not-allowed text-ink/15"
                       : selected
@@ -292,7 +292,7 @@ export function DatePicker({
             <button
               type="button"
               onClick={() => commit("")}
-              className={`inline-flex items-center gap-1 text-[0.625rem] font-medium transition-colors ${
+              className={`inline-flex items-center gap-1 text-[0.75rem] font-medium transition-colors ${
                 value ? "text-ink/45 hover:text-ink" : "cursor-default text-ink/20"
               }`}
               disabled={!value}
@@ -308,7 +308,7 @@ export function DatePicker({
                 setCursor(start);
                 commit(toIso(start));
               }}
-              className="text-[0.625rem] font-semibold text-clay transition-colors hover:text-clay/80"
+              className="text-[0.75rem] font-semibold text-clay transition-colors hover:text-clay/80"
             >
               Today
             </button>

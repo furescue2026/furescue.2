@@ -386,7 +386,7 @@ export function RescuesMap({
         >
           <div className={`relative w-56 text-left ${TOOLTIP_BUBBLE}`}>
             <div className="flex items-center justify-between gap-2">
-              <p className="font-mono text-[0.625rem] font-semibold tracking-wide text-white">
+              <p className="font-mono text-[0.75rem] font-semibold tracking-wide text-white">
                 {hoveredReport.reportCode}
               </p>
               <span
@@ -394,7 +394,7 @@ export function RescuesMap({
                 style={{ backgroundColor: hoveredMeta.pin }}
               />
             </div>
-            <p className="mt-0.5 whitespace-nowrap text-[0.5625rem] text-white/70">
+            <p className="mt-0.5 whitespace-nowrap text-[0.75rem] text-white/70">
               {hoveredMeta.label} · {humanize(hoveredReport.species)} ·{" "}
               {humanize(hoveredReport.urgencyLevel)} urgency
             </p>
@@ -419,7 +419,7 @@ export function RescuesMap({
               />
             </dl>
 
-            <p className="mt-1.5 whitespace-nowrap border-t border-white/10 pt-1.5 text-[0.5rem] text-white/45">
+            <p className="mt-1.5 whitespace-nowrap border-t border-white/10 pt-1.5 text-[0.75rem] text-white/45">
               Submitted {formatClock(hoveredReport.submittedAt)}
             </p>
             <span className="absolute left-1/2 top-full h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-ink" />
@@ -428,7 +428,7 @@ export function RescuesMap({
       )}
 
       <div
-        className={`pointer-events-none absolute inset-0 grid place-items-center bg-[#edf5ee] text-[0.6875rem] font-medium text-ink/40 transition-opacity duration-300 ${
+        className={`pointer-events-none absolute inset-0 grid place-items-center bg-[#edf5ee] text-[0.75rem] font-medium text-ink/40 transition-opacity duration-300 ${
           ready ? "opacity-0" : "opacity-100"
         }`}
       >
@@ -440,7 +440,7 @@ export function RescuesMap({
 
       {ready && reports.length === 0 && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center">
-          <p className="rounded-lg border border-ink/[0.08] bg-white/90 px-3 py-2 text-[0.6875rem] text-ink/50 backdrop-blur-sm">
+          <p className="rounded-lg border border-ink/[0.08] bg-white/90 px-3 py-2 text-[0.75rem] text-ink/50 backdrop-blur-sm">
             No reports match this view
           </p>
         </div>
@@ -460,7 +460,7 @@ export function RescuesMap({
       <div className="pointer-events-none absolute bottom-3 right-3 z-[500] rounded-lg border border-ink/[0.08] bg-white/95 p-2.5 shadow-[0_10px_30px_-18px_rgba(6,32,20,0.45)] backdrop-blur-sm">
         {mode === "heat" ? (
           <>
-            <p className="text-[0.5rem] font-semibold uppercase tracking-[0.12em] text-ink/40">
+            <p className="text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-ink/40">
               Case density
             </p>
             <div
@@ -470,17 +470,17 @@ export function RescuesMap({
                   "linear-gradient(90deg, #5B4BC4 0%, #2D7FD3 22%, #3FBF7F 42%, #C9E04A 58%, #F5C542 76%, #E23D2B 100%)",
               }}
             />
-            <div className="mt-1 flex justify-between text-[0.5rem] text-ink/35">
+            <div className="mt-1 flex justify-between text-[0.75rem] text-ink/35">
               <span>Low</span>
               <span>High</span>
             </div>
-            <p className="mt-1 text-[0.5rem] text-ink/30">
+            <p className="mt-1 text-[0.75rem] text-ink/30">
               {reports.length} geotagged reports
             </p>
           </>
         ) : (
           <>
-            <p className="text-[0.5rem] font-semibold uppercase tracking-[0.12em] text-ink/40">
+            <p className="text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-ink/40">
               Report status
             </p>
             <ul className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1">
@@ -493,9 +493,9 @@ export function RescuesMap({
                       className="h-2 w-2 shrink-0 rounded-full ring-2 ring-white"
                       style={{ backgroundColor: meta.pin }}
                     />
-                    <span className="text-[0.5625rem] text-ink/60">{meta.label}</span>
+                    <span className="text-[0.75rem] text-ink/60">{meta.label}</span>
                     {count !== undefined && (
-                      <span className="font-mono text-[0.5rem] tabular-nums text-ink/30">
+                      <span className="font-mono text-[0.75rem] tabular-nums text-ink/30">
                         {count}
                       </span>
                     )}
@@ -513,10 +513,10 @@ export function RescuesMap({
 function TooltipField({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-baseline justify-between gap-2">
-      <dt className="shrink-0 text-[0.5rem] uppercase tracking-[0.08em] text-white/40">
+      <dt className="shrink-0 text-[0.75rem] uppercase tracking-[0.08em] text-white/40">
         {label}
       </dt>
-      <dd className="min-w-0 truncate text-[0.5625rem] font-medium text-white/80">
+      <dd className="min-w-0 truncate text-[0.75rem] font-medium text-white/80">
         {value}
       </dd>
     </div>

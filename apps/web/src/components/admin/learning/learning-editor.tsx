@@ -239,7 +239,7 @@ export function LearningEditor({ module, onClose, onSubmit }: LearningEditorProp
       panelClassName="sm:max-w-2xl"
       footer={
         <div className="flex w-full items-center justify-between gap-2">
-          <span className="hidden text-[0.6875rem] text-ink/40 sm:inline">
+          <span className="hidden text-[0.75rem] text-ink/40 sm:inline">
             Step {step + 1} of {STEPS.length}
           </span>
           <div className="ml-auto flex items-center gap-2">
@@ -293,7 +293,7 @@ export function LearningEditor({ module, onClose, onSubmit }: LearningEditorProp
                   }`}
                 >
                   <span
-                    className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[0.5625rem] font-bold ${
+                    className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[0.75rem] font-bold ${
                       done
                         ? "bg-moss text-white"
                         : active
@@ -304,7 +304,7 @@ export function LearningEditor({ module, onClose, onSubmit }: LearningEditorProp
                     {done ? <Check className="h-2.5 w-2.5" strokeWidth={3} /> : index + 1}
                   </span>
                   <span
-                    className={`truncate text-[0.6875rem] font-medium ${
+                    className={`truncate text-[0.75rem] font-medium ${
                       active ? "text-ink" : done ? "text-ink/60" : "text-ink/35"
                     }`}
                   >
@@ -329,7 +329,7 @@ export function LearningEditor({ module, onClose, onSubmit }: LearningEditorProp
             <h3 className="text-[0.8125rem] font-semibold text-ink">
               {STEPS[step].label}
             </h3>
-            <p className="mt-0.5 text-[0.6875rem] leading-[1.5] text-ink/45">
+            <p className="mt-0.5 text-[0.75rem] leading-[1.5] text-ink/45">
               {STEPS[step].hint}
             </p>
           </div>
@@ -389,8 +389,8 @@ export function LearningEditor({ module, onClose, onSubmit }: LearningEditorProp
           <div className={step === 1 ? "block" : "hidden"}>
             <div className="mb-2.5 flex items-center justify-between">
               <div className="flex items-baseline gap-1.5">
-                <p className="text-[0.6875rem] font-semibold text-ink/60">Lessons</p>
-                <span className="rounded-full bg-ink/[0.06] px-1.5 py-px text-[0.5625rem] font-semibold tabular-nums text-ink/45">
+                <p className="text-[0.75rem] font-semibold text-ink/60">Lessons</p>
+                <span className="rounded-full bg-ink/[0.06] px-1.5 py-px text-[0.75rem] font-semibold tabular-nums text-ink/45">
                   {lessons.length}
                 </span>
               </div>
@@ -411,7 +411,7 @@ export function LearningEditor({ module, onClose, onSubmit }: LearningEditorProp
                   className="overflow-hidden rounded-xl border border-ink/[0.09] bg-white shadow-[0_1px_2px_rgba(20,30,25,0.03)] transition-colors focus-within:border-clay/30"
                 >
                   <div className="flex items-center gap-2 border-b border-ink/[0.06] bg-ink/[0.015] py-1.5 pl-2 pr-1.5">
-                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-ink/[0.06] text-[0.625rem] font-semibold tabular-nums text-ink/45">
+                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-ink/[0.06] text-[0.75rem] font-semibold tabular-nums text-ink/45">
                       {index + 1}
                     </span>
                     <input
@@ -512,7 +512,7 @@ export function LearningEditor({ module, onClose, onSubmit }: LearningEditorProp
                               className="h-3.5 w-3.5 shrink-0 text-clay"
                               strokeWidth={1.9}
                             />
-                            <span className="min-w-0 flex-1 truncate text-[0.6875rem] font-medium text-ink/65">
+                            <span className="min-w-0 flex-1 truncate text-[0.75rem] font-medium text-ink/65">
                               {lesson.file?.name ?? "Current file"}
                             </span>
                             <Button
@@ -532,7 +532,7 @@ export function LearningEditor({ module, onClose, onSubmit }: LearningEditorProp
                             className="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-ink/20 bg-white px-2 text-ink/45 transition-colors hover:border-clay/50 hover:bg-clay/[0.03] hover:text-ink/65"
                           >
                             <ImagePlus className="h-3.5 w-3.5 shrink-0" strokeWidth={1.9} />
-                            <span className="truncate text-[0.6875rem] font-medium">
+                            <span className="truncate text-[0.75rem] font-medium">
                               Upload file
                             </span>
                           </label>
@@ -577,7 +577,7 @@ export function LearningEditor({ module, onClose, onSubmit }: LearningEditorProp
                   className="h-48 w-full object-cover"
                 />
                 <div className="flex items-center justify-between gap-2 p-2.5">
-                  <p className="min-w-0 truncate text-[0.6875rem] text-ink/50">
+                  <p className="min-w-0 truncate text-[0.75rem] text-ink/50">
                     {thumbnail?.file.name ?? "Current thumbnail"}
                   </p>
                   <div className="flex items-center gap-1.5">
@@ -607,15 +607,15 @@ export function LearningEditor({ module, onClose, onSubmit }: LearningEditorProp
                 <span className="text-[0.8125rem] font-medium text-ink/70">
                   Upload a course thumbnail
                 </span>
-                <span className="text-[0.6875rem] text-ink/40">
+                <span className="text-[0.75rem] text-ink/40">
                   PNG, JPG, or WebP up to 5 MB.
                 </span>
               </button>
             )}
 
             <div className="mt-4 rounded-xl border border-ink/[0.08] bg-ink/[0.012] p-3">
-              <p className="text-[0.6875rem] font-semibold text-ink/70">Review</p>
-              <p className="mt-1 text-[0.6875rem] leading-[1.6] text-ink/50">
+              <p className="text-[0.75rem] font-semibold text-ink/70">Review</p>
+              <p className="mt-1 text-[0.75rem] leading-[1.6] text-ink/50">
                 {title || "Untitled course"} · {lessons.length}{" "}
                 {lessons.length === 1 ? "lesson" : "lessons"} ·{" "}
                 {isPublished ? "will be published" : "saved as a draft"}
@@ -639,16 +639,16 @@ function Field({
 }) {
   return (
     <label className="block min-w-0">
-      <span className="text-[0.6875rem] font-medium text-ink/60">{label}</span>
+      <span className="text-[0.75rem] font-medium text-ink/60">{label}</span>
       {children}
-      {hint && <span className="mt-1 block text-[0.625rem] text-ink/35">{hint}</span>}
+      {hint && <span className="mt-1 block text-[0.75rem] text-ink/35">{hint}</span>}
     </label>
   );
 }
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
   return (
-    <span className="block text-[0.5625rem] font-semibold uppercase tracking-[0.09em] text-ink/35">
+    <span className="block text-[0.75rem] font-semibold uppercase tracking-[0.09em] text-ink/35">
       {children}
     </span>
   );

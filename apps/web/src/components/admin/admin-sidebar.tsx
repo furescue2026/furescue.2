@@ -10,7 +10,6 @@ import {
   Newspaper,
   PawPrint,
   ScrollText,
-  Settings,
   Siren,
   Stethoscope,
   Users,
@@ -76,12 +75,6 @@ const NAV_GROUPS: NavGroup[] = [
   },
 ];
 
-const FOOTER_ITEM: NavItem = {
-  href: "/admin/settings",
-  label: "Settings",
-  icon: Settings,
-};
-
 interface AdminSidebarProps {
   mobileOpen: boolean;
   pendingCount: number;
@@ -133,7 +126,7 @@ function NavLink({
       <span className="truncate">{item.label}</span>
 
       {unseen > 0 && (
-        <span className="ml-auto grid h-4 min-w-4 place-items-center rounded-full bg-[#d64545] px-1 text-[0.625rem] font-semibold leading-none tabular-nums text-white">
+        <span className="ml-auto grid h-4 min-w-4 place-items-center rounded-full bg-[#d64545] px-1 text-[0.75rem] font-semibold leading-none tabular-nums text-white">
           {unseen > BADGE_CAP ? `${BADGE_CAP}+` : unseen}
         </span>
       )}
@@ -207,7 +200,7 @@ export function AdminSidebar({
       <nav className="flex-1 overflow-y-auto px-3 py-4 scrollbar-on-hover">
         {NAV_GROUPS.map((group) => (
           <div key={group.label} className="mb-5 last:mb-0">
-            <p className="mb-2 px-3 text-[0.5625rem] font-semibold uppercase tracking-[0.14em] text-ink/35">
+            <p className="mb-2 px-3 text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-ink/35">
               {group.label}
             </p>
             <div className="space-y-0.5">
@@ -224,20 +217,6 @@ export function AdminSidebar({
           </div>
         ))}
       </nav>
-
-      <div className="shrink-0 border-t border-ink/[0.08] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:pb-3">
-        <NavLink
-          item={FOOTER_ITEM}
-          active={isActive(pathname, FOOTER_ITEM.href)}
-          unseen={unseenFor(FOOTER_ITEM.href)}
-          onNavigate={onCloseMobile}
-        />
-        <p className="mt-3 px-3 text-[0.5625rem] leading-[1.6] text-ink/35">
-          FurRescue · Mati City
-          <br />
-          City Vet animal welfare office
-        </p>
-      </div>
     </aside>
   );
 }

@@ -167,7 +167,7 @@ export function AnalyticsConsole({ data }: { data: AnalyticsDashboardDto }) {
                 type="button"
                 onClick={() => applyFilters({ range: option.value })}
                 aria-pressed={data.filters.range === option.value}
-                className={`rounded-md px-2.5 py-1 text-[0.6875rem] font-medium transition-colors ${
+                className={`rounded-md px-2.5 py-1 text-[0.75rem] font-medium transition-colors ${
                   data.filters.range === option.value
                     ? "bg-clay text-paper shadow-sm"
                     : "text-ink/50 hover:text-ink"
@@ -203,7 +203,7 @@ export function AnalyticsConsole({ data }: { data: AnalyticsDashboardDto }) {
           />
 
           <div className="ml-auto flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1.5 pr-1 text-[0.6875rem] font-medium text-ink/40">
+            <span className="inline-flex items-center gap-1.5 pr-1 text-[0.75rem] font-medium text-ink/40">
               <Download className="h-3.5 w-3.5" strokeWidth={1.8} />
               Export
             </span>
@@ -221,7 +221,7 @@ export function AnalyticsConsole({ data }: { data: AnalyticsDashboardDto }) {
                 }${data.filters.barangayId ? `&barangay=${data.filters.barangayId}` : ""}${
                   data.filters.species !== "all" ? `&species=${data.filters.species}` : ""
                 }`}
-                className="inline-flex h-8 items-center rounded-lg border border-ink/12 bg-white px-2.5 text-[0.6875rem] font-medium text-ink/60 transition-colors hover:border-ink/25 hover:text-ink"
+                className="inline-flex h-8 items-center rounded-lg border border-ink/12 bg-white px-2.5 text-[0.75rem] font-medium text-ink/60 transition-colors hover:border-ink/25 hover:text-ink"
               >
                 {option.label}
               </a>
@@ -332,7 +332,7 @@ function SectionHeading({ title, caption }: { title: string; caption: string }) 
       <h2 className="font-display text-[1rem] font-semibold tracking-[-0.01em] text-ink">
         {title}
       </h2>
-      <p className="text-[0.6875rem] text-ink/45">{caption}</p>
+      <p className="text-[0.75rem] text-ink/45">{caption}</p>
     </div>
   );
 }
@@ -453,7 +453,7 @@ function AdoptionsTab({ data }: { data: AnalyticsDashboardDto }) {
             thickness={18}
             ariaLabel="Follow-up coverage"
           />
-          <dl className="mt-3 space-y-1.5 border-t border-ink/[0.06] pt-3 text-[0.6875rem]">
+          <dl className="mt-3 space-y-1.5 border-t border-ink/[0.06] pt-3 text-[0.75rem]">
             <Row label="Released adoptions" value={adoptions.followups.released} />
             <Row label="Avg follow-ups" value={adoptions.followups.avgFollowups} />
           </dl>
@@ -579,13 +579,13 @@ function GeographyTab({
       <section className="overflow-hidden rounded-xl border border-ink/[0.08] bg-white shadow-[0_1px_2px_rgba(20,30,25,0.04)]">
         <div className="border-b border-ink/[0.07] px-4 py-3">
           <h3 className="text-[0.8125rem] font-semibold text-ink">Barangay coverage</h3>
-          <p className="mt-0.5 text-[0.6875rem] text-ink/45">
+          <p className="mt-0.5 text-[0.75rem] text-ink/45">
             Reports, outcomes, and coverage gaps by barangay
           </p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-left text-[0.75rem]">
-            <thead className="bg-ink/[0.015] text-[0.625rem] uppercase tracking-[0.08em] text-ink/40">
+            <thead className="bg-ink/[0.015] text-[0.75rem] uppercase tracking-[0.08em] text-ink/40">
               <tr>
                 {["Barangay", "Reports", "Open", "Rescued", "Adopted", "Avg response", "Last activity"].map(
                   (header) => (
@@ -657,12 +657,12 @@ function ReportsTab({
     <div className="space-y-3">
       <section className="min-w-0 overflow-hidden rounded-xl border border-ink/[0.08] bg-white p-4 shadow-[0_1px_2px_rgba(20,30,25,0.04)]">
         <h3 className="text-[0.8125rem] font-semibold text-ink">Generate a report</h3>
-        <p className="mt-0.5 text-[0.6875rem] text-ink/45">
+        <p className="mt-0.5 text-[0.75rem] text-ink/45">
           Save the current range as a report record for the city vet archive.
         </p>
         <div className="mt-3 flex flex-wrap items-end gap-2">
           <label className="block">
-            <span className="text-[0.625rem] font-medium text-ink/50">Kind</span>
+            <span className="text-[0.75rem] font-medium text-ink/50">Kind</span>
             <Select
               name="report-kind"
               value={kind}
@@ -678,7 +678,7 @@ function ReportsTab({
             />
           </label>
           <label className="block">
-            <span className="text-[0.625rem] font-medium text-ink/50">Format</span>
+            <span className="text-[0.75rem] font-medium text-ink/50">Format</span>
             <Select
               name="report-format"
               value={format}
@@ -702,11 +702,11 @@ function ReportsTab({
       <section className="overflow-hidden rounded-xl border border-ink/[0.08] bg-white shadow-[0_1px_2px_rgba(20,30,25,0.04)]">
         <div className="border-b border-ink/[0.07] px-4 py-3">
           <h3 className="text-[0.8125rem] font-semibold text-ink">Report history</h3>
-          <p className="mt-0.5 text-[0.6875rem] text-ink/45">Recent generated reports</p>
+          <p className="mt-0.5 text-[0.75rem] text-ink/45">Recent generated reports</p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-left text-[0.75rem]">
-            <thead className="bg-ink/[0.015] text-[0.625rem] uppercase tracking-[0.08em] text-ink/40">
+            <thead className="bg-ink/[0.015] text-[0.75rem] uppercase tracking-[0.08em] text-ink/40">
               <tr>
                 {["Kind", "Range", "Format", "Generated by", "Created"].map((header) => (
                   <th key={header} className="px-3 py-2 font-semibold">
@@ -840,7 +840,7 @@ function ThroughputChart({ data }: { data: AnalyticsDashboardDto["rescues"]["thr
 
 function ChartNote({ children }: { children: React.ReactNode }) {
   return (
-    <p className="mt-3 border-t border-ink/[0.06] pt-2 text-[0.6875rem] leading-[1.5] text-ink/45">
+    <p className="mt-3 border-t border-ink/[0.06] pt-2 text-[0.75rem] leading-[1.5] text-ink/45">
       {children}
     </p>
   );
@@ -864,10 +864,10 @@ function Panel({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="text-[0.8125rem] font-semibold text-ink">{title}</h3>
-          <p className="mt-0.5 text-[0.6875rem] text-ink/45">{caption}</p>
+          <p className="mt-0.5 text-[0.75rem] text-ink/45">{caption}</p>
         </div>
         {legend && (
-          <div className="flex flex-wrap items-center gap-3 text-[0.625rem] text-ink/45">
+          <div className="flex flex-wrap items-center gap-3 text-[0.75rem] text-ink/45">
             {legend}
           </div>
         )}
@@ -891,9 +891,9 @@ function DurationPanel({
       <div className="flex items-center justify-between">
         <div>
           <h3 className="text-[0.8125rem] font-semibold text-ink">Stage durations</h3>
-          <p className="mt-0.5 text-[0.6875rem] text-ink/45">Mean and median hours</p>
+          <p className="mt-0.5 text-[0.75rem] text-ink/45">Mean and median hours</p>
         </div>
-        <div className="flex items-center gap-3 text-[0.625rem] text-ink/45">
+        <div className="flex items-center gap-3 text-[0.75rem] text-ink/45">
           <Legend color="#1f7a4d" label="Mean" />
           <Legend color="#c99a4e" label="Median" />
         </div>
@@ -905,7 +905,7 @@ function DurationPanel({
               align="start"
               content={
                 <>
-                  <span className="block text-[0.625rem] font-medium uppercase tracking-[0.08em] text-paper/50">
+                  <span className="block text-[0.75rem] font-medium uppercase tracking-[0.08em] text-paper/50">
                     {row.label}
                   </span>
                   <span className="block text-[0.8125rem] font-semibold text-paper">
@@ -914,7 +914,7 @@ function DurationPanel({
                 </>
               }
             >
-              <div className="flex items-baseline justify-between text-[0.6875rem]">
+              <div className="flex items-baseline justify-between text-[0.75rem]">
                 <span className="text-ink/60">{row.label}</span>
                 <span className="tabular-nums text-ink/40">
                   {formatHours(row.meanHours)} · {formatHours(row.medianHours)}
@@ -952,7 +952,7 @@ function BarPanel({
   return (
     <section className="min-w-0 overflow-hidden rounded-xl border border-ink/[0.08] bg-white p-4 shadow-[0_1px_2px_rgba(20,30,25,0.04)]">
       <h3 className="text-[0.8125rem] font-semibold text-ink">{title}</h3>
-      <p className="mt-0.5 text-[0.6875rem] text-ink/45">{caption}</p>
+      <p className="mt-0.5 text-[0.75rem] text-ink/45">{caption}</p>
       <ul className="mt-3 space-y-2.5">
         {slices.map((slice) => (
           <li
@@ -963,7 +963,7 @@ function BarPanel({
               align="start"
               content={
                 <>
-                  <span className="block text-[0.625rem] font-medium uppercase tracking-[0.08em] text-paper/50">
+                  <span className="block text-[0.75rem] font-medium uppercase tracking-[0.08em] text-paper/50">
                     {slice.label.replace(/_/g, " ")}
                   </span>
                   <span className="block text-[0.8125rem] font-semibold text-paper">
@@ -972,7 +972,7 @@ function BarPanel({
                 </>
               }
             >
-              <div className="flex items-baseline justify-between gap-3 text-[0.6875rem]">
+              <div className="flex items-baseline justify-between gap-3 text-[0.75rem]">
                 <span className="truncate capitalize text-ink/60">{slice.label.replace(/_/g, " ")}</span>
                 <span className="tabular-nums text-ink/40">{slice.value}</span>
               </div>
@@ -985,7 +985,7 @@ function BarPanel({
             </Tooltip>
           </li>
         ))}
-        {slices.length === 0 && <li className="py-2 text-[0.6875rem] text-ink/40">No data in this period.</li>}
+        {slices.length === 0 && <li className="py-2 text-[0.75rem] text-ink/40">No data in this period.</li>}
       </ul>
       {note && <ChartNote>{note}</ChartNote>}
     </section>
@@ -1016,11 +1016,11 @@ function DataTable({
     <section className="overflow-hidden rounded-xl border border-ink/[0.08] bg-white shadow-[0_1px_2px_rgba(20,30,25,0.04)]">
       <div className="border-b border-ink/[0.07] px-4 py-3">
         <h3 className="text-[0.8125rem] font-semibold text-ink">{title}</h3>
-        <p className="mt-0.5 text-[0.6875rem] text-ink/45">{caption}</p>
+        <p className="mt-0.5 text-[0.75rem] text-ink/45">{caption}</p>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[560px] text-left text-[0.75rem]">
-          <thead className="bg-ink/[0.015] text-[0.625rem] uppercase tracking-[0.08em] text-ink/40">
+          <thead className="bg-ink/[0.015] text-[0.75rem] uppercase tracking-[0.08em] text-ink/40">
             <tr>
               {headers.map((header) => (
                 <th key={header} className="px-3 py-2 font-semibold">

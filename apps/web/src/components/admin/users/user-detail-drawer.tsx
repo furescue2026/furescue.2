@@ -357,7 +357,7 @@ export function UserDetailDrawer({
 
 function SectionTitle({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
   return (
-    <h3 className="flex items-center gap-1.5 text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-ink/40">
+    <h3 className="flex items-center gap-1.5 text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-ink/40">
       <Icon className="h-3.5 w-3.5 text-ink/30" strokeWidth={1.9} />
       {label}
     </h3>
@@ -367,7 +367,7 @@ function SectionTitle({ icon: Icon, label }: { icon: LucideIcon; label: string }
 function InfoCell({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0 bg-white px-3.5 py-3">
-      <dt className="text-[0.5625rem] font-medium uppercase tracking-[0.1em] text-ink/35">
+      <dt className="text-[0.75rem] font-medium uppercase tracking-[0.1em] text-ink/35">
         {label}
       </dt>
       <dd className="mt-0.5 truncate text-[0.8125rem] leading-[1.5] text-ink/75">
@@ -392,7 +392,7 @@ function StatCell({
       <p className="mt-1.5 font-mono text-[1rem] font-semibold tabular-nums leading-none text-ink/80">
         {value}
       </p>
-      <p className="mt-1 text-[0.5625rem] font-medium uppercase tracking-[0.1em] text-ink/35">
+      <p className="mt-1 text-[0.75rem] font-medium uppercase tracking-[0.1em] text-ink/35">
         {label}
       </p>
     </div>

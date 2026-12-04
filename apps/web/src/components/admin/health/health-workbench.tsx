@@ -718,7 +718,7 @@ export function HealthWorkbench({
         {tab === "watchlist" && (
           <>
             {pagedWatch.length > 0 && (
-              <div className="hidden items-center gap-4 border-b border-ink/[0.06] bg-[#fafaf9] px-4 py-2 text-[0.625rem] font-semibold uppercase tracking-[0.08em] text-ink/35 sm:grid sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1.8fr)_7rem_8rem_11rem]">
+              <div className="hidden items-center gap-4 border-b border-ink/[0.06] bg-[#fafaf9] px-4 py-2 text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-ink/35 sm:grid sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1.8fr)_7rem_8rem_11rem]">
                 <span>Animal</span>
                 <span>Details</span>
                 <span>When</span>
@@ -786,7 +786,7 @@ export function HealthWorkbench({
           ) : (
             <>
               {pagedVaccinations.length > 0 && (
-                <div className="hidden items-center gap-4 border-b border-ink/[0.06] bg-[#fafaf9] px-4 py-2 text-[0.625rem] font-semibold uppercase tracking-[0.08em] text-ink/35 sm:grid sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1.8fr)_7rem_8rem_11rem]">
+                <div className="hidden items-center gap-4 border-b border-ink/[0.06] bg-[#fafaf9] px-4 py-2 text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-ink/35 sm:grid sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1.8fr)_7rem_8rem_11rem]">
                   <span>Animal</span>
                   <span>Vaccine</span>
                   <span>Next due</span>
@@ -819,13 +819,13 @@ export function HealthWorkbench({
                           </Badge>
                         ) : null}
                       </p>
-                      <p className="mt-0.5 text-[0.625rem] text-ink/45">
+                      <p className="mt-0.5 text-[0.75rem] text-ink/45">
                         Given {formatDate(item.dateGiven)}
                         {item.batchLotNo ? ` · Batch ${item.batchLotNo}` : ""}
                         {item.administeredBy ? ` · ${item.administeredBy.name}` : ""}
                       </p>
                     </div>
-                    <div className="pl-[3.25rem] text-[0.6875rem] text-ink/65 sm:pl-0">
+                    <div className="pl-[3.25rem] text-[0.75rem] text-ink/65 sm:pl-0">
                       {item.nextDueDate ? formatDate(item.nextDueDate) : "Not scheduled"}
                     </div>
                     <div className="pl-[3.25rem] sm:pl-0">
@@ -872,7 +872,7 @@ export function HealthWorkbench({
           ) : (
             <>
               {pagedRecords.length > 0 && (
-                <div className="hidden items-center gap-4 border-b border-ink/[0.06] bg-[#fafaf9] px-4 py-2 text-[0.625rem] font-semibold uppercase tracking-[0.08em] text-ink/35 sm:grid sm:grid-cols-[minmax(0,1.2fr)_minmax(0,2.6fr)_7rem_5rem]">
+                <div className="hidden items-center gap-4 border-b border-ink/[0.06] bg-[#fafaf9] px-4 py-2 text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-ink/35 sm:grid sm:grid-cols-[minmax(0,1.2fr)_minmax(0,2.6fr)_7rem_5rem]">
                   <span>Animal</span>
                   <span>Record</span>
                   <span>Weight</span>
@@ -940,20 +940,20 @@ export function HealthWorkbench({
                           <dl className="mt-1.5 grid gap-x-4 gap-y-1 sm:grid-cols-2">
                             {item.treatment && (
                               <div className="min-w-0">
-                                <dt className="text-[0.625rem] uppercase tracking-[0.08em] text-ink/35">
+                                <dt className="text-[0.75rem] uppercase tracking-[0.08em] text-ink/35">
                                   Treatment
                                 </dt>
-                                <dd className="line-clamp-2 text-[0.6875rem] leading-[1.5] text-ink/60">
+                                <dd className="line-clamp-2 text-[0.75rem] leading-[1.5] text-ink/60">
                                   {item.treatment}
                                 </dd>
                               </div>
                             )}
                             {item.medication && (
                               <div className="min-w-0">
-                                <dt className="text-[0.625rem] uppercase tracking-[0.08em] text-ink/35">
+                                <dt className="text-[0.75rem] uppercase tracking-[0.08em] text-ink/35">
                                   Medication
                                 </dt>
-                                <dd className="line-clamp-2 text-[0.6875rem] leading-[1.5] text-ink/60">
+                                <dd className="line-clamp-2 text-[0.75rem] leading-[1.5] text-ink/60">
                                   {item.medication}
                                 </dd>
                               </div>
@@ -961,7 +961,7 @@ export function HealthWorkbench({
                           </dl>
                         )}
 
-                        <p className="mt-1.5 flex flex-wrap items-center gap-x-2 text-[0.625rem] text-ink/40">
+                        <p className="mt-1.5 flex flex-wrap items-center gap-x-2 text-[0.75rem] text-ink/40">
                           <span>Recorded {formatDate(item.recordDate)}</span>
                           {item.followUpDate && (
                             <span>Follow-up {formatDate(item.followUpDate)}</span>
@@ -970,7 +970,7 @@ export function HealthWorkbench({
                         </p>
                       </div>
 
-                      <div className="pl-[3.25rem] text-[0.6875rem] tabular-nums text-ink/65 sm:pl-0">
+                      <div className="pl-[3.25rem] text-[0.75rem] tabular-nums text-ink/65 sm:pl-0">
                         {item.weightKg ? `${Number(item.weightKg).toFixed(2)} kg` : "—"}
                       </div>
 
@@ -1011,7 +1011,7 @@ export function HealthWorkbench({
           ) : (
             <>
               {pagedHeartRates.length > 0 && (
-                <div className="hidden items-center gap-4 border-b border-ink/[0.06] bg-[#fafaf9] px-4 py-2 text-[0.625rem] font-semibold uppercase tracking-[0.08em] text-ink/35 sm:grid sm:grid-cols-[minmax(0,1.2fr)_minmax(0,2.6fr)_10rem_5rem]">
+                <div className="hidden items-center gap-4 border-b border-ink/[0.06] bg-[#fafaf9] px-4 py-2 text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-ink/35 sm:grid sm:grid-cols-[minmax(0,1.2fr)_minmax(0,2.6fr)_10rem_5rem]">
                   <span>Animal</span>
                   <span>Reading</span>
                   <span>Result</span>
@@ -1043,7 +1043,7 @@ export function HealthWorkbench({
                           {humanize(item.measurementContext ?? "resting")}
                           {item.notes ? ` · ${item.notes}` : ""}
                         </p>
-                        <p className="mt-0.5 text-[0.625rem] text-ink/45">
+                        <p className="mt-0.5 text-[0.75rem] text-ink/45">
                           Measured {displayMoment(item.measuredAt)} · expected {range.min}–
                           {range.max} bpm
                         </p>
@@ -1157,10 +1157,10 @@ function AnimalIdentity({
         </span>
       )}
       <span className="min-w-0">
-        <span className="block truncate text-[0.6875rem] font-semibold text-ink/80">
+        <span className="block truncate text-[0.75rem] font-semibold text-ink/80">
           {healthAnimalName(animal)}
         </span>
-        <span className="block truncate font-mono text-[0.625rem] text-ink/40">
+        <span className="block truncate font-mono text-[0.75rem] text-ink/40">
           {animal.animalCode} · {humanize(animal.species)}
         </span>
       </span>
@@ -1203,13 +1203,13 @@ function WatchRow({
       </div>
 
       <div className="min-w-0 pl-[3.25rem] sm:pl-0">
-        <p className="text-[0.6875rem] font-semibold text-ink/80">{item.title}</p>
-        <p className="mt-0.5 text-[0.625rem] leading-[1.5] text-ink/45">
+        <p className="text-[0.75rem] font-semibold text-ink/80">{item.title}</p>
+        <p className="mt-0.5 text-[0.75rem] leading-[1.5] text-ink/45">
           {item.detail}
         </p>
       </div>
 
-      <div className="pl-[3.25rem] text-[0.625rem] text-ink/45 sm:pl-0">
+      <div className="pl-[3.25rem] text-[0.75rem] text-ink/45 sm:pl-0">
         {item.date ? formatDate(item.date) : "—"}
       </div>
 
@@ -1248,7 +1248,7 @@ function HealthDrawer({
       eyebrow={`Health · ${animal.animalCode}`}
       title={healthAnimalName(animal)}
       meta={
-        <span className="text-[0.6875rem] text-ink/45">
+        <span className="text-[0.75rem] text-ink/45">
           {humanize(animal.lifecycleStatus)} · {humanize(animal.breedType)}
         </span>
       }
@@ -1277,7 +1277,7 @@ function HealthDrawer({
               {humanize(animal.lifecycleStatus)}
             </Badge>
             {animal.weightKg && (
-              <span className="text-[0.625rem] text-ink/45">
+              <span className="text-[0.75rem] text-ink/45">
                 {Number(animal.weightKg).toFixed(2)} kg
               </span>
             )}
@@ -1505,7 +1505,7 @@ function HealthRecordsDrawer({
                                 : "min-w-0"
                             }
                           >
-                            <span className="block text-[0.625rem] font-medium uppercase tracking-[0.08em] text-ink/35">
+                            <span className="block text-[0.75rem] font-medium uppercase tracking-[0.08em] text-ink/35">
                               {item.label}
                             </span>
                             <span className="mt-0.5 block text-[0.8125rem] font-medium leading-snug text-ink/70">
@@ -1575,7 +1575,7 @@ function AnimalPickerDialog({
       eyebrow="Add health entry"
       title="Choose an animal"
       meta={
-        <span className="text-[0.6875rem] text-ink/45">
+        <span className="text-[0.75rem] text-ink/45">
           The record is saved to this animal.
         </span>
       }
@@ -1615,12 +1615,12 @@ function AnimalPickerDialog({
                     <span className="block truncate text-[0.75rem] font-medium text-ink/80">
                       {healthAnimalName(animal)}
                     </span>
-                    <span className="block truncate text-[0.625rem] text-ink/40">
+                    <span className="block truncate text-[0.75rem] text-ink/40">
                       {animal.animalCode} · {humanize(animal.species)} ·{" "}
                       {humanize(animal.breedType)}
                     </span>
                   </span>
-                  <span className="text-[0.625rem] font-medium uppercase tracking-[0.08em] text-ink/35">
+                  <span className="text-[0.75rem] font-medium uppercase tracking-[0.08em] text-ink/35">
                     {humanize(animal.lifecycleStatus)}
                   </span>
                 </button>

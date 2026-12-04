@@ -294,7 +294,7 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
                 Approve, reject, or hide resident adoption posts.
               </p>
             </div>
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#c99a4e]/14 px-2.5 py-1 text-[0.6875rem] font-semibold text-[#7a5212]">
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#c99a4e]/14 px-2.5 py-1 text-[0.75rem] font-semibold text-[#7a5212]">
               <Clock3 className="h-3 w-3" strokeWidth={2} />
               {counts.pending} pending
             </span>
@@ -416,7 +416,7 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
                             </p>
                           )}
 
-                          <p className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] text-ink/40">
+                          <p className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[0.75rem] text-ink/40">
                             <span className="inline-flex min-w-0 items-center gap-1">
                               <UserRound className="h-3 w-3 shrink-0" strokeWidth={1.8} />
                               <span className="max-w-[18ch] truncate">
@@ -510,7 +510,7 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
               href="/community"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-ink/10 bg-white px-2.5 py-1.5 text-[0.6875rem] font-medium text-ink/55 transition-colors hover:border-ink/25 hover:text-ink"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-ink/10 bg-white px-2.5 py-1.5 text-[0.75rem] font-medium text-ink/55 transition-colors hover:border-ink/25 hover:text-ink"
             >
               Open feed
               <ArrowUpRight className="h-3 w-3" strokeWidth={2} />
@@ -526,7 +526,7 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
                   className="absolute left-1/2 top-2 z-20 h-4 w-16 -translate-x-1/2 rounded-full bg-ink sm:h-5 sm:w-20"
                 />
                 <div className="flex h-full min-h-0 flex-col pt-7">
-                  <div className="flex items-center justify-between px-4 pb-1 text-[8px] font-medium tracking-wide text-ink/60 sm:text-[9px]">
+                  <div className="flex items-center justify-between px-4 pb-1 text-[0.75rem] font-medium tracking-wide text-ink/60 sm:text-[0.75rem]">
                     <span>9:41</span>
                     <span className="flex items-center gap-1" aria-hidden="true">
                       <span className="h-1.5 w-1.5 rounded-full bg-ink/50" />
@@ -540,7 +540,7 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
                       <p className="font-display text-[26px] leading-none tracking-[-0.03em] text-ink">
                         Feed
                       </p>
-                      <p className="mt-1 text-[8px] uppercase tracking-[0.15em] text-ink/45">
+                      <p className="mt-1 text-[0.75rem] uppercase tracking-[0.15em] text-ink/45">
                         {livePosts.length} adoption {livePosts.length === 1 ? "post" : "posts"}
                       </p>
                     </div>
@@ -551,17 +551,17 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
 
                   <ScrollArea className="min-h-0 flex-1 px-3.5 pb-1">
                     <div className="rounded-lg bg-sage/40 px-3 py-2.5">
-                      <p className="text-[7px] font-medium uppercase tracking-[0.14em] text-moss sm:text-[8px]">
+                      <p className="text-[0.75rem] font-medium uppercase tracking-[0.14em] text-moss sm:text-[0.75rem]">
                         Adoption feed
                       </p>
-                      <p className="mt-1 text-[8px] leading-[1.5] text-ink/60 sm:text-[9.5px]">
+                      <p className="mt-1 text-[0.75rem] leading-[1.5] text-ink/60 sm:text-[0.75rem]">
                         Animals posted by residents looking for a home.
                       </p>
                     </div>
 
                     <div className="mt-2.5 flex items-center gap-2 rounded-full border border-dashed border-clay/35 bg-paper px-3 py-2">
                       <Plus className="h-3 w-3 text-clay" strokeWidth={2} />
-                      <span className="text-[8px] font-medium text-clay sm:text-[9.5px]">
+                      <span className="text-[0.75rem] font-medium text-clay sm:text-[0.75rem]">
                         Share an animal for adoption
                       </span>
                     </div>
@@ -572,10 +572,10 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
                           className="mx-auto h-6 w-6 text-ink/20"
                           strokeWidth={1.5}
                         />
-                        <p className="mt-2 text-[11px] font-semibold text-ink">
+                        <p className="mt-2 text-[0.75rem] font-semibold text-ink">
                           Nothing live yet
                         </p>
-                        <p className="mx-auto mt-1 max-w-[26ch] text-[8.5px] leading-relaxed text-ink/50">
+                        <p className="mx-auto mt-1 max-w-[26ch] text-[0.75rem] leading-relaxed text-ink/50">
                           Approve a resident post to see it here.
                         </p>
                       </div>
@@ -598,7 +598,7 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
                                   <PawPrint className="h-8 w-8" strokeWidth={1.4} />
                                 </span>
                               )}
-                              <span className="absolute left-2 top-2 rounded-full bg-paper/90 px-2 py-0.5 text-[6.5px] font-medium uppercase tracking-[0.1em] text-moss sm:text-[7.5px]">
+                              <span className="absolute left-2 top-2 rounded-full bg-paper/90 px-2 py-0.5 text-[0.75rem] font-medium uppercase tracking-[0.1em] text-moss sm:text-[0.75rem]">
                                 Ready for adoption
                               </span>
                             </div>
@@ -608,23 +608,23 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
                                 <p className="truncate text-[13px] font-semibold text-ink">
                                   {post.name}
                                 </p>
-                                <span className="shrink-0 text-[7px] uppercase tracking-[0.1em] text-ink/40">
+                                <span className="shrink-0 text-[0.75rem] uppercase tracking-[0.1em] text-ink/40">
                                   {post.postedLabel}
                                 </span>
                               </div>
-                              <p className="mt-0.5 truncate text-[9px] text-ink/50">
+                              <p className="mt-0.5 truncate text-[0.75rem] text-ink/50">
                                 {post.breed}
                                 {post.age ? ` · ${post.age}` : ""}
                                 {post.sex ? ` · ${post.sex}` : ""}
                                 {post.barangay ? ` · ${post.barangay}` : ""}
                               </p>
-                              <p className="mt-1.5 line-clamp-2 text-[9.5px] leading-[1.45] text-ink/65">
+                              <p className="mt-1.5 line-clamp-2 text-[0.75rem] leading-[1.45] text-ink/65">
                                 {post.description ??
                                   post.temperament ??
                                   "Posted by a neighbour in Mati City."}
                               </p>
                               <div className="mt-2 flex items-center justify-between border-t border-ink/10 pt-1.5">
-                                <span className="text-[8.5px] font-medium text-clay">
+                                <span className="text-[0.75rem] font-medium text-clay">
                                   Apply to adopt
                                 </span>
                                 <ArrowUpRight
@@ -650,7 +650,7 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
                       return (
                         <span
                           key={item.label}
-                          className={`flex flex-col items-center gap-0.5 text-[7px] ${
+                          className={`flex flex-col items-center gap-0.5 text-[0.75rem] ${
                             item.active ? "text-moss" : "text-ink/35"
                           }`}
                         >
@@ -738,7 +738,7 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
               </div>
 
               <div className="min-w-0 p-4 sm:p-6">
-                <p className="label text-[0.5625rem] text-ink/40">
+                <p className="label text-[0.75rem] text-ink/40">
                   {selected.species} · {selected.barangay}
                 </p>
 
@@ -764,7 +764,7 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
 
                 <dl className="mt-5 grid gap-4 border-t border-ink/10 pt-4 sm:grid-cols-2">
                   <div className="min-w-0">
-                    <dt className="label text-[0.5rem] text-ink/35">
+                    <dt className="label text-[0.75rem] text-ink/35">
                       Colour &amp; markings
                     </dt>
                     <dd className="mt-1 truncate text-[0.8125rem] text-ink/65">
@@ -772,15 +772,15 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
                     </dd>
                   </div>
                   <div className="min-w-0">
-                    <dt className="label text-[0.5rem] text-ink/35">Temperament</dt>
+                    <dt className="label text-[0.75rem] text-ink/35">Temperament</dt>
                     <dd className="mt-1 text-[0.8125rem] text-ink/65">
                       {selected.temperament ?? "Not provided"}
                     </dd>
                   </div>
                   <div className="min-w-0">
-                    <dt className="label text-[0.5rem] text-ink/35">Health</dt>
+                    <dt className="label text-[0.75rem] text-ink/35">Health</dt>
                     <dd className="mt-1.5 flex flex-wrap gap-1.5">
-                      <span className="inline-flex items-center gap-1 rounded-full border border-ink/12 px-2.5 py-1 font-mono text-[0.5625rem] tracking-[0.04em] text-ink/55">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-ink/12 px-2.5 py-1 font-mono text-[0.75rem] tracking-[0.04em] text-ink/55">
                         <Check
                           className={`h-2.5 w-2.5 ${
                             selected.vaccinated ? "text-moss" : "text-ink/25"
@@ -789,7 +789,7 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
                         />
                         {selected.vaccinated ? "Vaccinated" : "Vaccine status unknown"}
                       </span>
-                      <span className="inline-flex items-center gap-1 rounded-full border border-ink/12 px-2.5 py-1 font-mono text-[0.5625rem] tracking-[0.04em] text-ink/55">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-ink/12 px-2.5 py-1 font-mono text-[0.75rem] tracking-[0.04em] text-ink/55">
                         <Check
                           className={`h-2.5 w-2.5 ${
                             selected.isNeutered ? "text-moss" : "text-ink/25"
@@ -801,7 +801,7 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
                     </dd>
                   </div>
                   <div className="min-w-0">
-                    <dt className="label text-[0.5rem] text-ink/35">Posted by</dt>
+                    <dt className="label text-[0.75rem] text-ink/35">Posted by</dt>
                     <dd className="mt-1 truncate text-[0.8125rem] text-ink/65">
                       {selected.postedByName} · {selected.postedLabel}
                     </dd>
@@ -836,7 +836,7 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
       >
         {pending?.kind === "reject" && (
           <label className="block">
-            <span className="mb-1.5 block text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-ink/45">
+            <span className="mb-1.5 block text-[0.75rem] font-semibold uppercase tracking-[0.1em] text-ink/45">
               Reason for rejection
             </span>
             <textarea
@@ -847,7 +847,7 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
               placeholder="e.g. The photos are unclear, or the post is missing health details."
               className="w-full resize-none rounded-lg border border-ink/12 bg-white px-3 py-2 text-[0.8125rem] leading-relaxed text-ink outline-none transition-colors placeholder:text-ink/30 focus:border-clay/45 focus:ring-2 focus:ring-clay/15"
             />
-            <span className="mt-1 block text-[0.625rem] text-ink/35">
+            <span className="mt-1 block text-[0.75rem] text-ink/35">
               {remarks.length}/400
             </span>
           </label>

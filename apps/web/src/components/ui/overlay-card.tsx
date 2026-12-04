@@ -75,7 +75,7 @@ export function OverlayCard({
         <div className="flex min-w-0 items-start justify-between gap-3 border-b border-ink/[0.07] px-4 py-3.5 sm:gap-4 sm:px-5 sm:py-4">
           <div className="min-w-0">
             {eyebrow && (
-              <p className="text-[0.5625rem] font-semibold uppercase tracking-[0.14em] text-clay">
+              <p className="text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-clay">
                 {eyebrow}
               </p>
             )}

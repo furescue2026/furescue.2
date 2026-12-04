@@ -64,7 +64,7 @@ export function SecondaryTabFilters<T extends string>({
             {label}
             {count !== undefined && (
               <span
-                className={`font-mono text-[0.6875rem] tabular-nums ${
+                className={`font-mono text-[0.75rem] tabular-nums ${
                   active ? "text-paper/75" : "text-ink/35"
                 }`}
               >

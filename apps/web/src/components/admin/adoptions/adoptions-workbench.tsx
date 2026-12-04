@@ -566,7 +566,7 @@ export function AdoptionWorkbench({
           />
         ) : (
           <>
-            <div className="hidden items-center gap-4 border-b border-ink/[0.06] bg-[#fafaf9] px-4 py-2 text-[0.625rem] font-semibold uppercase tracking-[0.08em] text-ink/35 sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_7.5rem_7rem_9rem]">
+            <div className="hidden items-center gap-4 border-b border-ink/[0.06] bg-[#fafaf9] px-4 py-2 text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-ink/35 sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_7.5rem_7rem_9rem]">
               <span>Application</span>
               <span>Animal</span>
               <span>Adopter</span>
@@ -601,10 +601,10 @@ export function AdoptionWorkbench({
                     className="grid cursor-pointer gap-2 px-4 py-3 transition-colors hover:bg-ink/[0.015] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay/40 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_7.5rem_7rem_9rem] sm:items-center sm:gap-4"
                   >
                     <div className="min-w-0">
-                      <p className="truncate font-mono text-[0.6875rem] font-semibold tracking-wide text-ink/75">
+                      <p className="truncate font-mono text-[0.75rem] font-semibold tracking-wide text-ink/75">
                         {row.requestCode}
                       </p>
-                      <p className="mt-0.5 text-[0.625rem] text-ink/45">
+                      <p className="mt-0.5 text-[0.75rem] text-ink/45">
                         Received {formatDate(row.createdAt)}
                         {row.reviewer ? ` · ${row.reviewer.name}` : ""}
                       </p>
@@ -623,39 +623,39 @@ export function AdoptionWorkbench({
                         </span>
                       )}
                       <span className="min-w-0">
-                        <span className="block truncate text-[0.6875rem] font-semibold text-ink/80">
+                        <span className="block truncate text-[0.75rem] font-semibold text-ink/80">
                           {row.animal.name?.trim() || row.animal.animalCode}
                         </span>
-                        <span className="block truncate font-mono text-[0.625rem] text-ink/40">
+                        <span className="block truncate font-mono text-[0.75rem] text-ink/40">
                           {row.animal.animalCode} · {humanize(row.animal.species)}
                         </span>
                       </span>
                     </div>
 
                     <div className="min-w-0 pl-[3.25rem] sm:pl-0">
-                      <p className="truncate text-[0.6875rem] font-medium text-ink/75">
+                      <p className="truncate text-[0.75rem] font-medium text-ink/75">
                         {row.adopter.name}
                       </p>
-                      <p className="truncate text-[0.625rem] text-ink/45">
+                      <p className="truncate text-[0.75rem] text-ink/45">
                         {row.adopter.email}
                       </p>
-                      <p className="truncate text-[0.625rem] text-ink/40">
+                      <p className="truncate text-[0.75rem] text-ink/40">
                         {row.adopter.phoneNumber ?? "No phone"}
                       </p>
                     </div>
 
                     <div className="min-w-0 pl-[3.25rem] sm:pl-0">
-                      <p className="truncate text-[0.6875rem] text-ink/65">
+                      <p className="truncate text-[0.75rem] text-ink/65">
                         {housingSummary(row)}
                       </p>
-                      <p className="truncate text-[0.625rem] text-ink/40">
+                      <p className="truncate text-[0.75rem] text-ink/40">
                         {row.hasOtherPets
                           ? row.otherPetsDetails || "Has other pets"
                           : "No other pets"}
                       </p>
                     </div>
 
-                    <div className="pl-[3.25rem] text-[0.625rem] text-ink/55 sm:pl-0">
+                    <div className="pl-[3.25rem] text-[0.75rem] text-ink/55 sm:pl-0">
                       {keyDate(row)}
                     </div>
 
@@ -741,7 +741,7 @@ export function AdoptionWorkbench({
       >
         {dialog?.kind === "interview" && (
           <div className="mb-3">
-            <span className="text-[0.6875rem] font-medium text-ink/60">
+            <span className="text-[0.75rem] font-medium text-ink/60">
               Interview date and time
             </span>
             <div className="mt-1 grid grid-cols-[minmax(0,1fr)_7.5rem] gap-2">
@@ -780,7 +780,7 @@ export function AdoptionWorkbench({
             <div className="mt-2 flex items-center gap-2 rounded-lg border border-ink/[0.08] bg-ink/[0.02] px-2.5 py-2">
               <MapPin className="h-3.5 w-3.5 shrink-0 text-ink/35" strokeWidth={1.9} />
               <div className="min-w-0">
-                <p className="text-[0.5625rem] font-semibold uppercase tracking-[0.1em] text-ink/35">
+                <p className="text-[0.75rem] font-semibold uppercase tracking-[0.1em] text-ink/35">
                   Venue
                 </p>
                 <p className="text-[0.75rem] font-medium text-ink/70">{INTERVIEW_VENUE}</p>
@@ -791,7 +791,7 @@ export function AdoptionWorkbench({
 
         {dialog?.kind === "reject" && (
           <label className="mb-3 block">
-            <span className="text-[0.6875rem] font-medium text-ink/60">
+            <span className="text-[0.75rem] font-medium text-ink/60">
               Reason for rejection
             </span>
             <textarea
@@ -807,7 +807,7 @@ export function AdoptionWorkbench({
 
         {dialog?.kind === "complete" && (
           <label className="mb-3 block">
-            <span className="text-[0.6875rem] font-medium text-ink/60">Release date</span>
+            <span className="text-[0.75rem] font-medium text-ink/60">Release date</span>
             <input
               type="date"
               value={releaseDate}
@@ -820,7 +820,7 @@ export function AdoptionWorkbench({
         {dialog?.kind === "followup" && (
           <div className="mb-3 grid gap-2.5">
             <label className="block">
-              <span className="text-[0.6875rem] font-medium text-ink/60">Follow-up date</span>
+              <span className="text-[0.75rem] font-medium text-ink/60">Follow-up date</span>
               <input
                 type="date"
                 value={followupDate}
@@ -829,7 +829,7 @@ export function AdoptionWorkbench({
               />
             </label>
             <label className="block">
-              <span className="text-[0.6875rem] font-medium text-ink/60">Method</span>
+              <span className="text-[0.75rem] font-medium text-ink/60">Method</span>
               <div className="mt-1">
                 <Select
                   name="followup-method"
@@ -842,7 +842,7 @@ export function AdoptionWorkbench({
               </div>
             </label>
             <label className="block">
-              <span className="text-[0.6875rem] font-medium text-ink/60">
+              <span className="text-[0.75rem] font-medium text-ink/60">
                 Animal condition
               </span>
               <input
@@ -855,7 +855,7 @@ export function AdoptionWorkbench({
               />
             </label>
             <label className="block">
-              <span className="text-[0.6875rem] font-medium text-ink/60">Notes</span>
+              <span className="text-[0.75rem] font-medium text-ink/60">Notes</span>
               <textarea
                 value={followupRemarks}
                 onChange={(event) => setFollowupRemarks(event.target.value)}

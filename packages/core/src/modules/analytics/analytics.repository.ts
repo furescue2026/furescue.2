@@ -43,16 +43,13 @@ export class AnalyticsRepository {
     return this.db.report.findMany({
       where: reportWhere(filters),
       select: {
-        id: true,
         status: true,
         submittedAt: true,
         verifiedAt: true,
         barangayId: true,
-        species: true,
         urgencyLevel: true,
         latitude: true,
         longitude: true,
-        duplicateOfReportId: true,
         barangay: { select: { name: true } },
       },
     });
@@ -68,11 +65,9 @@ export class AnalyticsRepository {
         assignedAt: true,
         arrivedAt: true,
         completedAt: true,
-        animalsRescued: true,
-        rescuer: { select: { id: true, firstName: true, lastName: true } },
+        rescuer: { select: { firstName: true, lastName: true } },
         report: {
           select: {
-            id: true,
             status: true,
             submittedAt: true,
             verifiedAt: true,
@@ -95,7 +90,6 @@ export class AnalyticsRepository {
         releaseDate: true,
         animal: { select: { species: true } },
         adopter: { select: { barangayId: true, barangay: { select: { name: true } } } },
-        _count: { select: { followups: true } },
       },
     });
   }
@@ -105,9 +99,38 @@ export class AnalyticsRepository {
       where: {
         request: adoptionWhere(filters),
       },
+      select: { requestId: true },
+    });
+  }
+
+  /** Minimal rows for the previous-period overview (counts, rates, activity). */
+  overviewReports(filters: AnalyticsFilters) {
+    return this.db.report.findMany({
+      where: reportWhere(filters),
+      select: { submittedAt: true, barangayId: true },
+    });
+  }
+
+  overviewRescues(filters: AnalyticsFilters) {
+    return this.db.rescueOperation.findMany({
+      where: { report: reportWhere(filters) },
       select: {
-        requestId: true,
-        request: { select: { status: true, releaseDate: true } },
+        assignmentStatus: true,
+        completedAt: true,
+        arrivedAt: true,
+        report: { select: { submittedAt: true } },
+      },
+    });
+  }
+
+  overviewAdoptions(filters: AnalyticsFilters) {
+    return this.db.adoptionRequest.findMany({
+      where: adoptionWhere(filters),
+      select: {
+        status: true,
+        createdAt: true,
+        reviewedAt: true,
+        releaseDate: true,
       },
     });
   }

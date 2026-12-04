@@ -42,7 +42,7 @@ export function ReportsActivityCard({ data }: { data: TrendPoint[] }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex flex-wrap items-center gap-3 text-[0.625rem] text-ink/45">
+          <div className="flex flex-wrap items-center gap-3 text-[0.75rem] text-ink/45">
             {SERIES.map((item) => (
               <span key={item.key} className="inline-flex items-center gap-1.5">
                 <span
@@ -65,7 +65,7 @@ export function ReportsActivityCard({ data }: { data: TrendPoint[] }) {
                 type="button"
                 onClick={() => setRange(option)}
                 aria-pressed={range === option}
-                className={`rounded-md px-2.5 py-1 text-[0.6875rem] font-medium transition-colors ${
+                className={`rounded-md px-2.5 py-1 text-[0.75rem] font-medium transition-colors ${
                   range === option
                     ? "bg-clay text-paper shadow-sm"
                     : "text-ink/50 hover:text-ink"
@@ -91,12 +91,12 @@ export function ReportsActivityCard({ data }: { data: TrendPoint[] }) {
         />
       </div>
 
-      <p className="mx-4 mt-3 border-t border-ink/[0.06] pt-2 text-[0.6875rem] leading-[1.5] text-ink/45">
+      <p className="mx-4 mt-3 border-t border-ink/[0.06] pt-2 text-[0.75rem] leading-[1.5] text-ink/45">
         Compare the two lines each day. When reports run above adoptions, incoming
         cases are outpacing placements.
       </p>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ink/[0.07] px-4 py-2.5 text-[0.6875rem] text-ink/45">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ink/[0.07] px-4 py-2.5 text-[0.75rem] text-ink/45">
         <span>
           <span className="font-semibold text-ink/70">{totalReports}</span> reports
           {" · "}

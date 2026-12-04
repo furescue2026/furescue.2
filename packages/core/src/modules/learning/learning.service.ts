@@ -15,15 +15,12 @@ import type {
   LearnerProgressDto,
   LearningLessonDto,
   LearningModuleDto,
-  LearningModuleStats,
   SaveModuleInput,
 } from "./learning.types.ts";
 
 type ModuleRow = Prisma.LearningModuleGetPayload<{
   include: typeof learningModuleInclude;
 }>;
-
-type ProgressRow = Awaited<ReturnType<LearningRepository["progressRows"]>>[number];
 
 function lessonDto(lesson: ModuleRow["lessons"][number]): LearningLessonDto {
   return {
@@ -37,58 +34,7 @@ function lessonDto(lesson: ModuleRow["lessons"][number]): LearningLessonDto {
   };
 }
 
-function emptyStats(): LearningModuleStats {
-  return {
-    learners: 0,
-    completions: 0,
-    completionRate: 0,
-  };
-}
-
-function buildStats(
-  progress: ProgressRow[],
-  lessonCounts: Map<number, number>,
-): Map<number, LearningModuleStats> {
-  const learners = new Map<number, Set<string>>();
-  const completedLessons = new Map<string, number>();
-  const moduleOfUser = new Map<string, number>();
-
-  for (const row of progress) {
-    const moduleId = row.lesson.moduleId;
-    learners.get(moduleId) ?? learners.set(moduleId, new Set());
-    learners.get(moduleId)!.add(row.userId);
-    if (row.status === "completed") {
-      const key = `${moduleId}:${row.userId}`;
-      completedLessons.set(key, (completedLessons.get(key) ?? 0) + 1);
-      moduleOfUser.set(key, moduleId);
-    }
-  }
-
-  const completions = new Map<number, number>();
-  for (const [key, completed] of completedLessons) {
-    const moduleId = moduleOfUser.get(key)!;
-    const total = lessonCounts.get(moduleId) ?? 0;
-    if (total > 0 && completed >= total) {
-      completions.set(moduleId, (completions.get(moduleId) ?? 0) + 1);
-    }
-  }
-
-  const stats = new Map<number, LearningModuleStats>();
-  for (const moduleId of learners.keys()) {
-    const learnerCount = learners.get(moduleId)?.size ?? 0;
-    const completionCount = completions.get(moduleId) ?? 0;
-    stats.set(moduleId, {
-      learners: learnerCount,
-      completions: completionCount,
-      completionRate:
-        learnerCount > 0 ? Math.round((completionCount / learnerCount) * 100) : 0,
-    });
-  }
-  return stats;
-}
-
-
-function moduleDto(row: ModuleRow, stats: LearningModuleStats): LearningModuleDto {
+function moduleDto(row: ModuleRow): LearningModuleDto {
   return {
     id: row.id,
     title: row.title,
@@ -99,7 +45,6 @@ function moduleDto(row: ModuleRow, stats: LearningModuleStats): LearningModuleDt
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     lessons: row.lessons.map(lessonDto),
-    stats,
   };
 }
 
@@ -128,26 +73,15 @@ export class LearningService {
 
   async listModules(actor?: Actor): Promise<LearningModuleDto[]> {
     requireRole(actor, "admin");
-    const [modules, progress] = await Promise.all([
-      this.repo.listModules(),
-      this.repo.progressRows(),
-    ]);
-    const lessonCounts = new Map(
-      modules.map((module) => [module.id, module.lessons.length]),
-    );
-    const stats = buildStats(progress, lessonCounts);
-    return modules.map((module) =>
-      moduleDto(module, stats.get(module.id) ?? emptyStats()),
-    );
+    const modules = await this.repo.listModules();
+    return modules.map((module) => moduleDto(module));
   }
 
   async getModule(id: number, actor?: Actor): Promise<LearningModuleDto> {
     requireRole(actor, "admin");
     const row = await this.repo.findModule(id);
     if (!row) throw new NotFoundError("Course");
-    const progress = await this.repo.progressRows();
-    const stats = buildStats(progress, new Map([[id, row.lessons.length]]));
-    return moduleDto(row, stats.get(id) ?? emptyStats());
+    return moduleDto(row);
   }
 
   async saveModule(input: SaveModuleInput, actor?: Actor): Promise<LearningModuleDto> {

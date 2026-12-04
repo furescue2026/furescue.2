@@ -33,7 +33,7 @@ export default async function AdminModulePage({ params }: ModulePageProps) {
         Dashboard
       </Link>
 
-      <p className="mt-6 text-[0.6875rem] font-medium uppercase tracking-[0.14em] text-clay">
+      <p className="mt-6 text-[0.75rem] font-medium uppercase tracking-[0.14em] text-clay">
         {meta.group}
       </p>
       <h1 className="mt-2 font-display text-[clamp(2rem,5vw,2.9rem)] leading-[1.02] tracking-[-0.03em] text-ink">
@@ -44,7 +44,7 @@ export default async function AdminModulePage({ params }: ModulePageProps) {
       </p>
 
       <div className="mt-8 rounded-2xl border border-ink/10 bg-white p-6">
-        <p className="text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-ink/40">
+        <p className="text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-ink/40">
           Planned in this module
         </p>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">

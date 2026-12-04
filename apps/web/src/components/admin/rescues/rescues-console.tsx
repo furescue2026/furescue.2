@@ -109,10 +109,10 @@ export function RescuesConsole({ data }: RescuesConsoleProps) {
       <div className="mt-3 grid gap-3 lg:h-[calc(100dvh-9.5rem)] lg:min-h-[620px] lg:grid-cols-[340px_minmax(0,1fr)]">
         <div className="group flex max-h-[380px] min-h-0 min-w-0 flex-col lg:max-h-none">
           <div className="mb-2 flex items-center justify-between px-1">
-            <h2 className="text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-ink/45">
+            <h2 className="text-[0.75rem] font-semibold uppercase tracking-[0.1em] text-ink/45">
               Reports
             </h2>
-            <span className="font-mono text-[0.625rem] text-ink/35">
+            <span className="font-mono text-[0.75rem] text-ink/35">
               {visibleReports.length}
             </span>
           </div>
@@ -151,14 +151,14 @@ export function RescuesConsole({ data }: RescuesConsoleProps) {
         <section className="flex min-h-0 flex-col overflow-hidden rounded-lg border border-ink/[0.08] bg-white">
           <div className="flex items-center justify-between gap-3 border-b border-ink/[0.07] px-3 py-2.5">
             <div className="flex min-w-0 items-center gap-2">
-              <h2 className="text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-ink/45">
+              <h2 className="text-[0.75rem] font-semibold uppercase tracking-[0.1em] text-ink/45">
                 {view === "map" ? "Report map" : "Case density"}
               </h2>
-              <span className="font-mono text-[0.625rem] text-ink/35">
+              <span className="font-mono text-[0.75rem] text-ink/35">
                 {visibleReports.length}
               </span>
             </div>
-            <span className="hidden text-[0.5625rem] text-ink/35 sm:block">
+            <span className="hidden text-[0.75rem] text-ink/35 sm:block">
               {view === "map"
                 ? "click a dot or card for report details"
                 : "heat reflects report density, not rescue severity"}
@@ -177,7 +177,7 @@ export function RescuesConsole({ data }: RescuesConsoleProps) {
         </section>
       </div>
 
-      <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.5625rem] text-ink/30">
+      <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.75rem] text-ink/30">
         <span>Every report is mapped, including unverified submissions.</span>
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2 w-2 rounded-full bg-[#c99a4e]" />
@@ -234,7 +234,7 @@ function ReportRow({
         <div className="relative px-3 pb-2.5 pt-3">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-[0.5625rem] font-semibold uppercase tracking-[0.14em] text-ink/35">
+              <p className="text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-ink/35">
                 Community report
               </p>
               <p className="mt-0.5 truncate font-mono text-[0.9375rem] font-semibold tracking-[-0.01em] text-ink">
@@ -259,7 +259,7 @@ function ReportRow({
             {report.locationLandmark ?? report.description}
           </p>
 
-          <div className="mt-2.5 flex items-center justify-between gap-2 text-[0.6875rem] text-ink/45">
+          <div className="mt-2.5 flex items-center justify-between gap-2 text-[0.75rem] text-ink/45">
             <span className="flex min-w-0 items-center gap-1.5">
               <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${urgency.rule}`} />
               <span className="uppercase tracking-[0.06em] text-ink/35">
@@ -272,7 +272,7 @@ function ReportRow({
             <span className="shrink-0 tabular-nums">{formatClock(report.submittedAt)}</span>
           </div>
 
-          <div className="mt-2.5 flex items-center gap-1.5 rounded-md bg-white/55 px-2 py-1.5 text-[0.6875rem] text-ink/50 ring-1 ring-inset ring-white/60">
+          <div className="mt-2.5 flex items-center gap-1.5 rounded-md bg-white/55 px-2 py-1.5 text-[0.75rem] text-ink/50 ring-1 ring-inset ring-white/60">
             {report.rescuer ? (
               <UserAvatar
                 src={report.rescuer.profilePhotoUrl}
@@ -280,14 +280,14 @@ function ReportRow({
                 iconClassName="h-2.5 w-2.5"
               />
             ) : (
-              <span className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-ink/[0.06] text-[0.5rem] font-semibold uppercase text-ink/55">
+              <span className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-ink/[0.06] text-[0.75rem] font-semibold uppercase text-ink/55">
                 —
               </span>
             )}
             <span className="truncate">
               {report.rescuer?.fullName ?? "Unassigned"}
             </span>
-            <span className="ml-auto shrink-0 text-[0.5625rem] font-medium uppercase tracking-[0.1em] text-ink/30">
+            <span className="ml-auto shrink-0 text-[0.75rem] font-medium uppercase tracking-[0.1em] text-ink/30">
               {active ? "Hide" : "Details"}
             </span>
           </div>
@@ -330,10 +330,10 @@ function ReportDetails({ report }: { report: ReportMarkerRow }) {
 
         <div className="relative px-3 pb-3 pt-3">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[0.5625rem] font-semibold uppercase tracking-[0.14em] text-ink/35">
+            <p className="text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-ink/35">
               Report details
             </p>
-            <span className="flex shrink-0 items-center gap-1.5 text-[0.5rem] font-semibold uppercase tracking-[0.1em] text-ink/40">
+            <span className="flex shrink-0 items-center gap-1.5 text-[0.75rem] font-semibold uppercase tracking-[0.1em] text-ink/40">
               <span className={`h-1.5 w-1.5 rounded-full ${urgency.rule}`} />
               {urgency.label} urgency
             </span>
@@ -361,10 +361,10 @@ function ReportDetails({ report }: { report: ReportMarkerRow }) {
         <div className="flex min-w-0 items-start gap-1.5">
           <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-ink/35" strokeWidth={1.9} />
           <div className="min-w-0">
-            <p className="truncate text-[0.6875rem] text-ink/65">
+            <p className="truncate text-[0.75rem] text-ink/65">
               {report.locationLandmark ?? "No landmark provided"}
             </p>
-            <p className="font-mono text-[0.625rem] text-ink/35">
+            <p className="font-mono text-[0.75rem] text-ink/35">
               {report.latitude.toFixed(5)}, {report.longitude.toFixed(5)}
             </p>
           </div>
@@ -373,7 +373,7 @@ function ReportDetails({ report }: { report: ReportMarkerRow }) {
           href={mapsUrl}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex shrink-0 items-center gap-1 text-[0.625rem] font-medium text-clay underline-offset-2 hover:underline"
+          className="inline-flex shrink-0 items-center gap-1 text-[0.75rem] font-medium text-clay underline-offset-2 hover:underline"
         >
           Maps
           <ExternalLink className="h-2.5 w-2.5" strokeWidth={2} />
@@ -382,17 +382,17 @@ function ReportDetails({ report }: { report: ReportMarkerRow }) {
 
       {report.statusHistory.length > 0 && (
         <div className="mt-3 border-t border-ink/[0.07] pt-2.5">
-          <p className="text-[0.5625rem] font-semibold uppercase tracking-[0.12em] text-ink/35">
+          <p className="text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-ink/35">
             Timeline
           </p>
           <ol className="mt-1.5 space-y-1.5">
             {report.statusHistory.slice(0, 4).map((entry) => (
               <li key={entry.id} className="flex items-baseline justify-between gap-2">
-                <span className="min-w-0 truncate text-[0.6875rem] text-ink/55">
+                <span className="min-w-0 truncate text-[0.75rem] text-ink/55">
                   {humanize(entry.newStatus)}
                   {entry.remarks ? ` — ${entry.remarks}` : ""}
                 </span>
-                <span className="shrink-0 text-[0.625rem] text-ink/30">
+                <span className="shrink-0 text-[0.75rem] text-ink/30">
                   {formatClock(entry.changedAt)}
                 </span>
               </li>
@@ -407,10 +407,10 @@ function ReportDetails({ report }: { report: ReportMarkerRow }) {
 function DetailField({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[0.5rem] font-medium uppercase tracking-[0.1em] text-ink/35">
+      <dt className="text-[0.75rem] font-medium uppercase tracking-[0.1em] text-ink/35">
         {label}
       </dt>
-      <dd className="mt-0.5 truncate text-[0.6875rem] font-semibold text-ink/70">{value}</dd>
+      <dd className="mt-0.5 truncate text-[0.75rem] font-semibold text-ink/70">{value}</dd>
     </div>
   );
 }

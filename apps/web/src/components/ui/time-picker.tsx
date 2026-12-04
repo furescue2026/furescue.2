@@ -225,7 +225,7 @@ export function TimePicker({
                     }
                     disabled={disabled}
                     aria-pressed={period === option}
-                    className={`h-6 rounded px-2 text-[0.625rem] font-semibold transition-colors ${
+                    className={`h-6 rounded px-2 text-[0.75rem] font-semibold transition-colors ${
                       disabled
                         ? "cursor-not-allowed text-ink/15"
                         : period === option
@@ -240,7 +240,7 @@ export function TimePicker({
             </div>
           </div>
 
-          <p className="mt-3 text-[0.5625rem] font-semibold uppercase tracking-[0.12em] text-ink/35">
+          <p className="mt-3 text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-ink/35">
             Hour
           </p>
           <div className="mt-1 grid grid-cols-6 gap-0.5">
@@ -254,7 +254,7 @@ export function TimePicker({
                   onClick={() => update(hour, minuteForHour(hour, period, activeMinutes), period)}
                   disabled={disabled}
                   aria-pressed={selected}
-                  className={`grid h-7 place-items-center rounded-md text-[0.6875rem] tabular-nums transition-colors ${
+                  className={`grid h-7 place-items-center rounded-md text-[0.75rem] tabular-nums transition-colors ${
                     disabled
                       ? "cursor-not-allowed text-ink/15"
                       : selected
@@ -268,7 +268,7 @@ export function TimePicker({
             })}
           </div>
 
-          <p className="mt-3 text-[0.5625rem] font-semibold uppercase tracking-[0.12em] text-ink/35">
+          <p className="mt-3 text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-ink/35">
             Minute
           </p>
           <div className="mt-1 grid grid-cols-6 gap-0.5">
@@ -282,7 +282,7 @@ export function TimePicker({
                   onClick={() => update(activeHour, minute, period)}
                   disabled={disabled}
                   aria-pressed={selected}
-                  className={`grid h-7 place-items-center rounded-md text-[0.6875rem] tabular-nums transition-colors ${
+                  className={`grid h-7 place-items-center rounded-md text-[0.75rem] tabular-nums transition-colors ${
                     disabled
                       ? "cursor-not-allowed text-ink/15"
                       : selected
@@ -300,7 +300,7 @@ export function TimePicker({
             <button
               type="button"
               onClick={() => commit("")}
-              className={`inline-flex items-center gap-1 text-[0.625rem] font-medium transition-colors ${
+              className={`inline-flex items-center gap-1 text-[0.75rem] font-medium transition-colors ${
                 value ? "text-ink/45 hover:text-ink" : "cursor-default text-ink/20"
               }`}
               disabled={!value}
@@ -321,7 +321,7 @@ export function TimePicker({
                 }
                 setOpen(false);
               }}
-              className="text-[0.625rem] font-semibold text-clay transition-colors hover:text-clay/80"
+              className="text-[0.75rem] font-semibold text-clay transition-colors hover:text-clay/80"
             >
               Done
             </button>

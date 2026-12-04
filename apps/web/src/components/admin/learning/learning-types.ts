@@ -12,7 +12,6 @@ export type {
   LearnerProgressDto,
   LearningLessonDto,
   LearningModuleDto,
-  LearningModuleStats,
   LearningQuestionDto,
   LearningQuizDto,
   SaveModuleInput,

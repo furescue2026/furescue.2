@@ -67,7 +67,7 @@ const TABS: Array<{
 export function AnimalsSidebar({ counts, activeTab, onSelect }: AnimalsSidebarProps) {
   return (
     <nav aria-label="Animal filters" className="min-w-0 max-w-full lg:sticky lg:top-4">
-      <p className="px-2 pb-2 text-[0.5625rem] font-semibold uppercase tracking-[0.14em] text-ink/35">
+      <p className="px-2 pb-2 text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-ink/35">
         Browse animals
       </p>
       <ul className="flex min-w-0 max-w-full gap-1 overflow-x-auto [scrollbar-width:none] lg:flex-col lg:overflow-visible [&::-webkit-scrollbar]:hidden">
@@ -95,7 +95,7 @@ export function AnimalsSidebar({ counts, activeTab, onSelect }: AnimalsSidebarPr
                 />
                 <span className="whitespace-nowrap">{tab.label}</span>
                 <span
-                  className={`ml-auto hidden min-w-5 rounded-md px-1 py-0.5 text-center text-[0.625rem] font-semibold tabular-nums lg:block ${
+                  className={`ml-auto hidden min-w-5 rounded-md px-1 py-0.5 text-center text-[0.75rem] font-semibold tabular-nums lg:block ${
                     active ? "bg-white/15 text-paper/80" : "text-ink/35"
                   }`}
                 >

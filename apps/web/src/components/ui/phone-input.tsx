@@ -72,7 +72,7 @@ export function PhoneInput({ name, id, defaultValue = "", className = "" }: Phon
 
       <p
         id={`${id ?? name}-hint`}
-        className={`mt-1.5 text-[0.6875rem] leading-[1.5] ${
+        className={`mt-1.5 text-[0.75rem] leading-[1.5] ${
           incomplete ? "text-[#c0543f]" : "text-ink/40"
         }`}
       >

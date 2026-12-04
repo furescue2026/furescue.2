@@ -105,7 +105,7 @@ function label(value: string): string {
 function Field({ label: fieldLabel, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[0.5625rem] font-medium uppercase tracking-[0.1em] text-ink/35">
+      <dt className="text-[0.75rem] font-medium uppercase tracking-[0.1em] text-ink/35">
         {fieldLabel}
       </dt>
       <dd className="mt-0.5 truncate text-[0.8125rem] font-medium text-ink/75">{value}</dd>
@@ -115,7 +115,7 @@ function Field({ label: fieldLabel, value }: { label: string; value: string }) {
 
 function ReportTimeBadge({ submittedAt }: { submittedAt: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#10241a] px-2.5 py-0.5 text-[0.625rem] font-semibold text-white shadow-[0_4px_12px_-4px_rgba(6,32,20,0.7)] ring-1 ring-inset ring-white/20">
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#10241a] px-2.5 py-0.5 text-[0.75rem] font-semibold text-white shadow-[0_4px_12px_-4px_rgba(6,32,20,0.7)] ring-1 ring-inset ring-white/20">
       <Clock className="h-3 w-3 shrink-0 text-white/70" strokeWidth={1.8} />
       <span className="font-medium text-white/70">Reported</span>
       <span className="tabular-nums">{dateFormatter.format(new Date(submittedAt))}</span>
@@ -266,7 +266,7 @@ export function ReportsGrid({ reports }: { reports: ReportCardData[] }) {
                       <UserCheck className="h-3.5 w-3.5" strokeWidth={2} />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[0.5625rem] font-medium uppercase tracking-[0.1em] text-ink/40">
+                      <p className="text-[0.75rem] font-medium uppercase tracking-[0.1em] text-ink/40">
                         Assigned rescuer
                       </p>
                       <p className="truncate text-[0.75rem] font-semibold text-ink/80">
@@ -283,7 +283,7 @@ export function ReportsGrid({ reports }: { reports: ReportCardData[] }) {
                 )}
 
                 {report.locationLandmark && (
-                  <p className="mt-2.5 flex items-start gap-1.5 text-[0.6875rem] leading-[1.5] text-ink/45">
+                  <p className="mt-2.5 flex items-start gap-1.5 text-[0.75rem] leading-[1.5] text-ink/45">
                     <MapPin className="mt-0.5 h-3 w-3 shrink-0" strokeWidth={1.8} />
                     <span className="line-clamp-2">{report.locationLandmark}</span>
                   </p>
@@ -301,7 +301,7 @@ export function ReportsGrid({ reports }: { reports: ReportCardData[] }) {
                     onActionError={setActionError}
                   />
                   {report.resultingAnimal && (
-                    <p className="mt-2 text-[0.6875rem] text-ink/40">
+                    <p className="mt-2 text-[0.75rem] text-ink/40">
                       Intake {report.resultingAnimal}
                     </p>
                   )}
@@ -385,7 +385,7 @@ function ReportModal({
 
             <div className="space-y-5 p-5">
               <section>
-                <h3 className="text-[0.5625rem] font-semibold uppercase tracking-[0.14em] text-ink/35">
+                <h3 className="text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-ink/35">
                   Description
                 </h3>
                 <p className="mt-2 text-[0.875rem] leading-[1.65] text-ink/75">
@@ -394,7 +394,7 @@ function ReportModal({
               </section>
 
               <section>
-                <h3 className="text-[0.5625rem] font-semibold uppercase tracking-[0.14em] text-ink/35">
+                <h3 className="text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-ink/35">
                   Report details
                 </h3>
                 <dl className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl border border-ink/[0.07] bg-ink/[0.012] p-3.5">
@@ -408,7 +408,7 @@ function ReportModal({
               </section>
 
               <section>
-                <h3 className="text-[0.5625rem] font-semibold uppercase tracking-[0.14em] text-ink/35">
+                <h3 className="text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-ink/35">
                   Location
                 </h3>
                 <div className="mt-2 space-y-2 text-[0.8125rem] leading-[1.6] text-ink/70">
@@ -416,7 +416,7 @@ function ReportModal({
                     <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink/35" strokeWidth={1.8} />
                     <span>{report.locationLandmark ?? "No landmark provided"}</span>
                   </p>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-ink/45">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.75rem] text-ink/45">
                     <span className="font-mono">
                       {report.latitude.toFixed(5)}, {report.longitude.toFixed(5)}
                     </span>
@@ -439,7 +439,7 @@ function ReportModal({
 
               {report.rescue && (
                 <section>
-                  <h3 className="text-[0.5625rem] font-semibold uppercase tracking-[0.14em] text-ink/35">
+                  <h3 className="text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-ink/35">
                     Rescue assignment
                   </h3>
                   <div className="mt-2 flex items-center gap-2.5 rounded-lg border border-[#1f7a4d]/15 bg-[#1f7a4d]/[0.04] px-3 py-2">
@@ -450,7 +450,7 @@ function ReportModal({
                       <p className="truncate text-[0.8125rem] font-semibold text-ink/80">
                         {report.rescue.rescuer}
                       </p>
-                      <p className="mt-0.5 text-[0.6875rem] text-ink/45">
+                      <p className="mt-0.5 text-[0.75rem] text-ink/45">
                         {dateFormatter.format(new Date(report.rescue.assignedAt))}
                       </p>
                     </div>
@@ -466,7 +466,7 @@ function ReportModal({
 
               {report.statusHistory.length > 0 && (
                 <section>
-                  <h3 className="text-[0.5625rem] font-semibold uppercase tracking-[0.14em] text-ink/35">
+                  <h3 className="text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-ink/35">
                     Timeline
                   </h3>
                   <ol className="mt-3 space-y-0">
@@ -481,11 +481,11 @@ function ReportModal({
                             {label(entry.newStatus)}
                           </p>
                           {entry.remarks && (
-                            <p className="mt-0.5 line-clamp-2 text-[0.6875rem] leading-[1.5] text-ink/45">
+                            <p className="mt-0.5 line-clamp-2 text-[0.75rem] leading-[1.5] text-ink/45">
                               {entry.remarks}
                             </p>
                           )}
-                          <p className="mt-0.5 text-[0.625rem] text-ink/35">
+                          <p className="mt-0.5 text-[0.75rem] text-ink/35">
                             {dateFormatter.format(new Date(entry.changedAt))}
                           </p>
                         </div>

@@ -49,7 +49,7 @@ export default async function AdminReportsPage() {
       <section className="mt-4 flex min-h-[480px] flex-col rounded-xl border border-ink/[0.08] bg-white shadow-[0_1px_2px_rgba(20,30,25,0.04)]">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/[0.07] px-4 py-3.5">
           <h2 className="text-[0.9375rem] font-semibold text-ink">All reports</h2>
-          <span className="inline-flex items-center gap-1.5 text-[0.6875rem] font-medium text-ink/45">
+          <span className="inline-flex items-center gap-1.5 text-[0.75rem] font-medium text-ink/45">
             <span className="h-1.5 w-1.5 rounded-full bg-moss" />
             Results update as you type
           </span>

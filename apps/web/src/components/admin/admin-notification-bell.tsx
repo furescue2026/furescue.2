@@ -170,7 +170,7 @@ export function AdminNotificationBell({
       >
         <Bell className="h-5 w-5" strokeWidth={1.8} />
         {unread > 0 && (
-          <span className="absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-[#d64545] px-1 text-[0.5625rem] font-semibold leading-none text-white">
+          <span className="absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-[#d64545] px-1 text-[0.75rem] font-semibold leading-none text-white">
             {unread > 9 ? "9+" : unread}
           </span>
         )}
@@ -183,11 +183,11 @@ export function AdminNotificationBell({
               Notifications
             </p>
             {unread > 0 ? (
-              <span className="rounded-full bg-[#d64545]/10 px-2 py-0.5 text-[0.625rem] font-medium text-[#a83a3a]">
+              <span className="rounded-full bg-[#d64545]/10 px-2 py-0.5 text-[0.75rem] font-medium text-[#a83a3a]">
                 {unread} new
               </span>
             ) : (
-              <span className="text-[0.6875rem] text-ink/40">All read</span>
+              <span className="text-[0.75rem] text-ink/40">All read</span>
             )}
           </div>
 
@@ -222,11 +222,11 @@ export function AdminNotificationBell({
                       {notification.title}
                     </span>
                     {notification.body && (
-                      <span className="mt-0.5 block text-[0.72rem] leading-snug text-ink/55 line-clamp-2">
+                      <span className="mt-0.5 block text-[0.75rem] leading-snug text-ink/55 line-clamp-2">
                         {notification.body}
                       </span>
                     )}
-                    <span className="mt-1 block text-[0.625rem] font-medium uppercase tracking-[0.08em] text-ink/35">
+                    <span className="mt-1 block text-[0.75rem] font-medium uppercase tracking-[0.08em] text-ink/35">
                       {relativeTime(notification.sentAt)}
                     </span>
                   </span>

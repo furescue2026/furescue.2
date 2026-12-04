@@ -179,7 +179,7 @@ export function ProfileEditDialog({
                 if (file) void uploadPhoto(file);
               }}
             />
-            <p className="mt-1.5 text-[0.625rem] text-ink/40">
+            <p className="mt-1.5 text-[0.75rem] text-ink/40">
               JPG, PNG, or WebP up to 5 MB.
             </p>
           </div>
@@ -189,7 +189,7 @@ export function ProfileEditDialog({
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-ink/[0.05] text-ink/45">
             <UserRound className="h-4 w-4" strokeWidth={1.8} />
           </span>
-          <p className="text-[0.6875rem] leading-[1.55] text-ink/50">
+          <p className="text-[0.75rem] leading-[1.55] text-ink/50">
             Update your own name and contact number. Email and role stay managed from Users
             &amp; access.
           </p>
@@ -197,7 +197,7 @@ export function ProfileEditDialog({
 
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
-            <span className="mb-1 block text-[0.6875rem] font-medium text-ink/60">
+            <span className="mb-1 block text-[0.75rem] font-medium text-ink/60">
               First name
             </span>
             <input
@@ -210,7 +210,7 @@ export function ProfileEditDialog({
             />
           </label>
           <label className="block">
-            <span className="mb-1 block text-[0.6875rem] font-medium text-ink/60">
+            <span className="mb-1 block text-[0.75rem] font-medium text-ink/60">
               Last name
             </span>
             <input
@@ -225,7 +225,7 @@ export function ProfileEditDialog({
         </div>
 
         <label className="block">
-          <span className="mb-1 block text-[0.6875rem] font-medium text-ink/60">
+          <span className="mb-1 block text-[0.75rem] font-medium text-ink/60">
             Middle name <span className="font-normal text-ink/35">(optional)</span>
           </span>
           <input
@@ -238,7 +238,7 @@ export function ProfileEditDialog({
         </label>
 
         <label className="block">
-          <span className="mb-1 block text-[0.6875rem] font-medium text-ink/60">
+          <span className="mb-1 block text-[0.75rem] font-medium text-ink/60">
             Phone number <span className="font-normal text-ink/35">(optional)</span>
           </span>
           <input

@@ -522,7 +522,7 @@ export function AnimalsConsole({
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
         <h2 className="text-[0.9375rem] font-semibold text-ink">All rescued animals</h2>
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 text-[0.6875rem] font-medium text-ink/45">
+          <span className="inline-flex items-center gap-1.5 text-[0.75rem] font-medium text-ink/45">
             <span className="h-1.5 w-1.5 rounded-full bg-moss" />
             {rows.length} shown
           </span>
@@ -626,7 +626,7 @@ export function AnimalsConsole({
         onConfirm={confirmAction}
       >
         {requiresReason && (
-          <label className="block text-[0.625rem] font-medium uppercase tracking-[0.1em] text-ink/40">
+          <label className="block text-[0.75rem] font-medium uppercase tracking-[0.1em] text-ink/40">
             Reason
             <textarea
               value={reason}
@@ -764,7 +764,7 @@ function AnimalCard({
             </dl>
           </div>
 
-          <div className="relative mt-2.5 flex items-center gap-3 border-t border-ink/[0.06] px-3 py-2 text-[0.625rem] text-ink/45">
+          <div className="relative mt-2.5 flex items-center gap-3 border-t border-ink/[0.06] px-3 py-2 text-[0.75rem] text-ink/45">
             <span className="inline-flex items-center gap-1">
               <Stethoscope className="h-3 w-3" strokeWidth={1.8} />
               {animal.healthRecords.length} medical notes
@@ -781,7 +781,7 @@ function AnimalCard({
 
         <div className="mt-auto flex items-center gap-2 border-t border-ink/[0.06] p-2.5">
           {animal.pending ? (
-            <span className="flex-1 rounded-lg bg-ink/[0.03] px-2.5 py-1.5 text-center text-[0.6875rem] font-medium text-ink/45">
+            <span className="flex-1 rounded-lg bg-ink/[0.03] px-2.5 py-1.5 text-center text-[0.75rem] font-medium text-ink/45">
               Adding to the registry…
             </span>
           ) : (
@@ -967,28 +967,28 @@ function AnimalDrawer({
                 {canGenerateModel && (
                   <div className="rounded-xl border border-[#c99a4e]/30 bg-[#c99a4e]/[0.06] p-3">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-[0.5625rem] font-semibold uppercase tracking-[0.14em] text-[#7a5212]">
+                      <p className="text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-[#7a5212]">
                         3D model
                       </p>
                       <Sparkles className="h-3.5 w-3.5 text-clay" strokeWidth={1.9} />
                     </div>
                     {animal.model3dUrl ? (
                       <>
-                        <p className="mt-1 text-[0.6875rem] text-ink/60">
+                        <p className="mt-1 text-[0.75rem] text-ink/60">
                           A 3D model is ready. Residents can view it in the mobile app.
                         </p>
                         <a
                           href={animal.model3dUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="mt-2 inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-clay underline-offset-2 hover:underline"
+                          className="mt-2 inline-flex items-center gap-1 text-[0.75rem] font-semibold text-clay underline-offset-2 hover:underline"
                         >
                           Open the 3D model
                           <ExternalLink className="h-2.5 w-2.5" strokeWidth={2} />
                         </a>
                       </>
                     ) : (
-                      <p className="mt-1 text-[0.6875rem] leading-[1.5] text-ink/55">
+                      <p className="mt-1 text-[0.75rem] leading-[1.5] text-ink/55">
                         Turn this animal&apos;s photo into a 3D model people can rotate in the app.
                       </p>
                     )}
@@ -1010,10 +1010,10 @@ function AnimalDrawer({
                 )}
 
                 <div className="rounded-xl border border-ink/[0.08] bg-ink/[0.012] p-3">
-                  <p className="text-[0.5625rem] font-semibold uppercase tracking-[0.14em] text-ink/40">
+                  <p className="text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-ink/40">
                     Progress
                   </p>
-                  <ul className="mt-2 space-y-1.5 text-[0.6875rem] text-ink/55">
+                  <ul className="mt-2 space-y-1.5 text-[0.75rem] text-ink/55">
                     <CareStep done={["rescued", "under_care", "available", "adoption_pending", "adopted"].includes(animal.lifecycleStatus)} label="Rescued and added" />
                     <CareStep done={["under_care", "available", "adoption_pending", "adopted"].includes(animal.lifecycleStatus)} label="At the city vet" />
                     <CareStep done={["available", "adoption_pending", "adopted"].includes(animal.lifecycleStatus)} label="Ready for adoption" />
@@ -1025,7 +1025,7 @@ function AnimalDrawer({
               <div className="space-y-4">
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-[0.5625rem] font-semibold uppercase tracking-[0.14em] text-ink/35">
+                    <h3 className="text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-ink/35">
                       About
                     </h3>
                     <Button
@@ -1058,7 +1058,7 @@ function AnimalDrawer({
 
                 {animal.description && (
                   <div>
-                    <h3 className="text-[0.5625rem] font-semibold uppercase tracking-[0.14em] text-ink/35">
+                    <h3 className="text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-ink/35">
                       Description
                     </h3>
                     <p className="mt-1.5 text-[0.8125rem] leading-[1.65] text-ink/65">
@@ -1068,7 +1068,7 @@ function AnimalDrawer({
                 )}
 
                 {(animal.sourceReport || animal.postedBy) && (
-                  <div className="space-y-1.5 text-[0.6875rem]">
+                  <div className="space-y-1.5 text-[0.75rem]">
                     {animal.sourceReport && (
                       <p className="flex items-center justify-between gap-2">
                         <span className="text-ink/40">Rescue report</span>
@@ -1094,21 +1094,21 @@ function AnimalDrawer({
 
                 <div className="rounded-xl border border-ink/[0.08] bg-white p-3.5">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-[0.5625rem] font-semibold uppercase tracking-[0.14em] text-ink/40">
+                    <p className="text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-ink/40">
                       Next steps
                     </p>
                     <Sparkles className="h-3.5 w-3.5 text-clay" strokeWidth={1.9} />
                   </div>
-                  <p className="mt-0.5 text-[0.625rem] text-ink/45">
+                  <p className="mt-0.5 text-[0.75rem] text-ink/45">
                     Choose what should happen to this animal next.
                   </p>
 
                   {needsHealthFirst ? (
                     <div className="mt-2.5 rounded-lg border border-[#c99a4e]/30 bg-[#c99a4e]/[0.07] p-2.5">
-                      <p className="text-[0.6875rem] font-semibold text-[#7a5212]">
+                      <p className="text-[0.75rem] font-semibold text-[#7a5212]">
                         Health details are needed first
                       </p>
-                      <p className="mt-0.5 text-[0.625rem] leading-[1.5] text-ink/55">
+                      <p className="mt-0.5 text-[0.75rem] leading-[1.5] text-ink/55">
                         Before this animal can be shown for adoption, add{" "}
                         {missingHealthText(readiness.missing)}.
                       </p>
@@ -1125,13 +1125,13 @@ function AnimalDrawer({
                   ) : (
                     workflowInfo && (
                       <div className="mt-2.5 rounded-lg border border-clay/25 bg-clay/[0.04] p-2.5">
-                        <p className="text-[0.5313rem] font-semibold uppercase tracking-[0.11em] text-clay">
+                        <p className="text-[0.75rem] font-semibold uppercase tracking-[0.11em] text-clay">
                           Recommended
                         </p>
                         <p className="mt-1 text-[0.75rem] font-semibold text-ink/80">
                           {workflowInfo.title}
                         </p>
-                        <p className="mt-0.5 text-[0.625rem] leading-[1.5] text-ink/50">
+                        <p className="mt-0.5 text-[0.75rem] leading-[1.5] text-ink/50">
                           {workflowInfo.hint}
                         </p>
                         <Button
@@ -1159,10 +1159,10 @@ function AnimalDrawer({
 
                   <div className="mt-3 flex items-start justify-between gap-3 border-t border-ink/[0.06] pt-2">
                     <div className="min-w-0">
-                      <p className="text-[0.625rem] font-medium text-ink/55">
+                      <p className="text-[0.75rem] font-medium text-ink/55">
                         No longer available?
                       </p>
-                      <p className="mt-0.5 text-[0.5625rem] leading-[1.4] text-ink/35">
+                      <p className="mt-0.5 text-[0.75rem] leading-[1.4] text-ink/35">
                         Hides this animal from the active lists. Medical history is kept.
                       </p>
                     </div>
@@ -1202,7 +1202,7 @@ function CareStep({ done, label }: { done: boolean; label: string }) {
   return (
     <li className="flex items-center gap-2">
       <span
-        className={`grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full text-[0.5rem] font-bold ${
+        className={`grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full text-[0.75rem] font-bold ${
           done ? "bg-moss text-white" : "bg-ink/[0.07] text-ink/30"
         }`}
       >
@@ -1224,10 +1224,10 @@ function MetaStat({
 }) {
   return (
     <div className={`min-w-0 ${align === "right" ? "text-right" : ""}`}>
-      <dt className="text-[0.5rem] font-medium uppercase tracking-[0.1em] text-ink/35">
+      <dt className="text-[0.75rem] font-medium uppercase tracking-[0.1em] text-ink/35">
         {label}
       </dt>
-      <dd className="mt-0.5 truncate text-[0.6875rem] font-medium text-ink/70">{value}</dd>
+      <dd className="mt-0.5 truncate text-[0.75rem] font-medium text-ink/70">{value}</dd>
     </div>
   );
 }
@@ -1235,7 +1235,7 @@ function MetaStat({
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[0.5rem] font-medium uppercase tracking-[0.1em] text-ink/35">
+      <dt className="text-[0.75rem] font-medium uppercase tracking-[0.1em] text-ink/35">
         {label}
       </dt>
       <dd className="mt-0.5 truncate text-[0.75rem] font-medium text-ink/75">{value}</dd>

@@ -2,7 +2,18 @@ import type { Prisma } from "../../generated/prisma/client.ts";
 import { prisma, type Db } from "../../db/prisma.ts";
 
 export const learningModuleInclude = {
-  lessons: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
+  lessons: {
+    orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+    select: {
+      id: true,
+      title: true,
+      contentType: true,
+      contentBody: true,
+      mediaUrl: true,
+      durationMinutes: true,
+      sortOrder: true,
+    },
+  },
 } satisfies Prisma.LearningModuleInclude;
 
 export class LearningRepository {
@@ -35,17 +46,6 @@ export class LearningRepository {
     return this.db.learningModule.findFirst({
       where: { id, deletedAt: null, isPublished: true },
       include: learningModuleInclude,
-    });
-  }
-
-  progressRows() {
-    return this.db.userLearningProgress.findMany({
-      select: {
-        userId: true,
-        lessonId: true,
-        status: true,
-        lesson: { select: { moduleId: true } },
-      },
     });
   }
 

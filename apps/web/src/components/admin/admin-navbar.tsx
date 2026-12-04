@@ -77,16 +77,16 @@ export function AdminNavbar({
           <span className="grid h-5 w-5 shrink-0 place-items-center rounded-md bg-clay/10 text-clay">
             <MessagesSquare className="h-3 w-3" strokeWidth={1.9} />
           </span>
-          <span className="shrink-0 text-[0.5625rem] font-semibold uppercase tracking-[0.14em] text-[#8a6420]">
+          <span className="shrink-0 text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-[#8a6420]">
             Community feed
           </span>
           <span aria-hidden="true" className="hidden h-3 w-px shrink-0 bg-ink/10 sm:block" />
-          <p className="min-w-0 flex-1 truncate text-[0.6875rem] text-ink/50">
+          <p className="min-w-0 flex-1 truncate text-[0.75rem] text-ink/50">
             Residents post animals for adoption. Review the feed and hide anything harmful.
           </p>
           <Link
             href="/admin/community"
-            className="group/cta inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#c99a4e]/40 bg-white/70 px-2.5 py-1 text-[0.625rem] font-medium text-[#7a5212] transition-colors hover:border-[#c99a4e]/70 hover:bg-white"
+            className="group/cta inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#c99a4e]/40 bg-white/70 px-2.5 py-1 text-[0.75rem] font-medium text-[#7a5212] transition-colors hover:border-[#c99a4e]/70 hover:bg-white"
           >
             Review feed
             <ArrowUpRight
@@ -139,7 +139,7 @@ export function AdminNavbar({
             <span className="block max-w-[180px] truncate text-[0.8125rem] font-medium leading-tight text-ink">
               {admin.fullName}
             </span>
-            <span className="block text-[0.6875rem] leading-tight text-ink/45">
+            <span className="block text-[0.75rem] leading-tight text-ink/45">
               Administrator
             </span>
           </span>
@@ -164,7 +164,7 @@ export function AdminNavbar({
               <p className="mt-0.5 truncate text-[0.75rem] leading-tight text-ink/50">
                 {admin.email}
               </p>
-              <span className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-moss/[0.08] px-2 py-0.5 text-[0.625rem] font-medium text-moss">
+              <span className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-moss/[0.08] px-2 py-0.5 text-[0.75rem] font-medium text-moss">
                 <ShieldCheck className="h-3 w-3" strokeWidth={2} />
                 Administrator access
               </span>

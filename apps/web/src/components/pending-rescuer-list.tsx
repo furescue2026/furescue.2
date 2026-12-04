@@ -99,14 +99,14 @@ export function PendingRescuerList({ rescuers }: { rescuers: PendingRescuer[] })
                   </p>
                 </div>
 
-                <span className="shrink-0 rounded-full bg-clay/10 px-2 py-0.5 text-[0.5625rem] font-semibold uppercase tracking-[0.08em] text-clay">
+                <span className="shrink-0 rounded-full bg-clay/10 px-2 py-0.5 text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-clay">
                   Pending
                 </span>
               </div>
 
               <div className="mt-3 flex items-center justify-between gap-3 border-t border-ink/[0.07] pt-2.5">
                 <div className="min-w-0">
-                  <p className="text-[0.5625rem] font-medium uppercase tracking-[0.1em] text-ink/35">
+                  <p className="text-[0.75rem] font-medium uppercase tracking-[0.1em] text-ink/35">
                     Applied
                   </p>
                   <p className="mt-0.5 text-[0.75rem] leading-tight text-ink/60">

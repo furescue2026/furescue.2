@@ -304,7 +304,7 @@ export function ReportActions({
                 >
                   <span className="min-w-0">
                     <span className="block text-[0.75rem] font-medium">{option.label}</span>
-                    <span className="block text-[0.625rem] text-ink/45">{option.hint}</span>
+                    <span className="block text-[0.75rem] text-ink/45">{option.hint}</span>
                   </span>
                   <span
                     aria-hidden="true"
@@ -362,7 +362,7 @@ export function ReportActions({
                         <span className="block truncate text-[0.75rem] font-medium">
                           {rescuer.fullName}
                         </span>
-                        <span className="block truncate text-[0.625rem] text-ink/45">
+                        <span className="block truncate text-[0.75rem] text-ink/45">
                           {rescuer.email}
                         </span>
                       </span>

@@ -175,7 +175,7 @@ export function UsersTable({ rows, currentUserId }: UsersTableProps) {
       <div className="overflow-x-auto rounded-lg border border-ink/[0.07]">
         <table className="w-full min-w-[620px] border-collapse text-left">
           <thead>
-            <tr className="border-b border-ink/[0.07] bg-ink/[0.015] text-[0.625rem] uppercase tracking-[0.08em] text-ink/40">
+            <tr className="border-b border-ink/[0.07] bg-ink/[0.015] text-[0.75rem] uppercase tracking-[0.08em] text-ink/40">
               <th className="px-3 py-2.5 font-semibold">User</th>
               <th className="hidden px-3 py-2.5 font-semibold md:table-cell">Role</th>
               <th className="hidden px-3 py-2.5 font-semibold lg:table-cell">Barangay</th>
@@ -222,7 +222,7 @@ export function UsersTable({ rows, currentUserId }: UsersTableProps) {
                             </Badge>
                           )}
                         </span>
-                        <span className="block truncate text-[0.6875rem] text-ink/45">
+                        <span className="block truncate text-[0.75rem] text-ink/45">
                           {row.email}
                         </span>
                       </span>
@@ -255,13 +255,13 @@ export function UsersTable({ rows, currentUserId }: UsersTableProps) {
                           event.stopPropagation();
                           action.run();
                         }}
-                        className={`inline-flex h-7 items-center gap-1 rounded-md px-2 text-[0.6875rem] font-medium transition-colors ${action.className}`}
+                        className={`inline-flex h-7 items-center gap-1 rounded-md px-2 text-[0.75rem] font-medium transition-colors ${action.className}`}
                       >
                         <ActionIcon className="h-3 w-3" strokeWidth={2} />
                         {action.label}
                       </button>
                     ) : (
-                      <span className="text-[0.6875rem] text-ink/25">—</span>
+                      <span className="text-[0.75rem] text-ink/25">—</span>
                     )}
                   </td>
                 </tr>

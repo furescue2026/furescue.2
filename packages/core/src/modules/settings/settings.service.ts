@@ -17,19 +17,6 @@ import type {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Keeps a hostname recognizable without revealing credentials or full hosts. */
-function maskHost(raw: string | undefined): string | null {
-  if (!raw) return null;
-  try {
-    const hostname = new URL(raw).hostname;
-    const [head = "", ...rest] = hostname.split(".");
-    if (rest.length <= 1) return "****";
-    return `${head.slice(0, 2)}****.${rest.join(".")}`;
-  } catch {
-    return null;
-  }
-}
-
 function supabaseConfigured(): boolean {
   return Boolean(
     env.NEXT_PUBLIC_SUPABASE_URL &&
@@ -189,35 +176,32 @@ export class SettingsService {
   }
 
   private integrationRows(storageConfigured: boolean, realtimeConfigured: boolean): IntegrationRow[] {
-    const supabaseHost = maskHost(env.NEXT_PUBLIC_SUPABASE_URL);
-    const databaseHost = maskHost(env.DATABASE_URL);
-    const hasAnon = Boolean(
-      env.NEXT_PUBLIC_SUPABASE_ANON_KEY || env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
-    );
-    const hasServiceRole = Boolean(env.SUPABASE_SERVICE_ROLE_KEY);
-
     const state = (ready: boolean): ProbeState => (ready ? "ok" : "warn");
 
     return [
       {
-        label: "Supabase project",
-        value: supabaseHost ?? "Not configured",
-        state: state(Boolean(supabaseHost)),
-        hint: supabaseHost
-          ? "Project host used for storage and realtime broadcast"
-          : "Set NEXT_PUBLIC_SUPABASE_URL to enable storage and realtime",
+        label: "Web framework",
+        value: "Next.js 16",
+        state: state(true),
+        hint: "App Router server components, layouts, and API route handlers",
       },
       {
-        label: "Supabase anon key",
-        value: hasAnon ? "Configured" : "Missing",
-        state: state(hasAnon),
-        hint: "Browser-safe key; the value is never displayed",
+        label: "UI runtime",
+        value: "React 19 + Tailwind 4",
+        state: state(true),
+        hint: "Admin console components, charts, and the FuRescue design tokens",
       },
       {
-        label: "Service role key",
-        value: hasServiceRole ? "Configured" : "Missing",
-        state: state(hasServiceRole),
-        hint: "Server-only key used for privileged jobs and broadcasts",
+        label: "Database",
+        value: "Supabase PostgreSQL",
+        state: state(Boolean(env.DATABASE_URL)),
+        hint: "Primary datastore; credentials and the connection string stay hidden",
+      },
+      {
+        label: "ORM",
+        value: "Prisma 7",
+        state: state(true),
+        hint: "Typed queries, migrations, and the shared schema",
       },
       {
         label: "Storage bucket",
@@ -232,22 +216,46 @@ export class SettingsService {
         hint: "Powers live audit, messaging, and notification refresh",
       },
       {
-        label: "Database host",
-        value: databaseHost ?? "Configured",
-        state: state(Boolean(env.DATABASE_URL)),
-        hint: "Host only; credentials and the connection string stay hidden",
+        label: "Authentication",
+        value: "JWT (HS256)",
+        state: state(true),
+        hint: "Access tokens verified by the web and Expo route handlers",
       },
       {
         label: "Session lifetime",
         value: env.JWT_EXPIRES_IN,
-        state: "ok",
+        state: state(true),
         hint: "Signed-in admins re-authenticate when the token expires",
       },
       {
+        label: "Maps",
+        value: "Leaflet 1.9",
+        state: state(true),
+        hint: "Interactive rescue operations and report location maps",
+      },
+      {
         label: "Map tiles",
-        value: "OpenStreetMap",
-        state: "ok",
-        hint: "Used by the rescue operations map",
+        value: "Esri World Street Map",
+        state: state(true),
+        hint: "ArcGIS street tiles served with OpenStreetMap attribution",
+      },
+      {
+        label: "Validation",
+        value: "Zod 4",
+        state: state(true),
+        hint: "Shared request, form, and service contracts",
+      },
+      {
+        label: "Icons & motion",
+        value: "Lucide + Framer Motion",
+        state: state(true),
+        hint: "Admin icon set and the public landing page animations",
+      },
+      {
+        label: "Mobile app",
+        value: "Expo SDK 58",
+        state: state(true),
+        hint: "React Native client for residents and rescuers",
       },
     ];
   }

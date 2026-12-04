@@ -369,7 +369,7 @@ export function AnimalIntakeDialog({
       eyebrow="New animal"
       title="Add a rescued animal"
       meta={
-        <span className="text-[0.6875rem] text-ink/45">
+        <span className="text-[0.75rem] text-ink/45">
           A unique animal code is created when you save.
         </span>
       }
@@ -409,7 +409,7 @@ export function AnimalIntakeDialog({
                     }`}
                   >
                     <span
-                      className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[0.5625rem] font-bold ${
+                      className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[0.75rem] font-bold ${
                         done
                           ? "bg-moss text-white"
                           : active
@@ -420,7 +420,7 @@ export function AnimalIntakeDialog({
                       {done ? <Check className="h-2.5 w-2.5" strokeWidth={3} /> : index + 1}
                     </span>
                     <span
-                      className={`truncate text-[0.6875rem] font-medium ${
+                      className={`truncate text-[0.75rem] font-medium ${
                         active ? "text-ink" : done ? "text-ink/60" : "text-ink/35"
                       }`}
                     >
@@ -445,7 +445,7 @@ export function AnimalIntakeDialog({
               <h3 className="text-[0.8125rem] font-semibold text-ink">
                 {STEPS[step]!.label}
               </h3>
-              <p className="mt-0.5 text-[0.6875rem] leading-[1.5] text-ink/45">
+              <p className="mt-0.5 text-[0.75rem] leading-[1.5] text-ink/45">
                 {STEPS[step]!.hint}
               </p>
             </div>
@@ -522,14 +522,14 @@ export function AnimalIntakeDialog({
               {hasRescueReports && origin === "rescue_report" && (
                 <div className="mt-4">
                   <div className="flex items-baseline justify-between gap-2">
-                    <p className="text-[0.6875rem] font-medium text-ink/60">
+                    <p className="text-[0.75rem] font-medium text-ink/60">
                       Rescued reports
                     </p>
-                    <span className="text-[0.625rem] text-ink/35">
+                    <span className="text-[0.75rem] text-ink/35">
                       {rescueReports.length} waiting for intake
                     </span>
                   </div>
-                  <p className="mt-0.5 text-[0.625rem] text-ink/40">
+                  <p className="mt-0.5 text-[0.75rem] text-ink/40">
                     Pick the rescue case this animal came from. Only reports marked
                     rescued and not yet added are shown.
                   </p>
@@ -567,17 +567,17 @@ export function AnimalIntakeDialog({
 
                               <span className="min-w-0 flex-1">
                                 <span className="flex flex-wrap items-center gap-1.5">
-                                  <span className="font-mono text-[0.625rem] font-semibold text-ink/70">
+                                  <span className="font-mono text-[0.75rem] font-semibold text-ink/70">
                                     {report.reportCode}
                                   </span>
-                                  <span className="rounded bg-[#1f7a4d]/10 px-1 py-0.5 text-[0.5rem] font-semibold uppercase tracking-[0.06em] text-[#1f7a4d]">
+                                  <span className="rounded bg-[#1f7a4d]/10 px-1 py-0.5 text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-[#1f7a4d]">
                                     Rescued
                                   </span>
                                 </span>
-                                <span className="mt-0.5 line-clamp-2 block text-[0.625rem] leading-[1.4] text-ink/50">
+                                <span className="mt-0.5 line-clamp-2 block text-[0.75rem] leading-[1.4] text-ink/50">
                                   {report.description}
                                 </span>
-                                <span className="mt-1 flex items-center gap-1 text-[0.5625rem] text-ink/35">
+                                <span className="mt-1 flex items-center gap-1 text-[0.75rem] text-ink/35">
                                   <MapPin className="h-2.5 w-2.5 shrink-0" strokeWidth={1.9} />
                                   <span className="truncate">
                                     {place || "Location not recorded"}
@@ -670,7 +670,7 @@ export function AnimalIntakeDialog({
 
             <div className={step === 2 ? "block" : "hidden"}>
               <div>
-                <p className="text-[0.6875rem] font-medium text-ink/60">
+                <p className="text-[0.75rem] font-medium text-ink/60">
                   Photo <span className="font-normal text-ink/35">· 1 image</span>
                 </p>
 
@@ -693,7 +693,7 @@ export function AnimalIntakeDialog({
                       <p className="truncate text-[0.75rem] font-medium text-ink/75">
                         {photo.file.name}
                       </p>
-                      <p className="text-[0.625rem] text-ink/40">
+                      <p className="text-[0.75rem] text-ink/40">
                         {(photo.file.size / 1024).toFixed(0)} KB · ready to upload
                       </p>
                     </div>
@@ -718,7 +718,7 @@ export function AnimalIntakeDialog({
                       <p className="truncate text-[0.75rem] font-medium text-ink/75">
                         From {selectedReport?.reportCode ?? "the rescue report"}
                       </p>
-                      <p className="text-[0.625rem] text-ink/40">
+                      <p className="text-[0.75rem] text-ink/40">
                         This photo will be reused for the animal.
                       </p>
                     </div>
@@ -745,7 +745,7 @@ export function AnimalIntakeDialog({
                       <span className="block text-[0.75rem] font-medium text-ink/70">
                         Attach a photo
                       </span>
-                      <span className="block text-[0.625rem] text-ink/40">
+                      <span className="block text-[0.75rem] text-ink/40">
                         PNG, JPG, or WebP up to 5 MB. Only one photo per animal.
                       </span>
                     </span>
@@ -753,7 +753,7 @@ export function AnimalIntakeDialog({
                 )}
 
                 {errors.photo && (
-                  <p className="mt-1 text-[0.625rem] font-medium text-[#b42318]">{errors.photo}</p>
+                  <p className="mt-1 text-[0.75rem] font-medium text-[#b42318]">{errors.photo}</p>
                 )}
               </div>
 
@@ -773,7 +773,7 @@ export function AnimalIntakeDialog({
         </ScrollArea>
 
         <div className="flex items-center justify-between gap-2 border-t border-ink/[0.07] bg-white px-4 py-3">
-          <span className="hidden items-center gap-1.5 text-[0.6875rem] text-ink/40 sm:inline-flex">
+          <span className="hidden items-center gap-1.5 text-[0.75rem] text-ink/40 sm:inline-flex">
             <PawPrint className="h-3 w-3" strokeWidth={1.9} />
             Step {step + 1} of {STEPS.length}
           </span>
@@ -830,12 +830,12 @@ function Field({
 }) {
   return (
     <label className={`block min-w-0 ${className}`}>
-      <span className="text-[0.6875rem] font-medium text-ink/60">{label}</span>
+      <span className="text-[0.75rem] font-medium text-ink/60">{label}</span>
       {children}
       {error ? (
-        <span className="mt-1 block text-[0.625rem] font-medium text-[#b42318]">{error}</span>
+        <span className="mt-1 block text-[0.75rem] font-medium text-[#b42318]">{error}</span>
       ) : hint ? (
-        <span className="mt-1 block text-[0.625rem] text-ink/35">{hint}</span>
+        <span className="mt-1 block text-[0.75rem] text-ink/35">{hint}</span>
       ) : null}
     </label>
   );

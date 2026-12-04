@@ -141,12 +141,12 @@ function Breakdown({
           <li key={stage.status}>
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-[0.75rem] text-ink/60">{stage.label}</span>
-              <span className="font-mono text-[0.6875rem] tabular-nums text-ink/45">{value}</span>
+              <span className="font-mono text-[0.75rem] tabular-nums text-ink/45">{value}</span>
             </div>
             <Tooltip
               content={
                 <>
-                  <span className="block text-[0.625rem] font-medium uppercase tracking-[0.08em] text-paper/50">
+                  <span className="block text-[0.75rem] font-medium uppercase tracking-[0.08em] text-paper/50">
                     {stage.label}
                   </span>
                   <span className="block text-[0.8125rem] font-semibold text-paper">
@@ -440,7 +440,7 @@ export default async function AdminDashboardPage() {
               <div className="flex min-w-0 items-center gap-2.5">
                 <h2 className="truncate text-[0.9375rem] font-semibold text-ink">Rescuer approvals</h2>
                 {rescuers.length > 0 && (
-                  <span className="shrink-0 rounded-full bg-clay/10 px-2 py-0.5 text-[0.625rem] font-semibold text-clay">
+                  <span className="shrink-0 rounded-full bg-clay/10 px-2 py-0.5 text-[0.75rem] font-semibold text-clay">
                     {rescuers.length} waiting
                   </span>
                 )}
@@ -458,7 +458,7 @@ export default async function AdminDashboardPage() {
               <PendingRescuerList rescuers={latestRescuers} />
             </div>
 
-            <p className="border-t border-ink/[0.07] px-4 py-2.5 text-[0.6875rem] leading-[1.5] text-ink/40">
+            <p className="border-t border-ink/[0.07] px-4 py-2.5 text-[0.75rem] leading-[1.5] text-ink/40">
               Showing the latest applications. Approved volunteers can sign in immediately.
             </p>
           </section>
@@ -478,7 +478,7 @@ export default async function AdminDashboardPage() {
 
           <div className="flex-1 px-4 py-3.5">
             <div className="mb-3 flex items-baseline justify-between">
-              <span className="text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-ink/35">
+              <span className="text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-ink/35">
                 Accounts by role
               </span>
               <span className="text-[0.8125rem] font-semibold tabular-nums text-ink">
@@ -491,11 +491,11 @@ export default async function AdminDashboardPage() {
           <div className="grid grid-cols-2 divide-x divide-ink/[0.07] border-t border-ink/[0.07]">
             <div className="px-4 py-3">
               <p className="font-display text-[1.35rem] leading-none text-ink">{barangayCount}</p>
-              <p className="mt-1 text-[0.6875rem] text-ink/45">Barangays covered</p>
+              <p className="mt-1 text-[0.75rem] text-ink/45">Barangays covered</p>
             </div>
             <div className="px-4 py-3">
               <p className="font-display text-[1.35rem] leading-none text-ink">{totalAnimals}</p>
-              <p className="mt-1 text-[0.6875rem] text-ink/45">Animals on record</p>
+              <p className="mt-1 text-[0.75rem] text-ink/45">Animals on record</p>
             </div>
           </div>
           </section>

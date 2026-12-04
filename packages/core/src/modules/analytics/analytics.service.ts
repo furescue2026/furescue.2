@@ -137,6 +137,13 @@ interface Computed {
   followups: Awaited<ReturnType<AnalyticsRepository["followups"]>>;
 }
 
+/** The overview only needs counts, timestamps, and barangay ids. */
+interface OverviewData {
+  reports: Awaited<ReturnType<AnalyticsRepository["overviewReports"]>>;
+  rescues: Awaited<ReturnType<AnalyticsRepository["overviewRescues"]>>;
+  adoptions: Awaited<ReturnType<AnalyticsRepository["overviewAdoptions"]>>;
+}
+
 export class AnalyticsService {
   constructor(private readonly repo: AnalyticsRepository = analyticsRepository) {}
 
@@ -150,7 +157,16 @@ export class AnalyticsService {
     return { reports, rescues, adoptions, followups };
   }
 
-  private overview(data: Computed, filters: AnalyticsFilters) {
+  private async fetchOverview(filters: AnalyticsFilters): Promise<OverviewData> {
+    const [reports, rescues, adoptions] = await Promise.all([
+      this.repo.overviewReports(filters),
+      this.repo.overviewRescues(filters),
+      this.repo.overviewAdoptions(filters),
+    ]);
+    return { reports, rescues, adoptions };
+  }
+
+  private overview(data: OverviewData, filters: AnalyticsFilters) {
     const { reports, rescues, adoptions } = data;
     const adopted = adoptions.filter(
       (row) => ADOPTED.has(row.status) || row.releaseDate != null,
@@ -184,7 +200,7 @@ export class AnalyticsService {
     };
   }
 
-  private activitySeries(data: Computed, filters: AnalyticsFilters) {
+  private activitySeries(data: OverviewData, filters: AnalyticsFilters) {
     const monthly = filters.to.getTime() - filters.from.getTime() > 120 * DAY;
     const buckets = buildBuckets(filters.from, filters.to, monthly);
     const index = new Map(buckets.map((bucket, position) => [bucket.key, position]));
@@ -586,7 +602,7 @@ export class AnalyticsService {
 
     const [current, prior, barangays, generated] = await Promise.all([
       this.fetchData(filters),
-      this.fetchData(previousFilters),
+      this.fetchOverview(previousFilters),
       this.repo.listBarangays(),
       this.repo.generatedReports(),
     ]);

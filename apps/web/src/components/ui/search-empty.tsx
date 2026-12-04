@@ -53,7 +53,7 @@ export function SearchEmpty({
       {description && (
         <p
           className={`mt-1 max-w-[40ch] leading-[1.55] text-ink/55 ${
-            compact ? "text-[0.6875rem]" : "text-[0.8125rem]"
+            compact ? "text-[0.75rem]" : "text-[0.8125rem]"
           }`}
         >
           {description}

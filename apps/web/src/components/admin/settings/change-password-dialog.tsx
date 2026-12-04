@@ -1,6 +1,6 @@
 "use client";
 
-import { KeyRound } from "lucide-react";
+import { Eye, EyeOff, KeyRound } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,58 @@ import { useToast } from "@/components/ui/toast";
 
 const INPUT =
   "h-9 w-full rounded-lg border border-ink/12 bg-white px-3 text-[0.8125rem] text-ink outline-none transition-colors placeholder:text-ink/30 focus:border-clay/50 focus:ring-2 focus:ring-clay/15";
+
+function PasswordField({
+  label,
+  value,
+  onChange,
+  autoComplete,
+  minLength,
+  maxLength,
+  hint,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  autoComplete: string;
+  minLength?: number;
+  maxLength?: number;
+  hint?: React.ReactNode;
+}) {
+  const [visible, setVisible] = useState(false);
+
+  return (
+    <label className="block">
+      <span className="mb-1 block text-[0.75rem] font-medium text-ink/60">{label}</span>
+      <span className="relative block">
+        <input
+          type={visible ? "text" : "password"}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          autoComplete={autoComplete}
+          required
+          minLength={minLength}
+          maxLength={maxLength}
+          className={`${INPUT} pr-10`}
+        />
+        <button
+          type="button"
+          onClick={() => setVisible((current) => !current)}
+          aria-label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
+          aria-pressed={visible}
+          className="absolute right-1 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-md text-ink/35 transition-colors hover:bg-ink/[0.05] hover:text-ink/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay/30"
+        >
+          {visible ? (
+            <EyeOff className="h-4 w-4" strokeWidth={1.8} />
+          ) : (
+            <Eye className="h-4 w-4" strokeWidth={1.8} />
+          )}
+        </button>
+      </span>
+      {hint}
+    </label>
+  );
+}
 
 export function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
   const toast = useToast();
@@ -86,58 +138,37 @@ export function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-ink/[0.05] text-ink/45">
             <KeyRound className="h-4 w-4" strokeWidth={1.8} />
           </span>
-          <p className="text-[0.6875rem] leading-[1.55] text-ink/50">
+          <p className="text-[0.75rem] leading-[1.55] text-ink/50">
             Enter your previous password, then choose a new one and retype it to confirm. You
             stay signed in on this device.
           </p>
         </div>
 
-        <label className="block">
-          <span className="mb-1 block text-[0.6875rem] font-medium text-ink/60">
-            Previous password
-          </span>
-          <input
-            type="password"
-            value={currentPassword}
-            onChange={(event) => setCurrentPassword(event.target.value)}
-            autoComplete="current-password"
-            required
-            className={INPUT}
-          />
-        </label>
+        <PasswordField
+          label="Previous password"
+          value={currentPassword}
+          onChange={setCurrentPassword}
+          autoComplete="current-password"
+        />
 
-        <label className="block">
-          <span className="mb-1 block text-[0.6875rem] font-medium text-ink/60">
-            New password
-          </span>
-          <input
-            type="password"
-            value={newPassword}
-            onChange={(event) => setNewPassword(event.target.value)}
-            autoComplete="new-password"
-            required
-            minLength={8}
-            maxLength={72}
-            className={INPUT}
-          />
-          <PasswordStrength password={newPassword} />
-        </label>
+        <PasswordField
+          label="New password"
+          value={newPassword}
+          onChange={setNewPassword}
+          autoComplete="new-password"
+          minLength={8}
+          maxLength={72}
+          hint={<PasswordStrength password={newPassword} />}
+        />
 
-        <label className="block">
-          <span className="mb-1 block text-[0.6875rem] font-medium text-ink/60">
-            Retype new password
-          </span>
-          <input
-            type="password"
-            value={confirmPassword}
-            onChange={(event) => setConfirmPassword(event.target.value)}
-            autoComplete="new-password"
-            required
-            minLength={8}
-            maxLength={72}
-            className={INPUT}
-          />
-        </label>
+        <PasswordField
+          label="Retype new password"
+          value={confirmPassword}
+          onChange={setConfirmPassword}
+          autoComplete="new-password"
+          minLength={8}
+          maxLength={72}
+        />
 
         <FormAlert message={error} />
 

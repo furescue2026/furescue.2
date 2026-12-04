@@ -123,17 +123,19 @@ export class AuditRepository {
     return this.db.auditLog.findFirst({ where: { id }, include: auditLogInclude });
   }
 
-  async summary(query: ListAuditQuery): Promise<AuditSummary> {
+  async summary(
+    query: ListAuditQuery,
+  ): Promise<Omit<AuditSummary, "total">> {
     const where = buildAuditWhere(query);
-    const [total, actors, sensitive, last] = await Promise.all([
-      this.db.auditLog.count({ where }),
-      this.db.auditLog.findMany({ where, distinct: ["userId"], select: { userId: true } }),
+    const [actors, sensitive, last] = await Promise.all([
+      this.db.auditLog.findMany({
+        where: { AND: [where, { userId: { not: null } }] },
+        distinct: ["userId"],
+        select: { userId: true },
+      }),
       this.db.auditLog.count({
         where: {
-          AND: [
-            where,
-            { action: { in: [...AUDIT_SENSITIVE_ACTIONS] } },
-          ],
+          AND: [where, { action: { in: [...AUDIT_SENSITIVE_ACTIONS] } }],
         },
       }),
       this.db.auditLog.findFirst({
@@ -144,11 +146,14 @@ export class AuditRepository {
     ]);
 
     return {
-      total,
-      activeActors: actors.filter((row) => row.userId !== null).length,
+      activeActors: actors.length,
       sensitive,
       lastActivity: last?.createdAt.toISOString() ?? null,
     };
+  }
+
+  count(query: ListAuditQuery) {
+    return this.db.auditLog.count({ where: buildAuditWhere(query) });
   }
 
   async facets(query: ListAuditQuery): Promise<AuditFacets> {

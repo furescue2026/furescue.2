@@ -133,7 +133,7 @@ export function AnimalDetailsDialog({
       eyebrow={`Edit · ${animal.animalCode}`}
       title="Edit animal details"
       meta={
-        <span className="text-[0.6875rem] text-ink/45">
+        <span className="text-[0.75rem] text-ink/45">
           Changes are saved in the background.
         </span>
       }
@@ -266,7 +266,7 @@ function Field({
 }) {
   return (
     <label className={`block min-w-0 ${className}`}>
-      <span className="text-[0.6875rem] font-medium text-ink/60">{label}</span>
+      <span className="text-[0.75rem] font-medium text-ink/60">{label}</span>
       {children}
     </label>
   );

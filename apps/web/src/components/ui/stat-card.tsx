@@ -55,7 +55,7 @@ export function StatCard({
   const content = (
     <>
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-ink/40 transition-colors group-hover:text-ink/55">
+        <p className="text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-ink/40 transition-colors group-hover:text-ink/55">
           {label}
         </p>
         <span

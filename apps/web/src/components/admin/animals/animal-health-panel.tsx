@@ -56,10 +56,10 @@ function SectionCard({
             <Icon className="h-3.5 w-3.5" strokeWidth={2} />
           </span>
           <div className="min-w-0">
-            <h3 className="text-[0.625rem] font-semibold uppercase tracking-[0.13em] text-ink/70">
+            <h3 className="text-[0.75rem] font-semibold uppercase tracking-[0.13em] text-ink/70">
               {title}
             </h3>
-            <p className="mt-0.5 truncate text-[0.5625rem] text-ink/40">{subtitle}</p>
+            <p className="mt-0.5 truncate text-[0.75rem] text-ink/40">{subtitle}</p>
           </div>
         </div>
         <Button size="xs" variant="primary" onClick={onAdd} className="shrink-0">
@@ -100,10 +100,10 @@ function IconButton({
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <span className="inline-flex min-w-0 max-w-full items-baseline gap-1">
-      <span className="shrink-0 text-[0.5313rem] uppercase tracking-[0.09em] text-ink/35">
+      <span className="shrink-0 text-[0.75rem] uppercase tracking-[0.09em] text-ink/35">
         {label}
       </span>
-      <span className="truncate text-[0.6563rem] text-ink/60">{value}</span>
+      <span className="truncate text-[0.75rem] text-ink/60">{value}</span>
     </span>
   );
 }
@@ -277,7 +277,7 @@ export function AnimalHealthPanel({
                     <span className="font-display text-[2rem] leading-none text-ink tabular-nums">
                       {latestHeartRate.heartRateBpm}
                     </span>
-                    <span className="mb-1 text-[0.6875rem] font-medium text-ink/40">bpm</span>
+                    <span className="mb-1 text-[0.75rem] font-medium text-ink/40">bpm</span>
                     <Badge
                       tone={latestHeartRate.isFlagged ? "danger" : "success"}
                       surface="light"
@@ -286,7 +286,7 @@ export function AnimalHealthPanel({
                       {latestHeartRate.isFlagged ? "Flagged" : "In range"}
                     </Badge>
                   </div>
-                  <p className="mt-1.5 text-[0.625rem] text-ink/40">
+                  <p className="mt-1.5 text-[0.75rem] text-ink/40">
                     Normal range {range.min}–{range.max} bpm
                     {latestHeartRate.measurementContext
                       ? ` · ${humanize(latestHeartRate.measurementContext)}`
@@ -294,10 +294,10 @@ export function AnimalHealthPanel({
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-[0.5313rem] uppercase tracking-[0.09em] text-ink/35">
+                  <p className="text-[0.75rem] uppercase tracking-[0.09em] text-ink/35">
                     Last measured
                   </p>
-                  <p className="mt-0.5 text-[0.6563rem] text-ink/60">
+                  <p className="mt-0.5 text-[0.75rem] text-ink/60">
                     {formatDateTime(latestHeartRate.measuredAt)}
                   </p>
                 </div>
@@ -316,7 +316,7 @@ export function AnimalHealthPanel({
                     style={{ left: `${markerPosition}%` }}
                   />
                 </div>
-                <div className="mt-1.5 flex justify-between text-[0.5313rem] text-ink/35">
+                <div className="mt-1.5 flex justify-between text-[0.75rem] text-ink/35">
                   <span>{range.min} bpm</span>
                   <span>{range.max} bpm</span>
                 </div>
@@ -324,8 +324,8 @@ export function AnimalHealthPanel({
             </>
           ) : (
             <div className="rounded-lg border border-dashed border-ink/[0.1] px-3 py-5 text-center">
-              <p className="text-[0.6875rem] font-medium text-ink/55">No readings yet</p>
-              <p className="mt-0.5 text-[0.625rem] text-ink/35">
+              <p className="text-[0.75rem] font-medium text-ink/55">No readings yet</p>
+              <p className="mt-0.5 text-[0.75rem] text-ink/35">
                 Log a resting heart rate to start the baseline.
               </p>
             </div>
@@ -347,7 +347,7 @@ export function AnimalHealthPanel({
                       }`}
                     />
                     <span
-                      className={`truncate text-[0.6875rem] ${
+                      className={`truncate text-[0.75rem] ${
                         reading.isFlagged
                           ? "font-semibold text-[#991b1b]"
                           : "text-ink/65"
@@ -360,7 +360,7 @@ export function AnimalHealthPanel({
                     </span>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    <span className="text-[0.625rem] text-ink/35">
+                    <span className="text-[0.75rem] text-ink/35">
                       {formatDateTime(reading.measuredAt)}
                     </span>
                     <IconButton
@@ -417,8 +417,8 @@ export function AnimalHealthPanel({
             <span className="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-ink/[0.04] text-ink/35">
               <ShieldCheck className="h-4 w-4" strokeWidth={1.8} />
             </span>
-            <p className="mt-2 text-[0.6875rem] font-medium text-ink/55">No vaccinations yet</p>
-            <p className="mt-0.5 text-[0.625rem] text-ink/35">
+            <p className="mt-2 text-[0.75rem] font-medium text-ink/55">No vaccinations yet</p>
+            <p className="mt-0.5 text-[0.75rem] text-ink/35">
               Add the first vaccine to keep the schedule on track.
             </p>
           </div>
@@ -439,7 +439,7 @@ export function AnimalHealthPanel({
                       {vaccination.vaccineName}
                     </p>
                     {vaccination.doseNumber ? (
-                      <span className="rounded bg-ink/[0.05] px-1 py-0.5 text-[0.5625rem] font-semibold text-ink/45">
+                      <span className="rounded bg-ink/[0.05] px-1 py-0.5 text-[0.75rem] font-semibold text-ink/45">
                         dose {vaccination.doseNumber}
                       </span>
                     ) : null}
@@ -454,28 +454,28 @@ export function AnimalHealthPanel({
 
                   <dl className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3">
                     <div>
-                      <dt className="text-[0.5rem] uppercase tracking-[0.09em] text-ink/35">
+                      <dt className="text-[0.75rem] uppercase tracking-[0.09em] text-ink/35">
                         Given
                       </dt>
-                      <dd className="text-[0.625rem] text-ink/60">
+                      <dd className="text-[0.75rem] text-ink/60">
                         {formatDate(vaccination.dateGiven)}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-[0.5rem] uppercase tracking-[0.09em] text-ink/35">
+                      <dt className="text-[0.75rem] uppercase tracking-[0.09em] text-ink/35">
                         Next due
                       </dt>
-                      <dd className="text-[0.625rem] text-ink/60">
+                      <dd className="text-[0.75rem] text-ink/60">
                         {vaccination.nextDueDate
                           ? formatDate(vaccination.nextDueDate)
                           : "Not scheduled"}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-[0.5rem] uppercase tracking-[0.09em] text-ink/35">
+                      <dt className="text-[0.75rem] uppercase tracking-[0.09em] text-ink/35">
                         Batch
                       </dt>
-                      <dd className="truncate text-[0.625rem] text-ink/60">
+                      <dd className="truncate text-[0.75rem] text-ink/60">
                         {vaccination.batchLotNo || "—"}
                       </dd>
                     </div>
@@ -537,8 +537,8 @@ export function AnimalHealthPanel({
             <span className="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-ink/[0.04] text-ink/35">
               <Stethoscope className="h-4 w-4" strokeWidth={1.8} />
             </span>
-            <p className="mt-2 text-[0.6875rem] font-medium text-ink/55">No medical notes yet</p>
-            <p className="mt-0.5 text-[0.625rem] text-ink/35">
+            <p className="mt-2 text-[0.75rem] font-medium text-ink/55">No medical notes yet</p>
+            <p className="mt-0.5 text-[0.75rem] text-ink/35">
               Notes from checkups, treatments, and surgeries appear here.
             </p>
           </div>
@@ -553,7 +553,7 @@ export function AnimalHealthPanel({
                       {humanize(record.recordType)}
                     </p>
                     <div className="flex shrink-0 items-center gap-1.5">
-                      <p className="text-[0.5625rem] uppercase tracking-[0.06em] text-ink/35">
+                      <p className="text-[0.75rem] uppercase tracking-[0.06em] text-ink/35">
                         {formatDate(record.recordDate)}
                       </p>
                       <IconButton
@@ -589,7 +589,7 @@ export function AnimalHealthPanel({
                     </div>
                   </div>
                   {record.diagnosis && (
-                    <p className="mt-1 text-[0.6875rem] leading-[1.5] text-ink/60">
+                    <p className="mt-1 text-[0.75rem] leading-[1.5] text-ink/60">
                       {record.diagnosis}
                     </p>
                   )}
@@ -607,7 +607,7 @@ export function AnimalHealthPanel({
                     </div>
                   )}
                   {record.remarks && (
-                    <p className="mt-1.5 text-[0.625rem] leading-[1.5] text-ink/40">
+                    <p className="mt-1.5 text-[0.75rem] leading-[1.5] text-ink/40">
                       {record.remarks}
                     </p>
                   )}

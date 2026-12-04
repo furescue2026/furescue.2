@@ -100,7 +100,7 @@ export function ReportsConsole({ reports }: ReportsConsoleProps) {
         />
       ) : (
         <>
-          <p className="px-4 pt-1 text-[0.6875rem] text-ink/40">
+          <p className="px-4 pt-1 text-[0.75rem] text-ink/40">
             Showing {first}–{last} of {filtered.length}
           </p>
 

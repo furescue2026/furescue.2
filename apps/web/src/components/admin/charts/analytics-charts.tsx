@@ -26,7 +26,7 @@ function FloatingTooltip({
 }) {
   return (
     <div
-      className="pointer-events-none absolute z-20 whitespace-nowrap rounded-lg border border-ink/10 bg-white px-2.5 py-1.5 text-[0.6875rem] shadow-lg"
+      className="pointer-events-none absolute z-20 whitespace-nowrap rounded-lg border border-ink/10 bg-white px-2.5 py-1.5 text-[0.75rem] shadow-lg"
       style={style}
     >
       {children}
@@ -238,7 +238,7 @@ export function AnalyticsAreaChart({
 
       {active !== null && (
         <div
-          className="pointer-events-none absolute top-2 z-10 min-w-32 rounded-lg border border-ink/10 bg-white px-2.5 py-2 text-[0.6875rem] shadow-lg"
+          className="pointer-events-none absolute top-2 z-10 min-w-32 rounded-lg border border-ink/10 bg-white px-2.5 py-2 text-[0.75rem] shadow-lg"
           style={{
             left: `clamp(0px, calc(${(x(active) / width) * 100}% - 60px), calc(100% - 120px))`,
           }}
@@ -477,7 +477,7 @@ export function AnalyticsDonutChart({
             {centerValue ?? total}
           </span>
           {centerLabel && (
-            <span className="mt-1 text-[0.625rem] uppercase tracking-[0.08em] text-ink/40">
+            <span className="mt-1 text-[0.75rem] uppercase tracking-[0.08em] text-ink/40">
               {centerLabel}
             </span>
           )}
@@ -488,7 +488,7 @@ export function AnalyticsDonutChart({
         {data.map((row, index) => (
           <li
             key={row.label}
-            className={`flex items-center gap-2 rounded px-1 py-0.5 text-[0.6875rem] transition-colors ${
+            className={`flex items-center gap-2 rounded px-1 py-0.5 text-[0.75rem] transition-colors ${
               active === index ? "bg-ink/[0.04]" : ""
             }`}
             title={`${row.label.replace(/_/g, " ")}: ${row.value}${
@@ -510,7 +510,7 @@ export function AnalyticsDonutChart({
             </span>
           </li>
         ))}
-        {data.length === 0 && <li className="text-[0.6875rem] text-ink/40">No data</li>}
+        {data.length === 0 && <li className="text-[0.75rem] text-ink/40">No data</li>}
       </ul>
     </div>
   );
@@ -610,7 +610,7 @@ export function AnalyticsGaugeChart({
         </text>
       </svg>
       {caption && (
-        <p className="-mt-1 text-center text-[0.6875rem] text-ink/45">{caption}</p>
+        <p className="-mt-1 text-center text-[0.75rem] text-ink/45">{caption}</p>
       )}
     </div>
   );

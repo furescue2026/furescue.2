@@ -206,7 +206,7 @@ export function ReportLocationMap({ latitude, longitude, label }: ReportLocation
             <MapPin className="h-3.5 w-3.5" strokeWidth={1.9} />
           </span>
           <div className="min-w-0">
-            <p className="text-[0.5625rem] font-semibold uppercase tracking-[0.14em] text-ink/35">
+            <p className="text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-ink/35">
               Incident location
             </p>
             <p className="truncate text-[0.75rem] font-medium text-ink/80">
@@ -216,13 +216,13 @@ export function ReportLocationMap({ latitude, longitude, label }: ReportLocation
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
-          <span className="hidden rounded-md border border-ink/[0.08] bg-ink/[0.02] px-2 py-1 font-mono text-[0.625rem] text-ink/45 md:inline">
+          <span className="hidden rounded-md border border-ink/[0.08] bg-ink/[0.02] px-2 py-1 font-mono text-[0.75rem] text-ink/45 md:inline">
             {coordinates}
           </span>
           <button
             type="button"
             onClick={() => locateUser(true)}
-            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-ink/10 bg-white px-2.5 text-[0.625rem] font-semibold text-ink/65 shadow-[0_1px_2px_rgba(20,30,25,0.06)] transition-colors hover:border-ink/20 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay/40"
+            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-ink/10 bg-white px-2.5 text-[0.75rem] font-semibold text-ink/65 shadow-[0_1px_2px_rgba(20,30,25,0.06)] transition-colors hover:border-ink/20 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay/40"
             title="My location"
           >
             {locating ? (
@@ -283,7 +283,7 @@ export function ReportLocationMap({ latitude, longitude, label }: ReportLocation
         />
 
         <div
-          className={`pointer-events-none absolute inset-0 grid place-items-center bg-[#edf5ee] text-[0.6875rem] font-medium text-ink/40 transition-opacity duration-300 ${
+          className={`pointer-events-none absolute inset-0 grid place-items-center bg-[#edf5ee] text-[0.75rem] font-medium text-ink/40 transition-opacity duration-300 ${
             ready ? "opacity-0" : "opacity-100"
           }`}
         >
@@ -296,7 +296,7 @@ export function ReportLocationMap({ latitude, longitude, label }: ReportLocation
       </div>
 
       {expanded && (
-        <div className="mt-2.5 flex items-center justify-between px-1 text-[0.625rem] text-ink/40">
+        <div className="mt-2.5 flex items-center justify-between px-1 text-[0.75rem] text-ink/40">
           <span className="font-mono">{coordinates}</span>
           <span>Drag to pan · Scroll to zoom</span>
         </div>

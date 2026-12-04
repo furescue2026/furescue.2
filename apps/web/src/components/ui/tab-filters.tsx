@@ -53,7 +53,7 @@ export function TabFilters<T extends string>({
             {label}
             {count !== undefined && (
               <span
-                className={`rounded-full px-1.5 py-0.5 text-[0.625rem] tabular-nums ${
+                className={`rounded-full px-1.5 py-0.5 text-[0.75rem] tabular-nums ${
                   active ? "bg-paper/15 text-paper/80" : "bg-ink/[0.05] text-ink/45"
                 }`}
               >

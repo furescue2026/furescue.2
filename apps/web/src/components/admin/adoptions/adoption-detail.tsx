@@ -103,7 +103,7 @@ export function AdoptionDetail({ request, onClose, onAction }: AdoptionDetailPro
       showClose={false}
       footer={
         <div className="flex w-full flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-[0.6875rem] text-ink/45">
+          <span className="inline-flex items-center gap-1.5 text-[0.75rem] text-ink/45">
             <CalendarClock className="h-3.5 w-3.5 text-ink/30" strokeWidth={1.8} />
             Received {formatDate(request.createdAt)}
           </span>
@@ -148,13 +148,13 @@ export function AdoptionDetail({ request, onClose, onAction }: AdoptionDetailPro
                 </span>
               )}
               <div className="min-w-0 flex-1">
-                <p className="text-[0.5625rem] font-semibold uppercase tracking-[0.12em] text-ink/35">
+                <p className="text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-ink/35">
                   Animal
                 </p>
                 <p className="mt-1 truncate text-[0.875rem] font-semibold text-ink/85">
                   {request.animal.name?.trim() || request.animal.animalCode}
                 </p>
-                <p className="truncate font-mono text-[0.625rem] text-ink/45">
+                <p className="truncate font-mono text-[0.75rem] text-ink/45">
                   {request.animal.animalCode} · {humanize(request.animal.species)}
                 </p>
                 <Badge tone={lifecycle.tone} surface="light" className="mt-1.5">
@@ -164,7 +164,7 @@ export function AdoptionDetail({ request, onClose, onAction }: AdoptionDetailPro
             </div>
 
             <div className="rounded-xl border border-ink/[0.07] bg-white p-3.5">
-              <p className="text-[0.5625rem] font-semibold uppercase tracking-[0.12em] text-ink/35">
+              <p className="text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-ink/35">
                 Applicant
               </p>
               <div className="mt-2 flex items-center gap-2.5">
@@ -178,11 +178,11 @@ export function AdoptionDetail({ request, onClose, onAction }: AdoptionDetailPro
                   <p className="truncate text-[0.875rem] font-semibold text-ink/85">
                     {request.adopter.name}
                   </p>
-                  <p className="flex items-center gap-1.5 truncate text-[0.6875rem] text-ink/50">
+                  <p className="flex items-center gap-1.5 truncate text-[0.75rem] text-ink/50">
                     <Mail className="h-3 w-3 shrink-0 text-ink/30" strokeWidth={1.8} />
                     {request.adopter.email}
                   </p>
-                  <p className="flex items-center gap-1.5 truncate text-[0.6875rem] text-ink/50">
+                  <p className="flex items-center gap-1.5 truncate text-[0.75rem] text-ink/50">
                     <Phone className="h-3 w-3 shrink-0 text-ink/30" strokeWidth={1.8} />
                     {request.adopter.phoneNumber ?? "No phone number"}
                   </p>
@@ -287,7 +287,7 @@ export function AdoptionDetail({ request, onClose, onAction }: AdoptionDetailPro
                       <p className="text-[0.75rem] font-semibold text-ink/75">
                         {event.label}
                       </p>
-                      <p className="mt-0.5 text-[0.625rem] text-ink/40">
+                      <p className="mt-0.5 text-[0.75rem] text-ink/40">
                         {formatDateTime(event.value)}
                         {request.reviewer ? ` · ${request.reviewer.name}` : ""}
                       </p>
@@ -304,7 +304,7 @@ export function AdoptionDetail({ request, onClose, onAction }: AdoptionDetailPro
                     <p className="text-[0.75rem] font-semibold text-ink/75">
                       Decision remarks
                     </p>
-                    <p className="mt-0.5 text-[0.6875rem] leading-[1.5] text-ink/50">
+                    <p className="mt-0.5 text-[0.75rem] leading-[1.5] text-ink/50">
                       {request.decisionRemarks}
                     </p>
                   </div>
@@ -328,7 +328,7 @@ export function AdoptionDetail({ request, onClose, onAction }: AdoptionDetailPro
                   <p className="text-[0.75rem] font-medium text-ink/70">
                     No follow-ups recorded yet
                   </p>
-                  <p className="mt-0.5 text-[0.6875rem] text-ink/45">
+                  <p className="mt-0.5 text-[0.75rem] text-ink/45">
                     Welfare checks appear here after the animal is released.
                   </p>
                 </div>
@@ -352,7 +352,7 @@ export function AdoptionDetail({ request, onClose, onAction }: AdoptionDetailPro
                       )}
                     </p>
                     {followup.remarks && (
-                      <p className="mt-1 text-[0.6875rem] leading-[1.5] text-ink/50">
+                      <p className="mt-1 text-[0.75rem] leading-[1.5] text-ink/50">
                         {followup.remarks}
                       </p>
                     )}
@@ -377,11 +377,11 @@ function SectionTitle({
   hint?: string;
 }) {
   return (
-    <h3 className="flex items-center gap-1.5 text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-ink/40">
+    <h3 className="flex items-center gap-1.5 text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-ink/40">
       <Icon className="h-3.5 w-3.5 text-ink/30" strokeWidth={1.9} />
       {label}
       {hint !== undefined && (
-        <span className="rounded-full bg-ink/[0.05] px-1.5 py-0.5 font-mono text-[0.5625rem] tabular-nums text-ink/45">
+        <span className="rounded-full bg-ink/[0.05] px-1.5 py-0.5 font-mono text-[0.75rem] tabular-nums text-ink/45">
           {hint}
         </span>
       )}
@@ -400,7 +400,7 @@ function SituationCell({
 }) {
   return (
     <div className={`min-w-0 bg-white px-3.5 py-3 ${className}`}>
-      <dt className="text-[0.5625rem] font-medium uppercase tracking-[0.1em] text-ink/35">
+      <dt className="text-[0.75rem] font-medium uppercase tracking-[0.1em] text-ink/35">
         {label}
       </dt>
       <dd className="mt-0.5 text-[0.8125rem] leading-[1.5] text-ink/75">{value}</dd>
@@ -429,7 +429,7 @@ function DocumentLink({
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-[0.75rem] font-semibold text-ink/75">{label}</p>
-        <p className="text-[0.625rem] text-ink/40">{description}</p>
+        <p className="text-[0.75rem] text-ink/40">{description}</p>
       </div>
       <ExternalLink
         className="h-3.5 w-3.5 shrink-0 text-ink/25 transition-colors group-hover:text-ink/50"

@@ -32,7 +32,7 @@ export function PasswordStrength({ password }: { password: string }) {
             />
           ))}
         </div>
-        <span className={`text-[0.6875rem] font-semibold tracking-wide ${palette.text}`}>
+        <span className={`text-[0.75rem] font-semibold tracking-wide ${palette.text}`}>
           {label}
         </span>
       </div>
@@ -41,7 +41,7 @@ export function PasswordStrength({ password }: { password: string }) {
         {criteria.map((criterion) => (
           <li
             key={criterion.id}
-            className={`flex items-center gap-1.5 text-[0.6875rem] leading-[1.5] transition-colors ${
+            className={`flex items-center gap-1.5 text-[0.75rem] leading-[1.5] transition-colors ${
               criterion.met ? "text-moss" : "text-ink/45"
             }`}
           >

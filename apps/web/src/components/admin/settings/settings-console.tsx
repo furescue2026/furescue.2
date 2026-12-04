@@ -160,7 +160,7 @@ export function SettingsConsole({
         <div className="relative flex flex-col gap-5 px-5 py-5 sm:px-6 sm:py-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-forest/[0.08] px-2.5 text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-forest">
+              <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-forest/[0.08] px-2.5 text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-forest">
                 <SlidersHorizontal className="h-3 w-3" strokeWidth={2} />
                 System
               </span>
@@ -295,7 +295,7 @@ function Card({
         <div>
           <h2 className="text-[0.875rem] font-semibold text-ink">{title}</h2>
           {description && (
-            <p className="mt-0.5 max-w-[62ch] text-[0.6875rem] leading-[1.55] text-ink/45">
+            <p className="mt-0.5 max-w-[62ch] text-[0.75rem] leading-[1.55] text-ink/45">
               {description}
             </p>
           )}
@@ -363,7 +363,7 @@ function BannerCard({
             <Icon className="h-4 w-4" strokeWidth={1.9} />
           </span>
           <div>
-            <p className={`text-[0.5625rem] font-semibold uppercase tracking-[0.12em] ${accents.eyebrow}`}>
+            <p className={`text-[0.75rem] font-semibold uppercase tracking-[0.12em] ${accents.eyebrow}`}>
               {eyebrow}
             </p>
             <h2 className="mt-0.5 text-[0.9375rem] font-semibold text-ink">{title}</h2>
@@ -379,7 +379,7 @@ function BannerCard({
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-4 border-b border-ink/[0.05] py-2 last:border-b-0">
-      <dt className="text-[0.6875rem] text-ink/45">{label}</dt>
+      <dt className="text-[0.75rem] text-ink/45">{label}</dt>
       <dd className="min-w-0 text-right text-[0.75rem] font-medium text-ink/75">{value}</dd>
     </div>
   );
@@ -478,16 +478,16 @@ function OverviewSection({
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-[0.8125rem] font-medium text-ink/80">{item.title}</p>
-                      <span className="shrink-0 font-mono text-[0.5625rem] tracking-[0.08em] text-ink/25">
+                      <span className="shrink-0 font-mono text-[0.75rem] tracking-[0.08em] text-ink/25">
                         P{index + 2}
                       </span>
                     </div>
-                    <p className="mt-0.5 text-[0.6875rem] leading-[1.5] text-ink/45">
+                    <p className="mt-0.5 text-[0.75rem] leading-[1.5] text-ink/45">
                       {item.description}
                     </p>
                   </div>
                 </div>
-                <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-ink/[0.04] px-2 py-0.5 text-[0.5625rem] font-semibold uppercase tracking-[0.09em] text-ink/40">
+                <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-ink/[0.04] px-2 py-0.5 text-[0.75rem] font-semibold uppercase tracking-[0.09em] text-ink/40">
                   Planned
                 </span>
               </li>
@@ -495,7 +495,7 @@ function OverviewSection({
           })}
         </ul>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-ink/[0.06] pt-3">
-          <p className="text-[0.6875rem] text-ink/40">
+          <p className="text-[0.75rem] text-ink/40">
             Phase 1 configuration and account controls are live today.
           </p>
           <Button size="sm" variant="ghost" onClick={onOpenIntegrations}>
@@ -533,7 +533,7 @@ function AccountSection({
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href={`/admin/users?q=${encodeURIComponent(admin.email)}`}
-              className="inline-flex items-center gap-1 text-[0.6875rem] font-medium text-ink/50 transition-colors hover:text-ink"
+              className="inline-flex items-center gap-1 text-[0.75rem] font-medium text-ink/50 transition-colors hover:text-ink"
             >
               Open account
               <ArrowUpRight className="h-3 w-3" strokeWidth={2} />
@@ -555,7 +555,7 @@ function AccountSection({
             <p className="truncate text-[0.875rem] font-semibold text-ink">
               {admin.fullName}
             </p>
-            <p className="truncate text-[0.6875rem] text-ink/45">{admin.email}</p>
+            <p className="truncate text-[0.75rem] text-ink/45">{admin.email}</p>
           </div>
         </div>
         <dl>
@@ -584,7 +584,7 @@ function AccountSection({
             </span>
             <div>
               <p className="text-[0.8125rem] font-medium text-ink/75">Account password</p>
-              <p className="mt-0.5 max-w-[48ch] text-[0.6875rem] leading-[1.55] text-ink/45">
+              <p className="mt-0.5 max-w-[48ch] text-[0.75rem] leading-[1.55] text-ink/45">
                 You will need your current password to set a new one.
               </p>
             </div>
@@ -601,35 +601,35 @@ function AccountSection({
             <span className="grid h-7 w-7 place-items-center rounded-lg bg-white text-ink/45">
               <Timer className="h-3.5 w-3.5" strokeWidth={1.9} />
             </span>
-            <p className="mt-2 text-[0.5625rem] font-semibold uppercase tracking-[0.1em] text-ink/35">
+            <p className="mt-2 text-[0.75rem] font-semibold uppercase tracking-[0.1em] text-ink/35">
               Session lifetime
             </p>
             <p className="mt-1 font-display text-[1.25rem] leading-none text-ink">
               {session?.value ?? "7d"}
             </p>
-            <p className="mt-1 text-[0.625rem] text-ink/40">Then re-authenticate</p>
+            <p className="mt-1 text-[0.75rem] text-ink/40">Then re-authenticate</p>
           </div>
           <div className="rounded-xl border border-ink/[0.07] bg-ink/[0.015] p-3">
             <span className="grid h-7 w-7 place-items-center rounded-lg bg-white text-ink/45">
               <UserRound className="h-3.5 w-3.5" strokeWidth={1.9} />
             </span>
-            <p className="mt-2 text-[0.5625rem] font-semibold uppercase tracking-[0.1em] text-ink/35">
+            <p className="mt-2 text-[0.75rem] font-semibold uppercase tracking-[0.1em] text-ink/35">
               Last sign-in
             </p>
             <p className="mt-1 text-[0.8125rem] font-semibold text-ink/80">
               {formatDateTime(admin.lastLoginAt)}
             </p>
-            <p className="mt-1 text-[0.625rem] text-ink/40">This device</p>
+            <p className="mt-1 text-[0.75rem] text-ink/40">This device</p>
           </div>
           <div className="rounded-xl border border-ink/[0.07] bg-ink/[0.015] p-3">
             <span className="grid h-7 w-7 place-items-center rounded-lg bg-white text-ink/45">
               <LogOut className="h-3.5 w-3.5" strokeWidth={1.9} />
             </span>
-            <p className="mt-2 text-[0.5625rem] font-semibold uppercase tracking-[0.1em] text-ink/35">
+            <p className="mt-2 text-[0.75rem] font-semibold uppercase tracking-[0.1em] text-ink/35">
               Sign out
             </p>
             <p className="mt-1 text-[0.8125rem] font-semibold text-ink/80">Account menu</p>
-            <p className="mt-1 text-[0.625rem] text-ink/40">Top-right corner</p>
+            <p className="mt-1 text-[0.75rem] text-ink/40">Top-right corner</p>
           </div>
         </div>
       </Card>
@@ -643,7 +643,7 @@ function IntegrationsSection({ rows }: { rows: IntegrationRow[] }) {
       title="Integrations & environment"
       description="Values are set through environment variables. Secrets are never shown here."
     >
-      <div className="mb-3 flex items-start gap-2 rounded-lg bg-[#1f7a4d]/[0.06] px-3 py-2 text-[0.6875rem] leading-[1.55] text-[#16603b]">
+      <div className="mb-3 flex items-start gap-2 rounded-lg bg-[#1f7a4d]/[0.06] px-3 py-2 text-[0.75rem] leading-[1.55] text-[#16603b]">
         <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.9} />
         This panel reports status only. It cannot display or edit keys, passwords, or
         connection strings.
@@ -669,7 +669,7 @@ function IntegrationsSection({ rows }: { rows: IntegrationRow[] }) {
                 </span>
                 <div className="min-w-0">
                   <p className="text-[0.75rem] font-medium text-ink/75">{row.label}</p>
-                  <p className="mt-0.5 text-[0.6875rem] leading-[1.5] text-ink/40">{row.hint}</p>
+                  <p className="mt-0.5 text-[0.75rem] leading-[1.5] text-ink/40">{row.hint}</p>
                 </div>
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">
@@ -680,7 +680,7 @@ function IntegrationsSection({ rows }: { rows: IntegrationRow[] }) {
                 >
                   {row.value}
                 </Badge>
-                <span className="text-[0.5625rem] uppercase tracking-[0.08em] text-ink/30">
+                <span className="text-[0.75rem] uppercase tracking-[0.08em] text-ink/30">
                   {stateLabel(row.state)}
                 </span>
               </div>
@@ -701,45 +701,45 @@ function AuditSection({ data }: { data: SettingsOverview }) {
       >
         <div className="grid gap-2 sm:grid-cols-3">
           <div className="rounded-lg border border-ink/[0.07] bg-ink/[0.015] p-3">
-            <p className="text-[0.5625rem] font-semibold uppercase tracking-[0.1em] text-ink/35">
+            <p className="text-[0.75rem] font-semibold uppercase tracking-[0.1em] text-ink/35">
               Last event
             </p>
             <p className="mt-1.5 text-[0.875rem] font-semibold text-ink/80">
               {relative(data.status.audit.lastAt)}
             </p>
-            <p className="mt-0.5 text-[0.625rem] text-ink/40">
+            <p className="mt-0.5 text-[0.75rem] text-ink/40">
               {formatDateTime(data.status.audit.lastAt)}
             </p>
           </div>
           <div className="rounded-lg border border-ink/[0.07] bg-ink/[0.015] p-3">
-            <p className="text-[0.5625rem] font-semibold uppercase tracking-[0.1em] text-ink/35">
+            <p className="text-[0.75rem] font-semibold uppercase tracking-[0.1em] text-ink/35">
               Last 24 hours
             </p>
             <p className="mt-1.5 font-display text-[1.4rem] leading-none text-ink">
               {data.status.audit.last24h}
             </p>
-            <p className="mt-0.5 text-[0.625rem] text-ink/40">Recorded actions</p>
+            <p className="mt-0.5 text-[0.75rem] text-ink/40">Recorded actions</p>
           </div>
           <div className="rounded-lg border border-ink/[0.07] bg-ink/[0.015] p-3">
-            <p className="text-[0.5625rem] font-semibold uppercase tracking-[0.1em] text-ink/35">
+            <p className="text-[0.75rem] font-semibold uppercase tracking-[0.1em] text-ink/35">
               Retention
             </p>
             <p className="mt-1.5 text-[0.875rem] font-semibold text-ink/80">Indefinite</p>
-            <p className="mt-0.5 text-[0.625rem] text-ink/40">Append-only history</p>
+            <p className="mt-0.5 text-[0.75rem] text-ink/40">Append-only history</p>
           </div>
         </div>
 
         <div className="mt-3 flex flex-wrap gap-2">
           <Link
             href="/admin/audit"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink/12 bg-white px-3 text-[0.6875rem] font-medium text-ink/60 transition-colors hover:border-ink/25 hover:text-ink"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink/12 bg-white px-3 text-[0.75rem] font-medium text-ink/60 transition-colors hover:border-ink/25 hover:text-ink"
           >
             <ScrollText className="h-3.5 w-3.5" strokeWidth={1.8} />
             Browse audit logs
           </Link>
           <a
             href="/api/admin/audit/export"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink/12 bg-white px-3 text-[0.6875rem] font-medium text-ink/60 transition-colors hover:border-ink/25 hover:text-ink"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink/12 bg-white px-3 text-[0.75rem] font-medium text-ink/60 transition-colors hover:border-ink/25 hover:text-ink"
           >
             <Download className="h-3.5 w-3.5" strokeWidth={1.8} />
             Export CSV

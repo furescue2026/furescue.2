@@ -4,12 +4,12 @@ import {
   BookOpen,
   CheckCircle2,
   Copy,
+  ExternalLink,
   FileText,
   GraduationCap,
   Pencil,
   Plus,
   Trash2,
-  TrendingUp,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -67,14 +67,6 @@ export function LearningConsole({ modules }: LearningConsoleProps) {
   const publishedCount = items.filter((item) => item.isPublished).length;
   const draftCount = items.length - publishedCount;
   const lessonCount = items.reduce((total, item) => total + item.lessons.length, 0);
-  const completionRate = useMemo(() => {
-    const active = items.filter((item) => item.isPublished && item.stats.learners > 0);
-    if (active.length === 0) return 0;
-    return Math.round(
-      active.reduce((total, item) => total + item.stats.completionRate, 0) /
-        active.length,
-    );
-  }, [items]);
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -151,7 +143,6 @@ export function LearningConsole({ modules }: LearningConsoleProps) {
         durationMinutes: lesson.durationMinutes,
         sortOrder: index,
       })),
-      stats: target?.stats ?? { learners: 0, completions: 0, completionRate: 0 },
     };
   }
 
@@ -188,6 +179,10 @@ export function LearningConsole({ modules }: LearningConsoleProps) {
         : [optimistic, ...current],
     );
     markPending(tempId, true);
+    const pendingToast = toast.loading(
+      target ? "Updating course…" : "Creating course…",
+      { description: payload.input.title },
+    );
 
     void (async () => {
       try {
@@ -221,7 +216,7 @@ export function LearningConsole({ modules }: LearningConsoleProps) {
         }
         markPending(tempId, false);
         replaceItem(body.data as LearningModuleDto, target ? undefined : tempId);
-        toast.success(target ? "Course updated" : "Course created", {
+        pendingToast.success(target ? "Course updated" : "Course created", {
           description: input.isPublished
             ? "It is live in the learner catalog."
             : "It is saved as a draft.",
@@ -233,7 +228,7 @@ export function LearningConsole({ modules }: LearningConsoleProps) {
             ? current.map((item) => (item.id === target.id ? target : item))
             : current.filter((item) => item.id !== tempId),
         );
-        toast.error("Couldn't save this course", {
+        pendingToast.error("Couldn't save this course", {
           description:
             error instanceof Error && error.message
               ? error.message
@@ -246,6 +241,9 @@ export function LearningConsole({ modules }: LearningConsoleProps) {
   function handleDelete(module: LearningModuleDto) {
     const previous = items;
     setItems((current) => current.filter((item) => item.id !== module.id));
+    const pendingToast = toast.loading("Deleting course…", {
+      description: module.title,
+    });
 
     void (async () => {
       try {
@@ -253,12 +251,12 @@ export function LearningConsole({ modules }: LearningConsoleProps) {
           method: "DELETE",
         });
         if (!response.ok) throw new Error();
-        toast.success("Course deleted", {
+        pendingToast.success("Course deleted", {
           description: `"${module.title}" was removed from the catalog.`,
         });
       } catch {
         setItems(previous);
-        toast.error("Couldn't delete this course", {
+        pendingToast.error("Couldn't delete this course", {
           description: "It is still in the catalog. Please try again.",
         });
       }
@@ -272,6 +270,9 @@ export function LearningConsole({ modules }: LearningConsoleProps) {
         item.id === module.id ? { ...item, isPublished: next } : item,
       ),
     );
+    const pendingToast = toast.loading(next ? "Publishing course…" : "Unpublishing course…", {
+      description: module.title,
+    });
 
     void (async () => {
       try {
@@ -281,14 +282,14 @@ export function LearningConsole({ modules }: LearningConsoleProps) {
           body: JSON.stringify({ isPublished: next }),
         });
         if (!response.ok) throw new Error();
-        toast.success(next ? "Course published" : "Course unpublished", {
+        pendingToast.success(next ? "Course published" : "Course unpublished", {
           description: next
             ? `"${module.title}" is now visible to learners.`
             : `"${module.title}" is hidden from learners.`,
         });
       } catch {
         setItems(previous);
-        toast.error("Couldn't update this course", {
+        pendingToast.error("Couldn't update this course", {
           description: "Its visibility did not change. Please try again.",
         });
       }
@@ -304,10 +305,12 @@ export function LearningConsole({ modules }: LearningConsoleProps) {
       isPublished: false,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-      stats: { learners: 0, completions: 0, completionRate: 0 },
     };
     setItems((current) => [optimistic, ...current]);
     markPending(tempId, true);
+    const pendingToast = toast.loading("Duplicating course…", {
+      description: module.title,
+    });
 
     void (async () => {
       try {
@@ -319,13 +322,13 @@ export function LearningConsole({ modules }: LearningConsoleProps) {
         if (!response.ok || !body?.ok) throw new Error();
         markPending(tempId, false);
         replaceItem(body.data as LearningModuleDto, tempId);
-        toast.success("Course duplicated", {
+        pendingToast.success("Course duplicated", {
           description: "The copy is saved as a draft.",
         });
       } catch {
         markPending(tempId, false);
         setItems((current) => current.filter((item) => item.id !== tempId));
-        toast.error("Couldn't duplicate this course", {
+        pendingToast.error("Couldn't duplicate this course", {
           description: "Nothing was created. Please try again.",
         });
       }
@@ -372,13 +375,6 @@ export function LearningConsole({ modules }: LearningConsoleProps) {
           icon={GraduationCap}
           tone="clay"
         />
-        <StatCard
-          label="Completion"
-          value={`${completionRate}%`}
-          hint="Average across courses"
-          icon={TrendingUp}
-          tone="forest"
-        />
       </div>
 
       <section className="overflow-hidden rounded-xl border border-ink/[0.08] bg-white shadow-[0_1px_2px_rgba(20,30,25,0.04)]">
@@ -392,7 +388,7 @@ export function LearningConsole({ modules }: LearningConsoleProps) {
                 <p className="text-[0.75rem] font-semibold text-ink/75">
                   Course catalog
                 </p>
-                <p className="text-[0.625rem] text-ink/40">
+                <p className="text-[0.75rem] text-ink/40">
                   {items.length} {items.length === 1 ? "course" : "courses"} ·{" "}
                   {lessonCount} lessons
                 </p>
@@ -433,130 +429,124 @@ export function LearningConsole({ modules }: LearningConsoleProps) {
             clearLabel="Clear search"
           />
         ) : (
-          <div>
-            <ul className="divide-y divide-ink/[0.05]">
-              {paginated.map((module) => {
-                const meta = CATEGORY_META[module.category];
-                const pending = pendingIds.has(module.id);
-                return (
-                  <li
-                    key={module.id}
-                    className={`relative flex flex-col gap-3 px-4 py-3 transition-colors hover:bg-ink/[0.015] focus-within:bg-ink/[0.02] ${
-                      pending ? "opacity-60" : ""
-                    } sm:flex-row sm:items-start`}
-                  >
-                    <button
-                      type="button"
-                      data-row-link
-                      aria-label={`View ${module.title}`}
-                      onClick={() => setDetail(module)}
-                      className="absolute inset-0 z-0 rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-clay/35"
-                    />
-                    <div className="pointer-events-none flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-start">
-                      {module.coverImageUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={module.coverImageUrl}
-                          alt=""
-                          className="h-10 w-14 shrink-0 rounded-lg border border-ink/[0.08] object-cover"
-                        />
-                      ) : (
-                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-ink/[0.03] text-ink/40">
-                          <BookOpen className="h-4 w-4" strokeWidth={1.8} />
+          <div className="grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-3">
+            {paginated.map((module) => {
+              const meta = CATEGORY_META[module.category];
+              const pending = pendingIds.has(module.id);
+              const lessonCount = module.lessons.length;
+              const totalMinutes = module.lessons.reduce(
+                (total, lesson) => total + (lesson.durationMinutes ?? 0),
+                0,
+              );
+              return (
+                <article
+                  key={module.id}
+                  className={`group relative flex flex-col overflow-hidden rounded-xl border border-ink/[0.08] bg-white shadow-[0_1px_2px_rgba(20,30,25,0.04)] transition-shadow hover:shadow-[0_8px_24px_rgba(20,30,25,0.08)] ${
+                    pending ? "opacity-60" : ""
+                  }`}
+                >
+                  <button
+                    type="button"
+                    data-row-link
+                    aria-label={`View ${module.title}`}
+                    onClick={() => setDetail(module)}
+                    className="absolute inset-0 z-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-clay/35"
+                  />
+
+                  <div className="relative aspect-[16/9] w-full overflow-hidden bg-ink/[0.035]">
+                    {module.coverImageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={module.coverImageUrl}
+                        alt=""
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                      />
+                    ) : (
+                      <span className="grid h-full w-full place-items-center text-ink/25">
+                        <BookOpen className="h-8 w-8" strokeWidth={1.6} />
+                      </span>
+                    )}
+                    <div className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
+                      <Badge tone={module.isPublished ? "success" : "warning"} surface="light">
+                        {module.isPublished ? "Published" : "Draft"}
+                      </Badge>
+                    </div>
+                  </div>
+
+                  <div className="pointer-events-none flex flex-1 flex-col gap-2 p-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge tone={meta.tone} surface="light">
+                        {meta.label}
+                      </Badge>
+                      {pending && (
+                        <span className="inline-flex items-center gap-1 text-[0.75rem] font-medium text-ink/40">
+                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-clay" />
+                          Saving…
                         </span>
                       )}
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-[0.8125rem] font-semibold text-ink/85">
-                            {module.title}
-                          </span>
-                          <Badge tone={module.isPublished ? "success" : "warning"} surface="light">
-                            {module.isPublished ? "Published" : "Draft"}
-                          </Badge>
-                          <Badge tone={meta.tone} surface="light">
-                            {meta.label}
-                          </Badge>
-                          {pending && (
-                            <span className="inline-flex items-center gap-1 text-[0.625rem] font-medium text-ink/40">
-                              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-clay" />
-                              Saving…
-                            </span>
-                          )}
-                        </div>
-
-                        {module.description && (
-                          <p className="mt-1 line-clamp-2 max-w-[70ch] text-[0.6875rem] leading-[1.55] text-ink/50">
-                            {module.description}
-                          </p>
-                        )}
-
-                        <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.625rem] text-ink/40">
-                          <span>
-                            {module.lessons.length}{" "}
-                            {module.lessons.length === 1 ? "lesson" : "lessons"}
-                          </span>
-                          <span>
-                            {formatMinutes(
-                              module.lessons.reduce(
-                                (total, lesson) => total + (lesson.durationMinutes ?? 0),
-                                0,
-                              ),
-                            )}
-                          </span>
-                          <span>{module.stats.learners} learners</span>
-                          <span>{module.stats.completionRate}% completion</span>
-                        </p>
-                      </div>
                     </div>
 
-                    <div className="relative z-10 grid w-full shrink-0 grid-cols-[3.5rem_4.5rem_5rem_2rem] items-center justify-items-stretch gap-1 sm:w-auto sm:grid-cols-[4.5rem_5.25rem_6rem_2rem]">
-                      <Button
-                        size="xs"
-                        variant="tertiary"
-                        disabled={pending}
-                        className="justify-center"
-                        onClick={() => setEditor({ module })}
-                      >
-                        <Pencil className="h-3 w-3" strokeWidth={2} />
-                        Edit
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant="ghost"
-                        disabled={pending}
-                        className="justify-center"
-                        onClick={() =>
-                          setPublishTarget({ module, next: !module.isPublished })
-                        }
-                      >
-                        {module.isPublished ? "Unpublish" : "Publish"}
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant="ghost"
-                        disabled={pending}
-                        className="justify-center"
-                        onClick={() => handleDuplicate(module)}
-                      >
-                        <Copy className="h-3 w-3" strokeWidth={2} />
-                        Duplicate
-                      </Button>
-                      <Button
-                        size="icon"
-                        variant="dangerGhost"
-                        disabled={pending}
-                        className="justify-self-center"
-                        aria-label={`Delete ${module.title}`}
-                        onClick={() => setDeleteTarget(module)}
-                      >
-                        <Trash2 className="h-3 w-3" strokeWidth={2} />
-                      </Button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+                    <h3 className="line-clamp-2 text-[0.9375rem] font-semibold leading-[1.35] text-ink/85">
+                      {module.title}
+                    </h3>
+
+                    {module.description && (
+                      <p className="line-clamp-2 text-[0.75rem] leading-[1.55] text-ink/50">
+                        {module.description}
+                      </p>
+                    )}
+
+                    <p className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-[0.75rem] text-ink/40">
+                      <span>
+                        {lessonCount} {lessonCount === 1 ? "lesson" : "lessons"}
+                      </span>
+                      <span>{formatMinutes(totalMinutes)}</span>
+                    </p>
+                  </div>
+
+                  <div className="relative z-10 flex items-center gap-1 border-t border-ink/[0.06] px-3 py-2">
+                    <Button
+                      size="xs"
+                      variant="tertiary"
+                      disabled={pending}
+                      onClick={() => setEditor({ module })}
+                    >
+                      <Pencil className="h-3 w-3" strokeWidth={2} />
+                      Edit
+                    </Button>
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      disabled={pending}
+                      onClick={() =>
+                        setPublishTarget({ module, next: !module.isPublished })
+                      }
+                    >
+                      {module.isPublished ? "Unpublish" : "Publish"}
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      disabled={pending}
+                      aria-label={`Duplicate ${module.title}`}
+                      onClick={() => handleDuplicate(module)}
+                    >
+                      <Copy className="h-3 w-3" strokeWidth={2} />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="dangerGhost"
+                      disabled={pending}
+                      className="ml-auto"
+                      aria-label={`Delete ${module.title}`}
+                      onClick={() => setDeleteTarget(module)}
+                    >
+                      <Trash2 className="h-3 w-3" strokeWidth={2} />
+                    </Button>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
 
@@ -722,42 +712,65 @@ function CourseDetail({
             {course.description || "No summary has been added for this course yet."}
           </p>
 
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2">
             <DetailStat label="Lessons" value={course.lessons.length} />
             <DetailStat label="Duration" value={formatMinutes(totalMinutes)} />
-            <DetailStat label="Learners" value={course.stats.learners} />
-            <DetailStat label="Completion" value={`${course.stats.completionRate}%`} />
           </div>
 
           <div>
-            <p className="mb-1.5 text-[0.6875rem] font-semibold text-ink/60">Lessons</p>
+            <p className="mb-1.5 text-[0.75rem] font-semibold text-ink/60">Lessons</p>
             <ol className="space-y-1.5">
               {course.lessons.map((lesson, index) => (
                 <li
                   key={lesson.id}
                   className="flex items-center gap-2.5 rounded-lg border border-ink/[0.07] bg-white px-2.5 py-2"
                 >
-                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-ink/[0.05] text-[0.625rem] font-semibold tabular-nums text-ink/45">
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-ink/[0.05] text-[0.75rem] font-semibold tabular-nums text-ink/45">
                     {index + 1}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[0.75rem] font-medium text-ink/75">
                       {lesson.title}
                     </p>
-                    <p className="text-[0.625rem] text-ink/40">
+                    <p className="text-[0.75rem] text-ink/40">
                       {CONTENT_TYPE_LABEL[lesson.contentType]}
                       {lesson.durationMinutes
                         ? ` · ${formatMinutes(lesson.durationMinutes)}`
                         : ""}
-                      {lesson.mediaUrl ? " · File attached" : ""}
                     </p>
                   </div>
+                  {lesson.mediaUrl && (
+                    <a
+                      href={lesson.mediaUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      title="Open attachment in a new tab"
+                      className="group/file flex shrink-0 items-center gap-1.5 rounded-md border border-ink/[0.08] bg-white p-1 transition-colors hover:border-clay/40 hover:bg-clay/[0.04]"
+                    >
+                      {lesson.contentType === "image" ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={lesson.mediaUrl}
+                          alt={lesson.title}
+                          className="h-8 w-8 rounded object-cover"
+                        />
+                      ) : (
+                        <span className="grid h-8 w-8 place-items-center rounded bg-ink/[0.04] text-ink/45">
+                          <FileText className="h-4 w-4" strokeWidth={1.8} />
+                        </span>
+                      )}
+                      <span className="hidden text-[0.75rem] font-medium text-clay sm:inline">
+                        View
+                      </span>
+                      <ExternalLink className="mr-0.5 h-3 w-3 text-ink/35" />
+                    </a>
+                  )}
                 </li>
               ))}
             </ol>
           </div>
 
-          <p className="text-[0.625rem] text-ink/35">
+          <p className="text-[0.75rem] text-ink/35">
             Created {shortDate(course.createdAt)} · Updated {shortDate(course.updatedAt)}
           </p>
         </div>
@@ -773,7 +786,7 @@ function shortDate(iso: string): string {
 function DetailStat({ label, value }: { label: string; value: number | string }) {
   return (
     <div className="rounded-lg border border-ink/[0.07] bg-ink/[0.012] px-2.5 py-2">
-      <p className="text-[0.5625rem] font-semibold uppercase tracking-[0.09em] text-ink/35">
+      <p className="text-[0.75rem] font-semibold uppercase tracking-[0.09em] text-ink/35">
         {label}
       </p>
       <p className="mt-0.5 text-[0.875rem] font-semibold tabular-nums text-ink/80">

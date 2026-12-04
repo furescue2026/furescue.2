@@ -48,9 +48,8 @@ const DAY = new Intl.DateTimeFormat("en-PH", {
   year: "numeric",
 });
 
-function relativeTime(value: string): string {
+function relativeTime(value: string, now = Date.now()): string {
   const date = new Date(value);
-  const now = Date.now();
   const diff = now - date.getTime();
   const minutes = Math.round(diff / 60_000);
   if (minutes < 1) return "now";
@@ -145,6 +144,15 @@ export function MessagingConsole({
   const [detail, setDetail] = useState<ConversationDetailRow | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [draft, setDraft] = useState("");
+  // Relative times depend on the current clock, so only render them after the
+  // client mounts; the server and first client pass stay text-identical.
+  const [now, setNow] = useState<number | null>(null);
+
+  useEffect(() => {
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const [statusConfirmOpen, setStatusConfirmOpen] = useState(false);
   const [messageToDelete, setMessageToDelete] = useState<MessagingMessageRow | null>(null);
@@ -692,31 +700,34 @@ export function MessagingConsole({
                                   <span className="truncate text-[0.75rem] font-semibold text-ink/80">
                                     {conversationTitle(conversation)}
                                   </span>
-                                  <span className="shrink-0 text-[0.5625rem] text-ink/35">
-                                    {relativeTime(
-                                      conversation.lastMessage?.sentAt ??
-                                        conversation.updatedAt,
-                                    )}
+                                  <span className="shrink-0 text-[0.75rem] text-ink/35">
+                                    {now === null
+                                      ? ""
+                                      : relativeTime(
+                                          conversation.lastMessage?.sentAt ??
+                                            conversation.updatedAt,
+                                          now,
+                                        )}
                                   </span>
                                 </span>
                                 <span className="mt-0.5 flex items-center gap-1.5">
                                   {conversation.context.code && (
-                                    <span className="font-mono text-[0.5625rem] font-semibold tracking-wide text-ink/40">
+                                    <span className="font-mono text-[0.75rem] font-semibold tracking-wide text-ink/40">
                                       {conversation.context.code}
                                     </span>
                                   )}
                                   {conversation.needsReply && (
-                                    <span className="rounded-full bg-[#c99a4e]/15 px-1.5 py-0.5 text-[0.5rem] font-semibold uppercase tracking-[0.08em] text-[#7a5212]">
+                                    <span className="rounded-full bg-[#c99a4e]/15 px-1.5 py-0.5 text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-[#7a5212]">
                                       Reply
                                     </span>
                                   )}
                                   {conversation.unreadCount > 0 && (
-                                    <span className="ml-auto grid h-4 min-w-4 place-items-center rounded-full bg-clay px-1 font-mono text-[0.5rem] font-semibold text-white">
+                                    <span className="ml-auto grid h-4 min-w-4 place-items-center rounded-full bg-clay px-1 font-mono text-[0.75rem] font-semibold text-white">
                                       {conversation.unreadCount}
                                     </span>
                                   )}
                                 </span>
-                                <span className="mt-1 block truncate text-[0.6875rem] text-ink/45">
+                                <span className="mt-1 block truncate text-[0.75rem] text-ink/45">
                                   {conversation.lastMessage
                                     ? `${conversation.lastMessage.senderName.split(" ")[0]}: ${conversation.lastMessage.body}`
                                     : "No messages yet"}
@@ -782,15 +793,15 @@ export function MessagingConsole({
                               {detail.status === "open" ? "Open" : "Closed"}
                             </Badge>
                             {detail.assignee && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-ink/[0.04] px-2 py-0.5 text-[0.5625rem] font-medium text-ink/55">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-ink/[0.04] px-2 py-0.5 text-[0.75rem] font-medium text-ink/55">
                                 <UserCheck className="h-3 w-3" strokeWidth={2} />
                                 {detail.assignee.fullName}
                               </span>
                             )}
                           </div>
-                          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] text-ink/45">
+                          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.75rem] text-ink/45">
                             {detail.context.code && (
-                              <span className="font-mono text-[0.625rem] font-semibold text-ink/55">
+                              <span className="font-mono text-[0.75rem] font-semibold text-ink/55">
                                 {detail.context.code}
                               </span>
                             )}
@@ -863,7 +874,7 @@ export function MessagingConsole({
                                 {showDay && (
                                   <div className="mb-3 flex items-center gap-3">
                                     <span className="h-px flex-1 bg-ink/[0.06]" />
-                                    <span className="text-[0.5625rem] font-medium uppercase tracking-[0.1em] text-ink/30">
+                                    <span className="text-[0.75rem] font-medium uppercase tracking-[0.1em] text-ink/30">
                                       {dayKey(message.sentAt)}
                                     </span>
                                     <span className="h-px flex-1 bg-ink/[0.06]" />
@@ -899,7 +910,7 @@ export function MessagingConsole({
                                       {message.isDeleted ? "Message removed" : message.body}
                                     </div>
                                     <p
-                                      className={`mt-1 flex items-center gap-1.5 text-[0.5625rem] text-ink/30 ${
+                                      className={`mt-1 flex items-center gap-1.5 text-[0.75rem] text-ink/30 ${
                                         mine ? "justify-end" : ""
                                       }`}
                                     >
@@ -931,7 +942,7 @@ export function MessagingConsole({
 
                     <div className="border-t border-ink/[0.07] p-3">
                       {detail.status === "closed" ? (
-                        <p className="rounded-lg bg-ink/[0.02] px-3 py-2.5 text-center text-[0.6875rem] text-ink/40">
+                        <p className="rounded-lg bg-ink/[0.02] px-3 py-2.5 text-center text-[0.75rem] text-ink/40">
                           This conversation is closed. Reopen it to reply.
                         </p>
                       ) : (
@@ -977,27 +988,27 @@ export function MessagingConsole({
                   <ScrollArea className="min-h-0 flex-1">
                     <div className="space-y-4 p-3">
                       <section>
-                        <p className="text-[0.5625rem] font-semibold uppercase tracking-[0.12em] text-ink/35">
+                        <p className="text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-ink/35">
                           Linked record
                         </p>
                         <div className="mt-1.5 rounded-lg border border-ink/[0.07] bg-ink/[0.015] p-2.5">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[0.6875rem] font-semibold text-ink/75">
+                            <span className="text-[0.75rem] font-semibold text-ink/75">
                               {detail.context.title}
                             </span>
                             {detail.context.code && (
-                              <span className="font-mono text-[0.5625rem] font-semibold text-ink/40">
+                              <span className="font-mono text-[0.75rem] font-semibold text-ink/40">
                                 {detail.context.code}
                               </span>
                             )}
                           </div>
-                          <p className="mt-0.5 text-[0.625rem] capitalize text-ink/45">
+                          <p className="mt-0.5 text-[0.75rem] capitalize text-ink/45">
                             {detail.context.subtitle ?? "No linked details"}
                           </p>
                           {detail.context.href && (
                             <Link
                               href={detail.context.href}
-                              className="mt-2 inline-flex text-[0.625rem] font-medium text-clay underline-offset-2 hover:underline"
+                              className="mt-2 inline-flex text-[0.75rem] font-medium text-clay underline-offset-2 hover:underline"
                             >
                               Open record
                             </Link>
@@ -1006,7 +1017,7 @@ export function MessagingConsole({
                       </section>
 
                       <section>
-                        <p className="text-[0.5625rem] font-semibold uppercase tracking-[0.12em] text-ink/35">
+                        <p className="text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-ink/35">
                           Chat with
                         </p>
                         {(() => {
@@ -1028,10 +1039,10 @@ export function MessagingConsole({
                                 iconClassName="h-3 w-3"
                               />
                               <span className="min-w-0 flex-1">
-                                <span className="block truncate text-[0.6875rem] font-medium text-ink/75">
+                                <span className="block truncate text-[0.75rem] font-medium text-ink/75">
                                   {person.fullName}
                                 </span>
-                                <span className="block truncate text-[0.5625rem] text-ink/40">
+                                <span className="block truncate text-[0.75rem] text-ink/40">
                                   {roleLabel(person.role)} · {person.email}
                                 </span>
                               </span>
@@ -1041,10 +1052,10 @@ export function MessagingConsole({
                       </section>
 
                       <section>
-                        <p className="text-[0.5625rem] font-semibold uppercase tracking-[0.12em] text-ink/35">
+                        <p className="text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-ink/35">
                           Details
                         </p>
-                        <dl className="mt-1.5 space-y-1 text-[0.625rem]">
+                        <dl className="mt-1.5 space-y-1 text-[0.75rem]">
                           <div className="flex justify-between gap-2">
                             <dt className="text-ink/40">Opened</dt>
                             <dd className="text-ink/65">{DAY.format(new Date(detail.createdAt))}</dd>
@@ -1070,7 +1081,7 @@ export function MessagingConsole({
                     </div>
                   </ScrollArea>
                 ) : (
-                  <div className="flex flex-1 items-center justify-center p-4 text-center text-[0.6875rem] text-ink/35">
+                  <div className="flex flex-1 items-center justify-center p-4 text-center text-[0.75rem] text-ink/35">
                     Thread details appear here.
                   </div>
                 )}
@@ -1119,11 +1130,11 @@ export function MessagingConsole({
                     <p className="truncate text-[0.75rem] font-semibold text-ink/80">
                       {newRecipient.fullName}
                     </p>
-                    <p className="mt-0.5 flex items-center gap-1.5 text-[0.625rem] text-ink/45">
+                    <p className="mt-0.5 flex items-center gap-1.5 text-[0.75rem] text-ink/45">
                       <Badge
                         tone={roleTone(newRecipient.role)}
                         surface="light"
-                        className="px-1.5 py-0 text-[0.5625rem]"
+                        className="px-1.5 py-0 text-[0.75rem]"
                       >
                         {roleLabel(newRecipient.role)}
                       </Badge>
@@ -1166,11 +1177,11 @@ export function MessagingConsole({
                 />
                 <ScrollArea className="max-h-64">
                   {searchingNew ? (
-                    <p className="px-1 py-2 text-[0.6875rem] text-ink/35">
+                    <p className="px-1 py-2 text-[0.75rem] text-ink/35">
                       Searching…
                     </p>
                   ) : newCandidates.length === 0 ? (
-                    <p className="px-1 py-2 text-[0.6875rem] text-ink/35">
+                    <p className="px-1 py-2 text-[0.75rem] text-ink/35">
                       No one matches this search.
                     </p>
                   ) : (
@@ -1196,11 +1207,11 @@ export function MessagingConsole({
                                 <Badge
                                   tone={roleTone(candidate.role)}
                                   surface="light"
-                                  className="px-1.5 py-0 text-[0.5625rem]"
+                                  className="px-1.5 py-0 text-[0.75rem]"
                                 >
                                   {roleLabel(candidate.role)}
                                 </Badge>
-                                <span className="truncate text-[0.625rem] text-ink/40">
+                                <span className="truncate text-[0.75rem] text-ink/40">
                                   {candidate.email}
                                 </span>
                               </span>

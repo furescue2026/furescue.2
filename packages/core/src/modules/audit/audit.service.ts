@@ -162,7 +162,7 @@ export class AuditService {
     this.assertAdmin(actor);
     const pagination = normalizePagination({ page: query.page, pageSize: query.pageSize ?? 50 });
 
-    const [page, summary, facets] = await Promise.all([
+    const [page, summaryCounts, facets] = await Promise.all([
       this.repo.list(query, pagination),
       this.repo.summary(query),
       this.repo.facets(query),
@@ -174,7 +174,12 @@ export class AuditService {
       this.toRow(entry, records.get(`${entry.entityType}:${entry.entityId}`) ?? null),
     );
 
-    return { items, meta: page.meta, summary, facets };
+    return {
+      items,
+      meta: page.meta,
+      summary: { total: page.meta.total, ...summaryCounts },
+      facets,
+    };
   }
 
   async get(id: string, actor?: Actor): Promise<AuditLogDetail> {
@@ -201,7 +206,11 @@ export class AuditService {
 
   async summary(query: ListAuditQuery, actor?: Actor): Promise<AuditSummary> {
     this.assertAdmin(actor);
-    return this.repo.summary(query);
+    const [counts, total] = await Promise.all([
+      this.repo.summary(query),
+      this.repo.count(query),
+    ]);
+    return { total, ...counts };
   }
 
   async facets(query: ListAuditQuery, actor?: Actor): Promise<AuditFacets> {

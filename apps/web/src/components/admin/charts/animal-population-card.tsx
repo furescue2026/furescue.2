@@ -101,7 +101,7 @@ export function AnimalPopulationCard({
             <span className="font-display text-[1.75rem] leading-none tracking-[-0.02em] text-ink">
               {activeSegment ? activeSegment.value : totalAnimals}
             </span>
-            <span className="mt-1 text-[0.625rem] font-medium uppercase tracking-[0.1em] text-ink/40">
+            <span className="mt-1 text-[0.75rem] font-medium uppercase tracking-[0.1em] text-ink/40">
               {activeSegment ? `${activeShare}%` : "animals"}
             </span>
           </div>

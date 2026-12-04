@@ -47,12 +47,6 @@ export interface LearningQuizDto {
   questions: LearningQuestionDto[];
 }
 
-export interface LearningModuleStats {
-  learners: number;
-  completions: number;
-  completionRate: number;
-}
-
 export interface LearningModuleDto {
   id: number;
   title: string;
@@ -63,7 +57,6 @@ export interface LearningModuleDto {
   createdAt: string;
   updatedAt: string;
   lessons: LearningLessonDto[];
-  stats: LearningModuleStats;
 }
 
 export interface LearnerProgressDto {

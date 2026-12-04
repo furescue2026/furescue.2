@@ -305,7 +305,7 @@ export function NotificationsConsole({ notifications }: NotificationsConsoleProp
                 <p className="flex items-center gap-1.5 text-[0.75rem] font-semibold text-ink/75">
                   Your notifications
                   <span
-                    className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.5625rem] font-medium ${
+                    className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.75rem] font-medium ${
                       live ? "bg-moss/10 text-moss" : "bg-ink/[0.04] text-ink/40"
                     }`}
                   >
@@ -354,7 +354,7 @@ export function NotificationsConsole({ notifications }: NotificationsConsoleProp
             <ul className="divide-y divide-ink/[0.05]">
               {grouped.map((group) => (
                 <li key={group.label} className="list-none">
-                  <p className="sticky top-0 z-10 border-b border-ink/[0.06] bg-white/95 px-4 py-1.5 text-[0.5625rem] font-semibold uppercase tracking-[0.12em] text-ink/40 backdrop-blur">
+                  <p className="sticky top-0 z-10 border-b border-ink/[0.06] bg-white/95 px-4 py-1.5 text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-ink/40 backdrop-blur">
                     {group.label}
                   </p>
                   <ul className="divide-y divide-ink/[0.05]">
@@ -397,17 +397,17 @@ export function NotificationsConsole({ notifications }: NotificationsConsoleProp
                                   New
                                 </Badge>
                               )}
-                              <span className="text-[0.5625rem] uppercase tracking-[0.08em] text-ink/35">
+                              <span className="text-[0.75rem] uppercase tracking-[0.08em] text-ink/35">
                                 {notification.channel.replaceAll("_", " ")}
                               </span>
-                              <span className="ml-auto text-[0.5625rem] text-ink/35">
+                              <span className="ml-auto text-[0.75rem] text-ink/35">
                                 {relativeTime(notification.sentAt)}
                               </span>
                             </div>
-                            <p className="mt-0.5 text-[0.6875rem] leading-[1.55] text-ink/55">
+                            <p className="mt-0.5 text-[0.75rem] leading-[1.55] text-ink/55">
                               {notification.body}
                             </p>
-                            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.5625rem] text-ink/40">
+                            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.75rem] text-ink/40">
                               {href ? (
                                 <Link
                                   href={href}
@@ -468,7 +468,7 @@ function Kpi({
         : "text-ink";
   return (
     <div className="rounded-xl border border-ink/[0.08] bg-white px-3 py-2.5 shadow-[0_1px_2px_rgba(20,30,25,0.04)]">
-      <p className="text-[0.5625rem] font-semibold uppercase tracking-[0.1em] text-ink/40">
+      <p className="text-[0.75rem] font-semibold uppercase tracking-[0.1em] text-ink/40">
         {label}
       </p>
       <p className={`mt-0.5 text-[1.125rem] font-semibold tabular-nums ${toneClass}`}>
