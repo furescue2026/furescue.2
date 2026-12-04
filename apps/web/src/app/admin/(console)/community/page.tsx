@@ -64,7 +64,7 @@ export default async function AdminCommunityPage() {
         take: 1,
         select: { fileUrl: true },
       },
-      vaccinations: { take: 1, select: { id: true } },
+      _count: { select: { vaccinations: true } },
       postedBy: {
         select: {
           firstName: true,
@@ -89,7 +89,7 @@ export default async function AdminCommunityPage() {
     temperament: post.temperament,
     description: post.description,
     isNeutered: post.isNeutered,
-    vaccinated: post.vaccinations.length > 0,
+    vaccinated: post._count.vaccinations > 0,
     barangay: post.postedBy?.barangay?.name ?? "Mati City",
     postedByName: post.postedBy
       ? `${post.postedBy.firstName} ${post.postedBy.lastName}`.trim()

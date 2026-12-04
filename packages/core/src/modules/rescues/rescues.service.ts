@@ -21,6 +21,7 @@ import type {
   ReportMarkerRow,
   ReportStatusCounts,
   RescueConsoleData,
+  RescueMapData,
   RescueFeedEntry,
   RescueOperationRow,
   RescuerAssignmentRow,
@@ -270,6 +271,34 @@ export class RescuesService {
     return prisma.rescueOperation.count({
       where: { assignmentStatus: "pending" },
     });
+  }
+
+  /** Report map read model: only the reports and their status counts. */
+  async map(): Promise<RescueMapData> {
+    const [reportsRaw, grouped] = await Promise.all([
+      this.repo.listReports(),
+      this.repo.groupReportStatuses(),
+    ]);
+
+    const reports = reportsRaw.map(toReportMarker);
+    const reportCounts = {
+      submitted: 0,
+      verified: 0,
+      assigned: 0,
+      in_progress: 0,
+      rescued: 0,
+      unable_to_locate: 0,
+      rejected: 0,
+      closed: 0,
+      total: 0,
+    } as ReportStatusCounts;
+
+    for (const group of grouped) {
+      reportCounts[group.status] = group._count._all;
+      reportCounts.total += group._count._all;
+    }
+
+    return { reports, reportCounts };
   }
 
   async console(): Promise<RescueConsoleData> {

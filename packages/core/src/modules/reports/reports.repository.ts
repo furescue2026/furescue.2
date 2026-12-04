@@ -6,9 +6,11 @@ import { NotFoundError } from "../../shared/errors.ts";
 import type { Paginated } from "../../shared/types.ts";
 import type { NormalizedPagination } from "../../shared/pagination.ts";
 import {
+  reportCardInclude,
   reportDetailInclude,
   type ListReportsQuery,
   type NearbyReport,
+  type ReportCardRecord,
   type ReportDetail,
 } from "./reports.types.ts";
 
@@ -63,7 +65,64 @@ export class ReportsRepository {
     query: ListReportsQuery,
     pagination: NormalizedPagination,
   ): Promise<Paginated<ReportDetail>> {
-    const where: Prisma.ReportWhereInput = {
+    const where = this.buildWhere(query);
+
+    // Read-only list + count do not need a transaction. Running them outside
+    // one avoids "Unable to start a transaction in the given time" when the
+    // connection pool is busy (e.g. dashboard refresh bursts).
+    const items = await this.db.report.findMany({
+      where,
+      include: reportDetailInclude,
+      orderBy: [{ submittedAt: "desc" }],
+      skip: pagination.skip,
+      take: pagination.take,
+    });
+    const total = await this.db.report.count({ where });
+
+    return {
+      items,
+      meta: {
+        page: pagination.page,
+        pageSize: pagination.pageSize,
+        total,
+        totalPages: total === 0 ? 0 : Math.ceil(total / pagination.pageSize),
+        hasNext: pagination.page * pagination.pageSize < total,
+        hasPrevious: pagination.page > 1,
+      },
+    };
+  }
+
+  /** Card/list read that selects only the fields the report grid renders. */
+  async listCards(
+    query: ListReportsQuery,
+    pagination: NormalizedPagination,
+  ): Promise<Paginated<ReportCardRecord>> {
+    const where = this.buildWhere(query);
+
+    const items = await this.db.report.findMany({
+      where,
+      include: reportCardInclude,
+      orderBy: [{ submittedAt: "desc" }],
+      skip: pagination.skip,
+      take: pagination.take,
+    });
+    const total = await this.db.report.count({ where });
+
+    return {
+      items,
+      meta: {
+        page: pagination.page,
+        pageSize: pagination.pageSize,
+        total,
+        totalPages: total === 0 ? 0 : Math.ceil(total / pagination.pageSize),
+        hasNext: pagination.page * pagination.pageSize < total,
+        hasPrevious: pagination.page > 1,
+      },
+    };
+  }
+
+  private buildWhere(query: ListReportsQuery): Prisma.ReportWhereInput {
+    return {
       deletedAt: null,
       ...(query.includeDuplicates ? {} : { duplicateOfReportId: null }),
       ...(query.status ? { status: query.status } : {}),
@@ -89,30 +148,6 @@ export class ReportsRepository {
             ],
           }
         : {}),
-    };
-
-    // Read-only list + count do not need a transaction. Running them outside
-    // one avoids "Unable to start a transaction in the given time" when the
-    // connection pool is busy (e.g. dashboard refresh bursts).
-    const items = await this.db.report.findMany({
-      where,
-      include: reportDetailInclude,
-      orderBy: [{ submittedAt: "desc" }],
-      skip: pagination.skip,
-      take: pagination.take,
-    });
-    const total = await this.db.report.count({ where });
-
-    return {
-      items,
-      meta: {
-        page: pagination.page,
-        pageSize: pagination.pageSize,
-        total,
-        totalPages: total === 0 ? 0 : Math.ceil(total / pagination.pageSize),
-        hasNext: pagination.page * pagination.pageSize < total,
-        hasPrevious: pagination.page > 1,
-      },
     };
   }
 

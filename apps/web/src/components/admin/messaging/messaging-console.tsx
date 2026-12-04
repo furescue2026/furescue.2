@@ -11,9 +11,7 @@ import {
   Send,
   Trash2,
   UserCheck,
-  UserPlus,
   UserX,
-  X,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -150,15 +148,6 @@ export function MessagingConsole({
 
   const [statusConfirmOpen, setStatusConfirmOpen] = useState(false);
   const [messageToDelete, setMessageToDelete] = useState<MessagingMessageRow | null>(null);
-  const [participantToRemove, setParticipantToRemove] = useState<{
-    userId: string;
-    fullName: string;
-  } | null>(null);
-
-  const [addingParticipant, setAddingParticipant] = useState(false);
-  const [participantQuery, setParticipantQuery] = useState("");
-  const [candidates, setCandidates] = useState<ParticipantCandidateRow[]>([]);
-  const [searchingPeople, setSearchingPeople] = useState(false);
 
   const [newMessageOpen, setNewMessageOpen] = useState(false);
   const [newQuery, setNewQuery] = useState("");
@@ -211,31 +200,6 @@ export function MessagingConsole({
     window.addEventListener("admin:realtime", onRealtime);
     return () => window.removeEventListener("admin:realtime", onRealtime);
   }, [selectedId]);
-
-  useEffect(() => {
-    if (!addingParticipant || !detail) return;
-    let cancelled = false;
-    const timer = window.setTimeout(async () => {
-      setSearchingPeople(true);
-      try {
-        const response = await fetch(
-          `/api/admin/conversations/${detail.id}/participants?q=${encodeURIComponent(participantQuery)}`,
-        );
-        const body = await response.json().catch(() => null);
-        if (!cancelled && response.ok) {
-          setCandidates(body.data as ParticipantCandidateRow[]);
-        }
-      } catch {
-        if (!cancelled) setCandidates([]);
-      } finally {
-        if (!cancelled) setSearchingPeople(false);
-      }
-    }, 200);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [addingParticipant, participantQuery, detail]);
 
   useEffect(() => {
     if (!newMessageOpen) return;
@@ -335,7 +299,6 @@ export function MessagingConsole({
     setLoadingDetail(true);
     setDetail(null);
     setDraft("");
-    setAddingParticipant(false);
 
     try {
       const response = await fetch(`/api/admin/conversations/${id}`);
@@ -517,78 +480,6 @@ export function MessagingConsole({
       patchConversation(detail.id, { assignee: previous });
       toast.error("Couldn't unassign this conversation", {
         description: "Ownership did not change. Please try again.",
-      });
-    }
-  }
-
-  async function addParticipant(candidate: ParticipantCandidateRow) {
-    if (!detail) return;
-    setCandidates((current) =>
-      current.filter((person) => person.userId !== candidate.userId),
-    );
-
-    try {
-      const response = await fetch(`/api/admin/conversations/${detail.id}/participants`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId: candidate.userId }),
-      });
-      if (!response.ok) throw new Error();
-
-      const participant = {
-        userId: candidate.userId,
-        fullName: candidate.fullName,
-        email: candidate.email,
-        phoneNumber: null,
-        profilePhotoUrl: candidate.profilePhotoUrl,
-        role: candidate.role,
-        lastReadAt: null,
-      };
-      setDetail((current) =>
-        current
-          ? { ...current, participants: [...current.participants, participant] }
-          : current,
-      );
-      setItems((current) =>
-        current.map((item) =>
-          item.id === detail.id
-            ? { ...item, participants: [...item.participants, participant] }
-            : item,
-        ),
-      );
-      toast.success("Participant added", {
-        description: `${candidate.fullName} can now see and reply to this conversation.`,
-      });
-    } catch {
-      toast.error("Couldn't add this person", {
-        description: `${candidate.fullName} was not added. Please try again.`,
-      });
-      setParticipantQuery((value) => value);
-    }
-  }
-
-  async function removeParticipant(userId: string) {
-    if (!detail) return;
-    const previousParticipants = detail.participants;
-    const nextParticipants = detail.participants.filter(
-      (participant) => participant.userId !== userId,
-    );
-    patchConversation(detail.id, { participants: nextParticipants });
-
-    try {
-      const response = await fetch(
-        `/api/admin/conversations/${detail.id}/participants/${userId}`,
-        { method: "DELETE" },
-      );
-      if (!response.ok) throw new Error();
-
-      toast.success("Participant removed", {
-        description: "They no longer have access to this conversation.",
-      });
-    } catch {
-      patchConversation(detail.id, { participants: previousParticipants });
-      toast.error("Couldn't remove this person", {
-        description: "Their access did not change. Please try again.",
       });
     }
   }
@@ -1001,7 +892,7 @@ export function MessagingConsole({
                                         message.isDeleted
                                           ? "border border-dashed border-ink/15 bg-ink/[0.015] italic text-ink/35"
                                           : mine
-                                            ? "bg-ink text-paper"
+                                            ? "bg-clay text-paper"
                                             : "border border-ink/[0.07] bg-[#fafaf9] text-ink/75"
                                       }`}
                                     >
@@ -1115,122 +1006,38 @@ export function MessagingConsole({
                       </section>
 
                       <section>
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="text-[0.5625rem] font-semibold uppercase tracking-[0.12em] text-ink/35">
-                            Participants ({detail.participants.length})
-                          </p>
-                          <Button
-                            size="xs"
-                            variant="ghost"
-                            onClick={() => {
-                              setAddingParticipant((value) => !value);
-                              setParticipantQuery("");
-                            }}
-                            aria-expanded={addingParticipant}
-                          >
-                            {addingParticipant ? (
-                              <X className="h-3 w-3" strokeWidth={2} />
-                            ) : (
-                              <Plus className="h-3 w-3" strokeWidth={2} />
-                            )}
-                            {addingParticipant ? "Cancel" : "Add"}
-                          </Button>
-                        </div>
-
-                        {addingParticipant && (
-                          <div className="mt-2 rounded-lg border border-ink/[0.08] bg-white p-2">
-                            <SearchInput
-                              value={participantQuery}
-                              onValueChange={setParticipantQuery}
-                              showIcon={false}
-                              label="Search people"
-                              placeholder="Name or email"
-                              className="w-full"
-                            />
-                            <ScrollArea className="mt-1.5 max-h-44">
-                              {searchingPeople ? (
-                                <p className="px-1 py-2 text-[0.625rem] text-ink/35">
-                                  Searching…
-                                </p>
-                              ) : candidates.length === 0 ? (
-                                <p className="px-1 py-2 text-[0.625rem] text-ink/35">
-                                  No one matches this search.
-                                </p>
-                              ) : (
-                                <ul className="space-y-0.5">
-                                  {candidates.map((candidate) => (
-                                    <li key={candidate.userId}>
-                                      <button
-                                        type="button"
-                                        onClick={() => void addParticipant(candidate)}
-                                        className="flex w-full items-center gap-2 rounded-md px-1.5 py-1.5 text-left transition-colors hover:bg-ink/[0.03]"
-                                      >
-                                        <UserAvatar
-                                          src={candidate.profilePhotoUrl}
-                                          alt={candidate.fullName}
-                                          className="h-6 w-6"
-                                          iconClassName="h-3 w-3"
-                                        />
-                                        <span className="min-w-0 flex-1">
-                                          <span className="block truncate text-[0.6875rem] font-medium text-ink/75">
-                                            {candidate.fullName}
-                                          </span>
-                                          <span className="block truncate text-[0.5625rem] text-ink/40">
-                                            {roleLabel(candidate.role)} · {candidate.email}
-                                          </span>
-                                        </span>
-                                        <UserPlus
-                                          className="h-3 w-3 shrink-0 text-ink/35"
-                                          strokeWidth={2}
-                                        />
-                                      </button>
-                                    </li>
-                                  ))}
-                                </ul>
-                              )}
-                            </ScrollArea>
-                          </div>
-                        )}
-
-                        <ul className="mt-2 space-y-1.5">
-                          {detail.participants.map((participant) => (
-                            <li
-                              key={participant.userId}
-                              className="group/person flex items-center gap-2 rounded-lg border border-ink/[0.06] px-2 py-1.5"
-                            >
+                        <p className="text-[0.5625rem] font-semibold uppercase tracking-[0.12em] text-ink/35">
+                          Chat with
+                        </p>
+                        {(() => {
+                          const person =
+                            detail.participants.find(
+                              (participant) => participant.role !== "admin",
+                            ) ??
+                            detail.participants.find(
+                              (participant) => participant.userId !== currentUserId,
+                            ) ??
+                            detail.participants[0];
+                          if (!person) return null;
+                          return (
+                            <div className="mt-2 flex items-center gap-2 rounded-lg border border-ink/[0.06] px-2 py-1.5">
                               <UserAvatar
-                                src={participant.profilePhotoUrl}
-                                alt={participant.fullName}
+                                src={person.profilePhotoUrl}
+                                alt={person.fullName}
                                 className="h-6 w-6"
                                 iconClassName="h-3 w-3"
                               />
                               <span className="min-w-0 flex-1">
                                 <span className="block truncate text-[0.6875rem] font-medium text-ink/75">
-                                  {participant.fullName}
-                                  {participant.userId === currentUserId && (
-                                    <span className="ml-1 text-ink/35">(you)</span>
-                                  )}
+                                  {person.fullName}
                                 </span>
                                 <span className="block truncate text-[0.5625rem] text-ink/40">
-                                  {roleLabel(participant.role)} · {participant.email}
+                                  {roleLabel(person.role)} · {person.email}
                                 </span>
                               </span>
-                              <button
-                                type="button"
-                                aria-label={`Remove ${participant.fullName}`}
-                                onClick={() =>
-                                  setParticipantToRemove({
-                                    userId: participant.userId,
-                                    fullName: participant.fullName,
-                                  })
-                                }
-                                className="rounded p-0.5 text-ink/25 opacity-0 transition-opacity hover:bg-ink/[0.05] hover:text-[#991b1b] focus-visible:opacity-100 group-hover/person:opacity-100"
-                              >
-                                <X className="h-3 w-3" strokeWidth={2} />
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
+                            </div>
+                          );
+                        })()}
                       </section>
 
                       <section>
@@ -1469,25 +1276,6 @@ export function MessagingConsole({
           </p>
         </OverlayCard>
       )}
-
-      <ConfirmDialog
-        open={participantToRemove !== null}
-        onOpenChange={(open) => {
-          if (!open) setParticipantToRemove(null);
-        }}
-        tone="danger"
-        title="Remove this participant?"
-        description={
-          participantToRemove
-            ? `${participantToRemove.fullName} will no longer see or reply to this conversation.`
-            : undefined
-        }
-        confirmLabel="Remove participant"
-        onConfirm={() => {
-          if (participantToRemove) void removeParticipant(participantToRemove.userId);
-          setParticipantToRemove(null);
-        }}
-      />
     </div>
   );
 }

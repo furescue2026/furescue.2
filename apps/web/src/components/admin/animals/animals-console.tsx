@@ -8,6 +8,7 @@ import {
   Dog,
   ExternalLink,
   HeartPulse,
+  Loader2,
   PawPrint,
   Pencil,
   Plus,
@@ -72,6 +73,8 @@ interface AnimalsConsoleProps {
   onOptimisticRemove?: (id: string, removed: boolean) => void;
   /** Rescued reports that can seed a new animal record. */
   rescueReports?: RescueReportOption[];
+  /** Opens this animal's drawer on first render. */
+  initialSelectedId?: string;
 }
 
 export function AnimalsConsole({
@@ -81,11 +84,14 @@ export function AnimalsConsole({
   onOptimisticPatch,
   onOptimisticRemove,
   rescueReports = [],
+  initialSelectedId,
 }: AnimalsConsoleProps) {
   const router = useRouter();
   const toast = useToast();
   const [rows, setRows] = useState(animals);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(
+    initialSelectedId ?? null,
+  );
   const [action, setAction] = useState<AnimalAction | null>(null);
   const [reason, setReason] = useState("");
   const [intakeOpen, setIntakeOpen] = useState(false);
@@ -96,6 +102,8 @@ export function AnimalsConsole({
   } | null>(null);
   const [initialTab, setInitialTab] = useState<"profile" | "health">("profile");
   const [modelJobs, setModelJobs] = useState<Record<string, ModelJob>>({});
+  const [busyIds, setBusyIds] = useState<Record<string, boolean>>({});
+  const [healthVersion, setHealthVersion] = useState(0);
 
   useEffect(() => {
     setRows(animals);
@@ -108,6 +116,19 @@ export function AnimalsConsole({
       current.map((row) => (row.id === id ? { ...row, ...changes } : row)),
     );
     onOptimisticPatch?.(id, changes);
+  }
+
+  /** Marks a row as saving so its action button shows a spinner. */
+  function setBusy(id: string, busy: boolean) {
+    setBusyIds((current) => {
+      if (!busy) {
+        if (!(id in current)) return current;
+        const next = { ...current };
+        delete next[id];
+        return next;
+      }
+      return { ...current, [id]: true };
+    });
   }
 
   /**
@@ -292,20 +313,26 @@ export function AnimalsConsole({
       lifecycleStatus: status,
       ...(status === "adopted" ? { listingStatus: "archived" as const } : {}),
     });
+    setBusy(animal.id, true);
+    const pending = toast.loading("Updating status…", {
+      description: `Moving ${animal.animalCode} to ${MOVE_LABELS[status].toLowerCase()}.`,
+    });
 
     try {
       await post(`/api/admin/animals/${animal.id}/lifecycle`, { status, remarks });
-      toast.success("Status updated", {
+      pending.success("Status updated", {
         description: `${animal.animalCode} is now ${MOVE_LABELS[status].toLowerCase()}.`,
       });
       router.refresh();
     } catch (lifecycleError) {
       patch(animal.id, previous);
-      toast.error("Couldn't update the animal", {
+      pending.error("Couldn't update the animal", {
         description: `${
           lifecycleError instanceof Error ? lifecycleError.message : "Something went wrong."
         } Please try again.`,
       });
+    } finally {
+      setBusy(animal.id, false);
     }
   }
 
@@ -324,32 +351,40 @@ export function AnimalsConsole({
       listingStatus: animal.listingStatus,
     };
     patch(animal.id, { lifecycleStatus: "available", listingStatus: "published" });
+    setBusy(animal.id, true);
+    const pending = toast.loading("Marking ready for adoption…", {
+      description: `Moving ${animal.animalCode} to Available and publishing the listing.`,
+    });
 
     try {
-      await post(`/api/admin/animals/${animal.id}/lifecycle`, { status: "available" });
-    } catch (lifecycleError) {
-      patch(animal.id, previous);
-      toast.error("Couldn't mark this animal ready", {
-        description: `${
-          lifecycleError instanceof Error ? lifecycleError.message : "Something went wrong."
-        } Please try again.`,
-      });
-      return;
-    }
+      try {
+        await post(`/api/admin/animals/${animal.id}/lifecycle`, { status: "available" });
+      } catch (lifecycleError) {
+        patch(animal.id, previous);
+        pending.error("Couldn't mark this animal ready", {
+          description: `${
+            lifecycleError instanceof Error ? lifecycleError.message : "Something went wrong."
+          } Please try again.`,
+        });
+        return;
+      }
 
-    try {
-      await post(`/api/admin/animals/${animal.id}/listing`, { listingStatus: "published" });
-      toast.success("Ready for adoption", {
-        description: `${animal.animalCode} is now shown on the public adoption page.`,
-      });
-      router.refresh();
-    } catch (listingError) {
-      patch(animal.id, { listingStatus: previous.listingStatus });
-      toast.error("Saved, but not public yet", {
-        description: `${animal.animalCode} is marked ready for adoption, but couldn't be shown on the adoption page. ${
-          listingError instanceof Error ? listingError.message : "Please try again."
-        }`,
-      });
+      try {
+        await post(`/api/admin/animals/${animal.id}/listing`, { listingStatus: "published" });
+        pending.success("Ready for adoption", {
+          description: `${animal.animalCode} is now shown on the public adoption page.`,
+        });
+        router.refresh();
+      } catch (listingError) {
+        patch(animal.id, { listingStatus: previous.listingStatus });
+        pending.error("Saved, but not public yet", {
+          description: `${animal.animalCode} is marked ready for adoption, but couldn't be shown on the adoption page. ${
+            listingError instanceof Error ? listingError.message : "Please try again."
+          }`,
+        });
+      }
+    } finally {
+      setBusy(animal.id, false);
     }
   }
 
@@ -360,10 +395,14 @@ export function AnimalsConsole({
   ) {
     const previous = animal.listingStatus;
     patch(animal.id, { listingStatus });
+    setBusy(animal.id, true);
+    const pending = toast.loading("Updating the public page…", {
+      description: `Changing how ${animal.animalCode} appears to adopters.`,
+    });
 
     try {
       await post(`/api/admin/animals/${animal.id}/listing`, { listingStatus, remarks });
-      toast.success(
+      pending.success(
         listingStatus === "published"
           ? "Shown on the adoption page"
           : listingStatus === "rejected"
@@ -381,11 +420,13 @@ export function AnimalsConsole({
       router.refresh();
     } catch (listingError) {
       patch(animal.id, { listingStatus: previous });
-      toast.error("Couldn't update the public page", {
+      pending.error("Couldn't update the public page", {
         description: `${
           listingError instanceof Error ? listingError.message : "Something went wrong."
         } Please try again.`,
       });
+    } finally {
+      setBusy(animal.id, false);
     }
   }
 
@@ -399,10 +440,14 @@ export function AnimalsConsole({
     setSelectedId(null);
     setHealthEntry(null);
     setAction(null);
+    setBusy(animal.id, true);
+    const pending = toast.loading("Removing from the list…", {
+      description: `Hiding ${animal.animalCode} while keeping its history.`,
+    });
 
     try {
       await post(`/api/admin/animals/${animal.id}/archive`, {});
-      toast.success("Removed from the list", {
+      pending.success("Removed from the list", {
         description: `${animal.animalCode} is hidden from active lists. Its medical notes and history are kept.`,
       });
       router.refresh();
@@ -416,11 +461,13 @@ export function AnimalsConsole({
         next.splice(index, 0, { ...animal, listingStatus: previous });
         return next;
       });
-      toast.error("Couldn't remove the animal", {
+      pending.error("Couldn't remove the animal", {
         description: `${
           archiveError instanceof Error ? archiveError.message : "Something went wrong."
         } Please try again.`,
       });
+    } finally {
+      setBusy(animal.id, false);
     }
   }
 
@@ -506,6 +553,7 @@ export function AnimalsConsole({
               key={animal.id}
               animal={animal}
               modelJob={modelJobs[animal.id]}
+              busy={Boolean(busyIds[animal.id])}
               onOpen={() => {
                 if (animal.pending) return;
                 setInitialTab("profile");
@@ -527,6 +575,8 @@ export function AnimalsConsole({
           animal={selected}
           initialTab={initialTab}
           modelJob={modelJobs[selected.id]}
+          busy={Boolean(busyIds[selected.id])}
+          healthVersion={healthVersion}
           onClose={() => setSelectedId(null)}
           onAction={setAction}
           onAddHealthEntry={(kind) => openHealthEntry(selected, kind)}
@@ -545,7 +595,10 @@ export function AnimalsConsole({
           initialKind={healthEntry.kind}
           entry={healthEntry.entry}
           onClose={() => setHealthEntry(null)}
-          onSaved={() => router.refresh()}
+          onSaved={() => {
+            setHealthVersion((version) => version + 1);
+            router.refresh();
+          }}
         />
       )}
 
@@ -592,12 +645,14 @@ export function AnimalsConsole({
 function AnimalCard({
   animal,
   modelJob,
+  busy = false,
   onOpen,
   onOpenHealth,
   onAction,
 }: {
   animal: AnimalRow;
   modelJob?: ModelJob;
+  busy?: boolean;
   onOpen: () => void;
   onOpenHealth: () => void;
   onAction: (action: AnimalAction) => void;
@@ -733,7 +788,8 @@ function AnimalCard({
             <>
               <Button
                 size="sm"
-                variant={workflow && !needsHealthFirst ? "primary" : "secondary"}
+                variant="primary"
+                disabled={busy}
                 onClick={(event) => {
                   event.stopPropagation();
                   if (needsHealthFirst) onOpenHealth();
@@ -745,11 +801,21 @@ function AnimalCard({
                 }}
                 className="flex-1 justify-center"
               >
-                {needsHealthFirst ? "Add health details" : workflowLabel(workflow)}
+                {busy ? (
+                  <>
+                    <Loader2 className="h-3 w-3 animate-spin" strokeWidth={2} />
+                    Updating…
+                  </>
+                ) : needsHealthFirst ? (
+                  "Add health details"
+                ) : (
+                  workflowLabel(workflow)
+                )}
               </Button>
               <Button
                 size="sm"
                 variant="secondary"
+                disabled={busy}
                 onClick={(event) => {
                   event.stopPropagation();
                   onOpen();
@@ -786,6 +852,8 @@ function AnimalDrawer({
   animal,
   initialTab = "profile",
   modelJob,
+  busy = false,
+  healthVersion,
   onClose,
   onAction,
   onAddHealthEntry,
@@ -795,6 +863,8 @@ function AnimalDrawer({
   animal: AnimalRow;
   initialTab?: "profile" | "health";
   modelJob?: ModelJob;
+  busy?: boolean;
+  healthVersion?: number;
   onClose: () => void;
   onAction: (action: AnimalAction) => void;
   onAddHealthEntry: (kind: HealthEntryKind) => void;
@@ -864,6 +934,7 @@ function AnimalDrawer({
           {tab === "health" ? (
             <AnimalHealthPanel
               animal={animal}
+              reloadKey={healthVersion}
               onAddEntry={onAddHealthEntry}
               onEditEntry={onEditHealthEntry}
             />
@@ -1043,7 +1114,7 @@ function AnimalDrawer({
                       </p>
                       <Button
                         size="sm"
-                        variant="secondary"
+                        variant="primary"
                         className="mt-2"
                         onClick={() => setTab("health")}
                       >
@@ -1065,6 +1136,7 @@ function AnimalDrawer({
                         </p>
                         <Button
                           className="mt-2 w-full justify-center"
+                          disabled={busy}
                           onClick={() => {
                             if (workflow === "care") onAction({ kind: "care", animal });
                             else if (workflow === "ready") onAction({ kind: "ready", animal });
@@ -1072,7 +1144,14 @@ function AnimalDrawer({
                             else if (workflow === "adopt") onAction({ kind: "adopt", animal });
                           }}
                         >
-                          {workflowInfo.action}
+                          {busy ? (
+                            <>
+                              <Loader2 className="h-3 w-3 animate-spin" strokeWidth={2} />
+                              Updating…
+                            </>
+                          ) : (
+                            workflowInfo.action
+                          )}
                         </Button>
                       </div>
                     )
@@ -1091,6 +1170,7 @@ function AnimalDrawer({
                       size="xs"
                       variant="dangerGhost"
                       className="mt-0.5 shrink-0"
+                      disabled={busy}
                       onClick={() => onAction({ kind: "archive", animal })}
                     >
                       <Archive className="h-2.5 w-2.5" strokeWidth={2} />

@@ -371,6 +371,11 @@ export class HealthService {
     return this.repo.listAllHeartRates();
   }
 
+  async listAnimalSummaries(actor?: Actor) {
+    requireRole(actor, "admin", "rescuer");
+    return this.repo.listAnimalSummaries();
+  }
+
   async getAnimalHealth(animalId: string) {
     await this.requireAnimal(animalId);
     const [records, vaccinations, heartRates] = await Promise.all([

@@ -45,7 +45,7 @@ export function TabFilters<T extends string>({
             aria-pressed={active}
             className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[0.75rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay/40 ${
               active
-                ? "bg-ink text-paper"
+                ? "bg-clay text-paper"
                 : "text-ink/55 hover:bg-ink/[0.05] hover:text-ink"
             }`}
           >

@@ -69,6 +69,8 @@ interface AnimalsWorkbenchProps {
   animals: AnimalRow[];
   counts: AnimalCounts;
   rescueReports: RescueReportOption[];
+  /** Opens this animal's drawer on load (from `/admin/animals?focus=…`). */
+  initialFocusId?: string;
 }
 
 /**
@@ -79,6 +81,7 @@ export function AnimalsWorkbench({
   animals,
   counts,
   rescueReports,
+  initialFocusId,
 }: AnimalsWorkbenchProps) {
   const [filters, setFilters] = useState<AnimalFilters>(EMPTY_ANIMAL_FILTERS);
   const [page, setPage] = useState(1);
@@ -121,6 +124,16 @@ export function AnimalsWorkbench({
   const first = filtered.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
   const last = Math.min(currentPage * PAGE_SIZE, filtered.length);
   const visible = filtered.slice(first === 0 ? 0 : first - 1, last);
+
+  // A deep-linked animal may be outside the current page/filter; keep it in the
+  // console list so its drawer can open on load.
+  const focused = initialFocusId
+    ? merged.find((animal) => animal.id === initialFocusId)
+    : undefined;
+  const consoleAnimals =
+    focused && !visible.some((animal) => animal.id === focused.id)
+      ? [focused, ...visible]
+      : visible;
 
   function patch(next: Partial<AnimalFilters>) {
     setPage(1);
@@ -166,7 +179,8 @@ export function AnimalsWorkbench({
         </div>
 
         <AnimalsConsole
-          animals={visible}
+          animals={consoleAnimals}
+          initialSelectedId={initialFocusId}
           hasFilters={hasFilters}
           rescueReports={rescueReports}
           onClearFilters={() => {

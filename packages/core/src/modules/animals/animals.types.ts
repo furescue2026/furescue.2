@@ -50,6 +50,43 @@ export const animalDetailInclude = {
 
 export type AnimalDetail = Prisma.AnimalGetPayload<{ include: typeof animalDetailInclude }>;
 
+/** Lean animal row for the admin adoptions console (counts instead of rows). */
+export const adoptionAnimalSelect = {
+  id: true,
+  animalCode: true,
+  name: true,
+  species: true,
+  breedType: true,
+  sex: true,
+  estimatedAgeMonths: true,
+  weightKg: true,
+  size: true,
+  colorMarkings: true,
+  temperament: true,
+  description: true,
+  isNeutered: true,
+  microchipNo: true,
+  originType: true,
+  intakeDate: true,
+  primaryPhotoUrl: true,
+  lifecycleStatus: true,
+  listingStatus: true,
+  adoptedDate: true,
+  media: {
+    where: { mediaType: "photo" },
+    orderBy: { sortOrder: "asc" },
+    take: 1,
+    select: { fileUrl: true },
+  },
+  _count: {
+    select: { healthRecords: true, vaccinations: true, heartRateLogs: true },
+  },
+} satisfies Prisma.AnimalSelect;
+
+export type AdoptionAnimalSummary = Prisma.AnimalGetPayload<{
+  select: typeof adoptionAnimalSelect;
+}>;
+
 export interface CreateAnimalInput {
   name?: string;
   species: Species;

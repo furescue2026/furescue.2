@@ -67,7 +67,7 @@ export function ReportsActivityCard({ data }: { data: TrendPoint[] }) {
                 aria-pressed={range === option}
                 className={`rounded-md px-2.5 py-1 text-[0.6875rem] font-medium transition-colors ${
                   range === option
-                    ? "bg-ink text-paper shadow-sm"
+                    ? "bg-clay text-paper shadow-sm"
                     : "text-ink/50 hover:text-ink"
                 }`}
               >

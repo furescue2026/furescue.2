@@ -1,4 +1,8 @@
-import type { AdoptionDetail, AnimalDetail } from "@furescue/core";
+import type {
+  AdoptionAnimalSummary,
+  AdoptionDetail,
+  AnimalDetail,
+} from "@furescue/core";
 
 import type { AdoptionAnimalListRow, AdoptionRow } from "./adoptions-types";
 
@@ -64,6 +68,45 @@ export function toAdoptionRow(request: AdoptionDetail): AdoptionRow {
       animalCondition: followup.animalCondition,
       remarks: followup.remarks,
     })),
+  };
+}
+
+/** Maps the lean adoption-console query into the same table row shape. */
+export function toAdoptionAnimalRowFromSummary(
+  animal: AdoptionAnimalSummary,
+): AdoptionAnimalListRow {
+  const records = animal._count.healthRecords;
+  const vaccinations = animal._count.vaccinations;
+  const hasHeartRate = animal._count.heartRateLogs > 0;
+
+  return {
+    id: animal.id,
+    animalCode: animal.animalCode,
+    name: animal.name,
+    species: animal.species,
+    breedType: animal.breedType,
+    sex: animal.sex,
+    estimatedAgeMonths: animal.estimatedAgeMonths,
+    weightKg: animal.weightKg ? String(animal.weightKg) : null,
+    size: animal.size ?? null,
+    colorMarkings: animal.colorMarkings ?? null,
+    temperament: animal.temperament ?? null,
+    description: animal.description ?? null,
+    isNeutered: animal.isNeutered,
+    microchipNo: animal.microchipNo ?? null,
+    originType: animal.originType,
+    intakeDate: animal.intakeDate ? animal.intakeDate.toISOString() : null,
+    primaryPhotoUrl: animal.primaryPhotoUrl ?? animal.media[0]?.fileUrl ?? null,
+    lifecycleStatus: animal.lifecycleStatus,
+    listingStatus: animal.listingStatus,
+    adoptedDate: animal.adoptedDate ? animal.adoptedDate.toISOString() : null,
+    health: {
+      records,
+      vaccinations,
+      hasHeartRate,
+      ready: records > 0 && vaccinations > 0 && hasHeartRate,
+    },
+    openApplications: 0,
   };
 }
 

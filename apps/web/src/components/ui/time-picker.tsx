@@ -229,7 +229,7 @@ export function TimePicker({
                       disabled
                         ? "cursor-not-allowed text-ink/15"
                         : period === option
-                          ? "bg-ink text-paper"
+                          ? "bg-clay text-paper"
                           : "text-ink/45 hover:bg-ink/[0.05] hover:text-ink"
                     }`}
                   >

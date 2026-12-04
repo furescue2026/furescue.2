@@ -272,7 +272,18 @@ export class HttpMessagingGateway
     handlers: ThreadStreamHandlers,
   ): () => void {
     const controller = new AbortController();
-    void this.openThreadStream(contactUserId, handlers, controller.signal);
+
+    // Keep the live stream alive: if it drops (network blip, proxy timeout),
+    // reconnect quickly instead of leaving the screen on the slow fallback poll.
+    const run = async () => {
+      while (!controller.signal.aborted) {
+        await this.openThreadStream(contactUserId, handlers, controller.signal);
+        if (controller.signal.aborted) break;
+        await new Promise((resolve) => setTimeout(resolve, 800));
+      }
+    };
+    void run();
+
     return () => controller.abort();
   }
 

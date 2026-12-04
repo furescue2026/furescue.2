@@ -413,7 +413,7 @@ export function AnimalIntakeDialog({
                         done
                           ? "bg-moss text-white"
                           : active
-                            ? "bg-ink text-paper"
+                            ? "bg-clay text-paper"
                             : "bg-ink/[0.07] text-ink/35"
                       }`}
                     >

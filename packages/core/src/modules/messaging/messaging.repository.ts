@@ -131,6 +131,38 @@ export class MessagingRepository {
     return conversation;
   }
 
+  /** Minimal state for send/read guards, instead of loading the whole thread. */
+  findStateById(id: string) {
+    return this.db.conversation.findFirst({
+      where: { id, deletedAt: null },
+      select: {
+        status: true,
+        participants: { select: { userId: true } },
+      },
+    });
+  }
+
+  /** Cheap change marker for a direct thread, used by the SSE stream. */
+  directThreadMarker(adminUserId: string, userId: string) {
+    return this.db.conversation.findFirst({
+      where: {
+        deletedAt: null,
+        contextType: "general",
+        AND: [
+          { participants: { some: { userId: adminUserId } } },
+          { participants: { some: { userId } } },
+          { participants: { every: { userId: { in: [adminUserId, userId] } } } },
+        ],
+      },
+      orderBy: { updatedAt: "desc" },
+      select: {
+        id: true,
+        updatedAt: true,
+        _count: { select: { messages: true } },
+      },
+    });
+  }
+
   countUnread(conversationId: string, userId: string, since: Date | null) {
     return this.db.message.count({
       where: {
@@ -139,6 +171,32 @@ export class MessagingRepository {
         senderUserId: { not: userId },
         ...(since ? { sentAt: { gt: since } } : {}),
       },
+    });
+  }
+
+  /**
+   * Unread timestamps for many conversations in one query. The caller applies
+   * each conversation's own read cutoff, so it stays a single round trip.
+   */
+  countUnreadBatch(conversationIds: string[], userId: string, since: Date | null) {
+    if (conversationIds.length === 0) return Promise.resolve([]);
+    return this.db.message.findMany({
+      where: {
+        conversationId: { in: conversationIds },
+        isDeleted: false,
+        senderUserId: { not: userId },
+        ...(since ? { sentAt: { gt: since } } : {}),
+      },
+      select: { conversationId: true, sentAt: true },
+    });
+  }
+
+  /** All direct (subject-less) threads for the admin chat page, one query. */
+  listDirectThreads() {
+    return this.db.conversation.findMany({
+      where: { deletedAt: null, contextType: "general", subject: null },
+      include: conversationInclude,
+      orderBy: { updatedAt: "desc" },
     });
   }
 

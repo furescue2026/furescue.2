@@ -39,6 +39,48 @@ export const reportDetailInclude = {
 
 export type ReportDetail = Prisma.ReportGetPayload<{ include: typeof reportDetailInclude }>;
 
+/**
+ * Trimmed relation set for list/card views. Selects only the fields the report
+ * cards render, caps status history at the latest five entries, and keeps one
+ * photo plus the current rescue assignment.
+ */
+export const reportCardInclude = {
+  barangay: { select: { name: true } },
+  reporter: { select: { firstName: true, lastName: true } },
+  verifier: { select: { firstName: true, lastName: true } },
+  media: {
+    where: { mediaType: "photo" },
+    orderBy: { createdAt: "asc" },
+    take: 1,
+    select: { fileUrl: true },
+  },
+  resultingAnimal: { select: { animalCode: true } },
+  statusHistory: {
+    orderBy: { changedAt: "desc" },
+    take: 5,
+    select: {
+      id: true,
+      oldStatus: true,
+      newStatus: true,
+      remarks: true,
+      changedAt: true,
+    },
+  },
+  rescueOperations: {
+    orderBy: { assignedAt: "desc" },
+    take: 1,
+    select: {
+      assignmentStatus: true,
+      assignedAt: true,
+      rescuer: { select: { firstName: true, lastName: true } },
+    },
+  },
+} satisfies Prisma.ReportInclude;
+
+export type ReportCardRecord = Prisma.ReportGetPayload<{
+  include: typeof reportCardInclude;
+}>;
+
 export interface NearbyReport {
   id: string;
   reportCode: string;

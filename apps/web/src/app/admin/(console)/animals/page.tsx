@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { PawPrint } from "lucide-react";
 import { redirect } from "next/navigation";
 
 import { authService, animalsService, reportsService, type Actor } from "@furescue/core";
@@ -17,9 +16,15 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function AdminAnimalsPage() {
+export default async function AdminAnimalsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ focus?: string }>;
+}) {
   const session = await readSession();
   if (!session || session.role !== "admin") redirect("/admin/login");
+
+  const params = await searchParams;
 
   const admin = await authService.me(session.sub);
   const actor: Actor = {
@@ -74,11 +79,6 @@ export default async function AdminAnimalsPage() {
             page when they&apos;re ready.
           </p>
         </div>
-
-        <span className="inline-flex h-9 items-center gap-2 rounded-lg border border-ink/10 bg-white px-3 text-[0.75rem] font-medium text-ink/60">
-          <PawPrint className="h-3.5 w-3.5 text-ink/35" strokeWidth={1.8} />
-          Health checks for every animal
-        </span>
       </div>
 
       <AnimalsStats counts={counts} />
@@ -88,6 +88,7 @@ export default async function AdminAnimalsPage() {
           animals={rows}
           counts={counts}
           rescueReports={rescueReportOptions}
+          initialFocusId={params.focus}
         />
       </section>
     </div>

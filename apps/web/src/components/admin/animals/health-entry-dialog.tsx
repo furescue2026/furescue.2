@@ -1,9 +1,6 @@
 "use client";
 
 import {
-  Check,
-  ChevronLeft,
-  ChevronRight,
   HeartPulse,
   Stethoscope,
   Syringe,
@@ -41,7 +38,6 @@ interface HealthEntryDialogProps {
   onSaved: () => void;
 }
 
-type Skipped = Record<HealthEntryKind, boolean>;
 type Errors = Record<string, string>;
 
 const STEPS: Array<{
@@ -115,14 +111,8 @@ export function HealthEntryDialog({
   const toast = useToast();
   const [today, setToday] = useState("");
   const [nowTime, setNowTime] = useState("");
-  const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<Errors>({});
   const [error, setError] = useState("");
-  const [skipped, setSkipped] = useState<Skipped>({
-    record: false,
-    vaccination: false,
-    heart_rate: false,
-  });
 
   const range = HEART_RATE_RANGES[animal.species];
 
@@ -137,15 +127,8 @@ export function HealthEntryDialog({
     // never prefills a stale time.
     setToday(manilaToday());
     setNowTime(manilaNow());
-    const index = STEPS.findIndex((item) => item.id === initialKind);
-    setStep(index >= 0 ? index : 0);
     setErrors({});
     setError("");
-    setSkipped({
-      record: initialKind !== "record",
-      vaccination: initialKind !== "vaccination",
-      heart_rate: initialKind !== "heart_rate",
-    });
   }, [open, initialKind, entry?.id]);
 
   // This dialog can sit on top of the animal drawer. Handle Escape here first
@@ -166,22 +149,6 @@ export function HealthEntryDialog({
 
   function readValues(): FormData {
     return new FormData(formRef.current ?? undefined);
-  }
-
-  function hasData(kind: HealthEntryKind, data: FormData): boolean {
-    const value = (key: string) => String(data.get(key) ?? "").trim();
-    if (kind === "record") {
-      return Boolean(
-        value("diagnosis") ||
-          value("treatment") ||
-          value("medication") ||
-          value("weightKg") ||
-          value("followUpDate") ||
-          value("remarks"),
-      );
-    }
-    if (kind === "vaccination") return Boolean(value("vaccineName"));
-    return Boolean(value("heartRateBpm"));
   }
 
   function validateStep(kind: HealthEntryKind, data: FormData): Errors {
@@ -230,63 +197,18 @@ export function HealthEntryDialog({
     return found;
   }
 
-  function advance(from: number) {
-    setStep(Math.min(from + 1, STEPS.length - 1));
-  }
-
-  function handleNext() {
-    const current = STEPS[step]!;
-    const data = readValues();
-
-    if (skipped[current.id] && !hasData(current.id, data)) {
-      setErrors({});
-      advance(step);
-      return;
-    }
-
-    const found = validateStep(current.id, data);
-    if (Object.keys(found).length > 0) {
-      setErrors(found);
-      return;
-    }
-
-    setSkipped((currentSkipped) => ({ ...currentSkipped, [current.id]: false }));
-    setErrors({});
-    advance(step);
-  }
-
-  function handleSkip() {
-    const current = STEPS[step]!;
-    setSkipped((currentSkipped) => ({ ...currentSkipped, [current.id]: true }));
-    setErrors({});
-    advance(step);
-  }
-
-  function handleBack() {
-    setErrors({});
-    setStep((current) => Math.max(current - 1, 0));
-  }
-
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!submitIntentRef.current) return;
     submitIntentRef.current = false;
 
     const data = readValues();
-    const included = editing
-      ? STEPS.filter((item) => item.id === initialKind)
-      : STEPS.filter((item) => !skipped[item.id] || hasData(item.id, data));
-
-    if (included.length === 0) {
-      setError("Add at least one health detail, or close the form.");
-      return;
-    }
+    const included = [STEPS.find((item) => item.id === initialKind) ?? STEPS[0]!];
 
     for (const item of included) {
       const found = validateStep(item.id, data);
       if (Object.keys(found).length > 0) {
         setErrors(found);
-        setStep(STEPS.findIndex((entry) => entry.id === item.id));
         setError("Please fix the highlighted fields before saving.");
         return;
       }
@@ -363,8 +285,7 @@ export function HealthEntryDialog({
     }
   }
 
-  const current = STEPS[step]!;
-  const isLast = step === STEPS.length - 1;
+  const current = STEPS.find((item) => item.id === initialKind) ?? STEPS[0]!;
 
   return (
     <OverlayCard
@@ -372,10 +293,10 @@ export function HealthEntryDialog({
       labelledBy="health-entry-title"
       closeLabel="Close health form"
       eyebrow={`Health · ${animal.animalCode}`}
-      title={editing ? "Edit health detail" : "Add health details"}
+      title={editing ? "Edit health detail" : `Add ${current.label.toLowerCase()}`}
       meta={
         <span className="text-[0.6875rem] text-ink/45">
-          {editing ? "Update the details below." : "Steps you skip can be added later."}
+          {editing ? "Update the details below." : "Fill in the details below."}
         </span>
       }
       panelClassName="sm:max-w-2xl"
@@ -403,67 +324,6 @@ export function HealthEntryDialog({
         }}
         className="flex min-h-0 flex-1 flex-col"
       >
-        {!editing && (
-        <div className="border-b border-ink/[0.07] px-4 py-3">
-          <ol className="flex items-center gap-1.5">
-            {STEPS.map((item, index) => {
-              const done = index < step;
-              const active = index === step;
-              const Icon = item.icon;
-              return (
-                <li key={item.id} className="flex min-w-0 flex-1 items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (index < step) {
-                        setStep(index);
-                        setErrors({});
-                      }
-                    }}
-                    disabled={index > step}
-                    aria-current={active ? "step" : undefined}
-                    className={`flex min-w-0 items-center gap-1.5 rounded-md px-1 py-0.5 text-left transition-colors ${
-                      index < step ? "cursor-pointer hover:bg-ink/[0.04]" : ""
-                    }`}
-                  >
-                    <span
-                      className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[0.5625rem] font-bold ${
-                        done
-                          ? "bg-moss text-white"
-                          : active
-                            ? "bg-ink text-paper"
-                            : "bg-ink/[0.07] text-ink/35"
-                      }`}
-                    >
-                      {done ? <Check className="h-2.5 w-2.5" strokeWidth={3} /> : index + 1}
-                    </span>
-                    <span
-                      className={`hidden truncate text-[0.6875rem] font-medium sm:block ${
-                        active ? "text-ink" : done ? "text-ink/60" : "text-ink/35"
-                      }`}
-                    >
-                      {item.label}
-                    </span>
-                    <Icon
-                      className={`h-3 w-3 shrink-0 sm:hidden ${
-                        active ? "text-ink" : "text-ink/35"
-                      }`}
-                      strokeWidth={1.9}
-                    />
-                  </button>
-                  {index < STEPS.length - 1 && (
-                    <span
-                      aria-hidden="true"
-                      className={`h-px min-w-2 flex-1 ${done ? "bg-moss/40" : "bg-ink/10"}`}
-                    />
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        </div>
-        )}
-
         <ScrollArea className="min-h-0 flex-1">
           <div className="space-y-4 px-4 py-4">
             <div>
@@ -660,51 +520,18 @@ export function HealthEntryDialog({
           </div>
         </ScrollArea>
 
-        <div className="flex items-center justify-between gap-2 border-t border-ink/[0.07] bg-white px-4 py-3">
-          {!editing && (
-            <span className="hidden text-[0.6875rem] text-ink/40 sm:inline">
-              Step {step + 1} of {STEPS.length}
-            </span>
-          )}
-
-          <div className="ml-auto flex items-center gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={editing || step === 0 ? onClose : handleBack}
-            >
-              {editing || step === 0 ? (
-                "Cancel"
-              ) : (
-                <>
-                  <ChevronLeft className="h-3 w-3" strokeWidth={2} />
-                  Back
-                </>
-              )}
-            </Button>
-
-            {!editing && !isLast && (
-              <Button type="button" variant="ghost" onClick={handleSkip}>
-                Skip
-              </Button>
-            )}
-
-            {editing || isLast ? (
-              <Button
-                type="submit"
-                onClick={() => {
-                  submitIntentRef.current = true;
-                }}
-              >
-                {editing ? "Save changes" : "Save health details"}
-              </Button>
-            ) : (
-              <Button type="button" onClick={handleNext}>
-                Next
-                <ChevronRight className="h-3 w-3" strokeWidth={2} />
-              </Button>
-            )}
-          </div>
+        <div className="flex items-center justify-end gap-2 border-t border-ink/[0.07] bg-white px-4 py-3">
+          <Button type="button" variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            onClick={() => {
+              submitIntentRef.current = true;
+            }}
+          >
+            {editing ? "Save changes" : "Save health details"}
+          </Button>
         </div>
       </form>
     </OverlayCard>

@@ -121,7 +121,7 @@ export function PendingRescuerList({ rescuers }: { rescuers: PendingRescuer[] })
                   className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[0.75rem] font-medium transition-colors disabled:cursor-not-allowed ${
                     isApproved
                       ? "bg-moss/10 text-moss"
-                      : "bg-ink text-paper hover:bg-moss disabled:opacity-70"
+                      : "bg-clay text-paper hover:bg-moss disabled:opacity-70"
                   }`}
                 >
                   <Check className="h-3.5 w-3.5" strokeWidth={2.4} />

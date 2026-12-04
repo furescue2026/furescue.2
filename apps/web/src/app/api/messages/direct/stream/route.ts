@@ -10,8 +10,8 @@ import { readSession } from "@/lib/auth/session";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-/** How often the server checks the database for new messages. */
-const POLL_MS = 1_500;
+/** How often the server checks the cheap thread marker for changes. */
+const POLL_MS = 700;
 /** Keeps idle proxies from dropping the connection. */
 const HEARTBEAT_MS = 20_000;
 
@@ -81,9 +81,16 @@ export async function GET(request: Request) {
       heartbeat = setInterval(() => send("ping", String(Date.now())), HEARTBEAT_MS);
 
       let last = "";
+      let lastMarker: string | undefined;
       const tick = async () => {
         if (closed) return;
         try {
+          // One cheap query per tick; fetch the full thread only when it changed.
+          const marker = await messagingService.getDirectMarker(userId, actor);
+          const nextMarker = JSON.stringify(marker);
+          if (nextMarker === lastMarker) return;
+          lastMarker = nextMarker;
+
           const conversation =
             session.role === "rescuer"
               ? await messagingService.getRescuerDirect(userId, actor)

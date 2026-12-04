@@ -11,9 +11,11 @@ import {
   type ReactNode,
 } from "react";
 
-type ToastTone = "success" | "error" | "info";
+import { Spinner } from "@/components/ui/spinner";
 
-interface ToastOptions {
+type ToastTone = "success" | "error" | "info" | "loading";
+
+export interface ToastOptions {
   description?: string;
 }
 
@@ -24,10 +26,18 @@ interface ToastItem {
   description?: string;
 }
 
+export interface ToastHandle {
+  success: (title: string, options?: ToastOptions) => void;
+  error: (title: string, options?: ToastOptions) => void;
+  dismiss: () => void;
+}
+
 interface ToastApi {
   success: (title: string, options?: ToastOptions) => void;
   error: (title: string, options?: ToastOptions) => void;
   info: (title: string, options?: ToastOptions) => void;
+  /** Shows a sticky loading toast; resolve it with success/error or dismiss. */
+  loading: (title: string, options?: ToastOptions) => ToastHandle;
 }
 
 const ToastContext = createContext<ToastApi | null>(null);
@@ -51,6 +61,11 @@ const TONES: Record<
     iconWrap: "bg-[#1f7a4d]/10 text-[#16603b]",
     bar: "bg-[#1f7a4d]",
   },
+  loading: {
+    icon: Info,
+    iconWrap: "bg-ink/[0.04] text-ink/45",
+    bar: "bg-ink/25",
+  },
 };
 
 /**
@@ -66,16 +81,43 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const push = useCallback(
-    (tone: ToastTone, title: string, options?: ToastOptions) => {
+    (tone: ToastTone, title: string, options?: ToastOptions, duration = 6_000) => {
       nextId.current += 1;
       const id = nextId.current;
       setItems((current) => [
         ...current.slice(-3),
         { id, tone, title, description: options?.description },
       ]);
+      if (duration > 0) window.setTimeout(() => dismiss(id), duration);
+    },
+    [dismiss],
+  );
+
+  const replace = useCallback(
+    (id: number, tone: ToastTone, title: string, options?: ToastOptions) => {
+      setItems((current) =>
+        current.map((item) =>
+          item.id === id
+            ? { ...item, tone, title, description: options?.description }
+            : item,
+        ),
+      );
       window.setTimeout(() => dismiss(id), 6_000);
     },
     [dismiss],
+  );
+
+  const loading = useCallback(
+    (title: string, options?: ToastOptions): ToastHandle => {
+      push("loading", title, options, 0);
+      const id = nextId.current;
+      return {
+        success: (nextTitle, nextOptions) => replace(id, "success", nextTitle, nextOptions),
+        error: (nextTitle, nextOptions) => replace(id, "error", nextTitle, nextOptions),
+        dismiss: () => dismiss(id),
+      };
+    },
+    [dismiss, push, replace],
   );
 
   const api = useMemo<ToastApi>(
@@ -83,8 +125,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       success: (title, options) => push("success", title, options),
       error: (title, options) => push("error", title, options),
       info: (title, options) => push("info", title, options),
+      loading,
     }),
-    [push],
+    [push, loading],
   );
 
   return (
@@ -112,7 +155,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <span
                 className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg ${tone.iconWrap}`}
               >
-                <Icon className="h-4 w-4" strokeWidth={2} />
+                {item.tone === "loading" ? (
+                  <Spinner size="md" label={item.title} />
+                ) : (
+                  <Icon className="h-4 w-4" strokeWidth={2} />
+                )}
               </span>
               <div className="min-w-0 flex-1 pt-0.5">
                 <p className="text-[0.8125rem] font-semibold leading-tight text-ink">

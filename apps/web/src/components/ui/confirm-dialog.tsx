@@ -14,12 +14,12 @@ const TONES: Record<
   default: {
     icon: Info,
     badge: "bg-ink/[0.06] text-ink/60",
-    button: "bg-ink text-paper hover:bg-moss",
+    button: "bg-clay text-paper hover:bg-moss",
   },
   success: {
     icon: CheckCircle2,
     badge: "bg-moss/10 text-moss",
-    button: "bg-ink text-paper hover:bg-moss",
+    button: "bg-clay text-paper hover:bg-moss",
   },
   danger: {
     icon: AlertTriangle,

@@ -336,6 +336,30 @@ input[type="range"].ledger-range::-moz-range-thumb {
   }
 }
 
+/* Andromeda-style 3x3 pixel spinner -------------------------------------- */
+.spinner-cell {
+  animation: spinner-snake 1.35s ease-in-out infinite;
+  animation-delay: calc(var(--spinner-index) * -0.15s);
+}
+@keyframes spinner-snake {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  20% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 0.15;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner-cell {
+    animation: none;
+    opacity: 0.7;
+  }
+}
+
 /* Report location map (Leaflet) ------------------------------------------ */
 .report-map .leaflet-container {
   background: #eef6ef;

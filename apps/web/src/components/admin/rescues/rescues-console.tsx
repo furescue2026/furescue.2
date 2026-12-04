@@ -10,7 +10,7 @@ import { SearchInput } from "@/components/ui/search-input";
 import { SecondaryTabFilters } from "@/components/ui/secondary-tab-filters";
 import { TabFilters } from "@/components/ui/tab-filters";
 import { UserAvatar } from "@/components/ui/user-avatar";
-import type { ReportMarkerRow, RescueConsoleData } from "@furescue/core";
+import type { ReportMarkerRow, RescueMapData } from "@furescue/core";
 
 import { RescuesMap } from "./rescues-map";
 import {
@@ -34,7 +34,7 @@ const STATUS_FILTERS = [
 ];
 
 interface RescuesConsoleProps {
-  data: RescueConsoleData;
+  data: RescueMapData;
 }
 
 export function RescuesConsole({ data }: RescuesConsoleProps) {

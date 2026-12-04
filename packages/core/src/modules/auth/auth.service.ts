@@ -16,6 +16,7 @@ import type { Actor, Paginated } from "../../shared/types.ts";
 import {
   AuthRepository,
   authRepository,
+  type UserWithAdminList,
   type UserWithAdminRelations,
   type UserWithRole,
 } from "./auth.repository.ts";
@@ -52,7 +53,9 @@ function toAuthUser(user: UserWithRole): AuthUser {
   };
 }
 
-function toAdminUserRow(user: UserWithAdminRelations): AdminUserRow {
+function toAdminUserRow(
+  user: UserWithAdminList | UserWithAdminRelations,
+): AdminUserRow {
   return {
     id: user.id,
     fullName: [user.firstName, user.middleName, user.lastName].filter(Boolean).join(" "),
@@ -362,6 +365,12 @@ export class AuthService {
       items: rows.map(toAdminUserRow),
       meta: buildPageMeta(total, pagination),
     };
+  }
+
+  /** Every account once for the admin users page (no pagination round trips). */
+  async listAllUsers(): Promise<AdminUserRow[]> {
+    const rows = await this.repo.listAllUsers();
+    return rows.map(toAdminUserRow);
   }
 
   async getUserDetail(id: string): Promise<AdminUserDetail> {

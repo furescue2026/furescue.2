@@ -184,45 +184,67 @@ export class MessagingService {
   ): Promise<ConversationListRow[]> {
     const contextMap = await this.contexts(conversations);
 
-    return Promise.all(
-      conversations.map(async (conversation) => {
-        const mine = conversation.participants.find(
-          (participant) => participant.userId === actor.userId,
-        );
-        const unreadCount = await this.repo.countUnread(
-          conversation.id,
-          actor.userId,
-          mine?.lastReadAt ?? null,
-        );
-        const lastMessage = conversation.messages[0]
-          ? toMessage(conversation.messages[0])
-          : null;
-
-        return {
-          id: conversation.id,
-          contextType: conversation.contextType,
-          contextId: conversation.contextId,
-          subject: conversation.subject,
-          status: conversation.status,
-          createdAt: conversation.createdAt.toISOString(),
-          updatedAt: conversation.updatedAt.toISOString(),
-          assignee: conversation.assignee
-            ? {
-                userId: conversation.assignee.id,
-                fullName: fullName(conversation.assignee),
-              }
-            : null,
-          participants: conversation.participants.map(toParticipant),
-          lastMessage,
-          messageCount: conversation._count.messages,
-          unreadCount,
-          needsReply: Boolean(lastMessage && lastMessage.senderUserId !== actor.userId),
-          context:
-            contextMap.get(`${conversation.contextType}:${conversation.contextId}`) ??
-            generalContext(conversation),
-        };
-      }),
+    // One batched read instead of a count query per conversation.
+    const lastReadByConversation = new Map<string, Date | null>();
+    for (const conversation of conversations) {
+      const mine = conversation.participants.find(
+        (participant) => participant.userId === actor.userId,
+      );
+      lastReadByConversation.set(conversation.id, mine?.lastReadAt ?? null);
+    }
+    const cutoffs = [...lastReadByConversation.values()].filter(
+      (value): value is Date => value !== null,
     );
+    const everyConversationRead =
+      cutoffs.length === lastReadByConversation.size && cutoffs.length > 0;
+    const earliestCutoff = everyConversationRead
+      ? new Date(Math.min(...cutoffs.map((value) => value.getTime())))
+      : null;
+
+    const unreadMessages = await this.repo.countUnreadBatch(
+      conversations.map((conversation) => conversation.id),
+      actor.userId,
+      earliestCutoff,
+    );
+    const unreadByConversation = new Map<string, number>();
+    for (const message of unreadMessages) {
+      const since = lastReadByConversation.get(message.conversationId) ?? null;
+      if (since && message.sentAt <= since) continue;
+      unreadByConversation.set(
+        message.conversationId,
+        (unreadByConversation.get(message.conversationId) ?? 0) + 1,
+      );
+    }
+
+    return conversations.map((conversation) => {
+      const lastMessage = conversation.messages[0]
+        ? toMessage(conversation.messages[0])
+        : null;
+
+      return {
+        id: conversation.id,
+        contextType: conversation.contextType,
+        contextId: conversation.contextId,
+        subject: conversation.subject,
+        status: conversation.status,
+        createdAt: conversation.createdAt.toISOString(),
+        updatedAt: conversation.updatedAt.toISOString(),
+        assignee: conversation.assignee
+          ? {
+              userId: conversation.assignee.id,
+              fullName: fullName(conversation.assignee),
+            }
+          : null,
+        participants: conversation.participants.map(toParticipant),
+        lastMessage,
+        messageCount: conversation._count.messages,
+        unreadCount: unreadByConversation.get(conversation.id) ?? 0,
+        needsReply: Boolean(lastMessage && lastMessage.senderUserId !== actor.userId),
+        context:
+          contextMap.get(`${conversation.contextType}:${conversation.contextId}`) ??
+          generalContext(conversation),
+      };
+    });
   }
 
   async list(
@@ -233,6 +255,13 @@ export class MessagingService {
     const pagination = normalizePagination(query);
     const page = await this.repo.list(query, pagination);
     return { items: await this.decorate(page.items, actor!), meta: page.meta };
+  }
+
+  /** Every direct thread for the admin chat page, loaded in one query. */
+  async listDirectThreadsForAdmin(actor?: Actor): Promise<ConversationListRow[]> {
+    requireRole(actor, "admin");
+    const conversations = await this.repo.listDirectThreads();
+    return this.decorate(conversations, actor!);
   }
 
   /**
@@ -411,7 +440,8 @@ export class MessagingService {
     id: string,
     input: { body: string; attachmentUrl?: string },
   ) {
-    const conversation = await this.repo.getById(id);
+    const conversation = await this.repo.findStateById(id);
+    if (!conversation) throw new NotFoundError("Conversation");
     const isParticipant = conversation.participants.some(
       (participant) => participant.userId === current.userId,
     );
@@ -430,7 +460,8 @@ export class MessagingService {
     const recipients = conversation.participants.filter(
       (participant) => participant.userId !== current.userId,
     );
-    await Promise.all(
+    // Notifications are best-effort and must not delay the send.
+    void Promise.all(
       recipients.map((participant) =>
         notificationsService.notify({
           recipientUserId: participant.userId,
@@ -441,7 +472,7 @@ export class MessagingService {
           referenceId: id,
         }),
       ),
-    );
+    ).catch(() => {});
 
     return toMessage(message);
   }
@@ -689,9 +720,15 @@ export class MessagingService {
 
   async markRead(id: string, actor?: Actor) {
     const current = requireRole(actor, "admin");
-    await this.repo.getById(id);
+    if (!(await this.repo.findStateById(id))) throw new NotFoundError("Conversation");
     await this.repo.upsertParticipantRead(id, current.userId);
     return { id };
+  }
+
+  /** Cheap direct-thread marker so the SSE stream only fetches on real changes. */
+  async getDirectMarker(contactUserId: string, actor?: Actor) {
+    const current = requireRole(actor, "rescuer", "community_user");
+    return this.repo.directThreadMarker(current.userId, contactUserId);
   }
 
   async send(
@@ -700,7 +737,8 @@ export class MessagingService {
     actor?: Actor,
   ) {
     const current = requireRole(actor, "admin");
-    const conversation = await this.repo.getById(id);
+    const conversation = await this.repo.findStateById(id);
+    if (!conversation) throw new NotFoundError("Conversation");
     if (conversation.status === "closed") {
       throw new ConflictError("Reopen this conversation before replying");
     }
@@ -715,7 +753,8 @@ export class MessagingService {
     const recipients = conversation.participants.filter(
       (participant) => participant.userId !== current.userId,
     );
-    await Promise.all(
+    // Notifications are best-effort and must not delay the send.
+    void Promise.all(
       recipients.map((participant) =>
         notificationsService.notify({
           recipientUserId: participant.userId,
@@ -726,7 +765,7 @@ export class MessagingService {
           referenceId: id,
         }),
       ),
-    );
+    ).catch(() => {});
 
     return toMessage(message);
   }

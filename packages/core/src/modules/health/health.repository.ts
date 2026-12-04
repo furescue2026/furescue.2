@@ -5,6 +5,7 @@ import type {
   CreateVaccinationInput,
 } from "./health.types.ts";
 import {
+  healthAnimalSelect,
   healthRecordListInclude,
   heartRateListInclude,
   vaccinationListInclude,
@@ -96,6 +97,15 @@ export class HealthRepository {
       where: { animal: { deletedAt: null } },
       include: vaccinationListInclude,
       orderBy: { dateGiven: "desc" },
+    });
+  }
+
+  /** Lean animal list (no media, reports, or health history) for the console. */
+  listAnimalSummaries() {
+    return this.db.animal.findMany({
+      where: { deletedAt: null },
+      select: healthAnimalSelect,
+      orderBy: { animalCode: "asc" },
     });
   }
 

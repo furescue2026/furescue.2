@@ -334,12 +334,15 @@ export function AdoptionWorkbench({
 
     setDialog(null);
     setSelectedId(null);
+    const pendingToast = toast.loading("Updating application…", {
+      description: `${request.requestCode} · ${request.animal.animalCode}`,
+    });
 
     try {
       if (kind === "review") {
         patch(request.id, { status: "under_review", reviewedAt: now });
         await post(`${base}/review`, { status: "under_review" });
-        toast.success("Review started", {
+        pendingToast.success("Review started", {
           description: `${request.requestCode} is now under review.`,
         });
       } else if (kind === "interview") {
@@ -354,7 +357,7 @@ export function AdoptionWorkbench({
           status: "interview_scheduled",
           interviewSchedule: schedule,
         });
-        toast.success(reschedule ? "Interview updated" : "Interview scheduled", {
+        pendingToast.success(reschedule ? "Interview updated" : "Interview scheduled", {
           description: `${request.requestCode} — ${formatDateTime(schedule)}.`,
         });
       } else if (kind === "approve") {
@@ -378,7 +381,7 @@ export function AdoptionWorkbench({
           }),
         );
         await post(`${base}/review`, { status: "approved" });
-        toast.success("Applicant approved", {
+        pendingToast.success("Applicant approved", {
           description: `${request.requestCode} for ${request.animal.animalCode}. Other applications were closed.`,
         });
       } else if (kind === "reject") {
@@ -392,14 +395,14 @@ export function AdoptionWorkbench({
           status: "rejected",
           decisionRemarks: remarks,
         });
-        toast.success("Application rejected", {
+        pendingToast.success("Application rejected", {
           description: `${request.requestCode} was closed.`,
         });
       } else if (kind === "complete") {
         const release = new Date(`${releaseDate}T00:00:00`).toISOString();
         patch(request.id, { status: "completed", releaseDate: release });
         await post(`${base}/complete`, { releaseDate: release });
-        toast.success("Adoption completed", {
+        pendingToast.success("Adoption completed", {
           description: `${request.animal.animalCode} is now adopted.`,
         });
       } else if (kind === "followup") {
@@ -424,14 +427,14 @@ export function AdoptionWorkbench({
           animalCondition: followupCondition.trim() || undefined,
           remarks: followupRemarks.trim() || undefined,
         });
-        toast.success("Follow-up recorded", {
+        pendingToast.success("Follow-up recorded", {
           description: `${request.animal.animalCode} — ${formatDate(followupAt)}.`,
         });
       }
       router.refresh();
     } catch (error) {
       setRows(previous);
-      toast.error("Couldn't update the application", {
+      pendingToast.error("Couldn't update the application", {
         description: `${
           error instanceof Error ? error.message : "Something went wrong."
         } Please try again.`,

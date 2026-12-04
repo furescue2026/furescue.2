@@ -9,7 +9,6 @@ import {
 
 import { AdminSupabaseRealtime } from "@/components/admin/supabase-realtime";
 import { MessagingConsole } from "@/components/admin/messaging/messaging-console";
-import { fetchAllPages } from "@/lib/fetch-all-pages";
 import { readSession } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
@@ -32,18 +31,11 @@ export default async function AdminMessagingPage({
     barangayId: admin.barangayId,
   };
 
-  const [conversations, counts, params] = await Promise.all([
-    fetchAllPages((page, pageSize) =>
-      messagingService.list({ page, pageSize, context: "general" }, actor),
-    ),
+  const [directConversations, counts, params] = await Promise.all([
+    messagingService.listDirectThreadsForAdmin(actor),
     messagingService.getCounts(actor),
     searchParams,
   ]);
-
-  // Direct messages only: threads with a subject are system/context threads.
-  const directConversations = conversations.filter(
-    (conversation) => !conversation.subject,
-  );
 
   return (
     <div className="w-full">

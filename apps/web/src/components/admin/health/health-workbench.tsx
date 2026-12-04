@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element */
 import {
+  ArrowUpRight,
   CalendarClock,
   ClipboardList,
   HeartPulse,
@@ -212,6 +213,53 @@ function drawerAnimal(animal: HealthAnimalRow): AnimalRow {
   };
 }
 
+function vaccinationEdit(item: HealthVaccinationRow): HealthEntryEdit {
+  return {
+    id: item.id,
+    kind: "vaccination",
+    values: {
+      vaccineName: item.vaccineName,
+      doseNumber: item.doseNumber ? String(item.doseNumber) : "",
+      dateGiven: item.dateGiven.slice(0, 10),
+      nextDueDate: item.nextDueDate?.slice(0, 10) ?? "",
+      batchLotNo: item.batchLotNo ?? "",
+    },
+  };
+}
+
+function recordEdit(item: HealthRecordRow): HealthEntryEdit {
+  return {
+    id: item.id,
+    kind: "record",
+    values: {
+      recordType: item.recordType,
+      recordDate: item.recordDate.slice(0, 10),
+      diagnosis: item.diagnosis ?? "",
+      treatment: item.treatment ?? "",
+      medication: item.medication ?? "",
+      weightKg: item.weightKg ?? "",
+      followUpDate: item.followUpDate?.slice(0, 10) ?? "",
+      remarks: item.remarks ?? "",
+    },
+  };
+}
+
+function heartRateEdit(item: HealthHeartRateRow): HealthEntryEdit {
+  return {
+    id: item.id,
+    kind: "heart_rate",
+    values: {
+      heartRateBpm: String(item.heartRateBpm),
+      measurementContext: item.measurementContext ?? "resting",
+      measuredAt: manilaDateInput(item.measuredAt),
+      measuredTime: isDateOnlyMoment(item.measuredAt)
+        ? ""
+        : manilaTimeInput(item.measuredAt),
+      notes: item.notes ?? "",
+    },
+  };
+}
+
 export function HealthWorkbench({
   animals,
   records,
@@ -233,6 +281,7 @@ export function HealthWorkbench({
   const [flaggedOnly, setFlaggedOnly] = useState(initialFlaggedOnly);
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [recordsAnimal, setRecordsAnimal] = useState<HealthAnimalRow | null>(null);
   const [entry, setEntry] = useState<{
     animal: HealthAnimalRow;
     kind: HealthEntryKind;
@@ -573,6 +622,21 @@ export function HealthWorkbench({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 border-b border-ink/[0.07] px-4 py-2.5">
+          {tab === "watchlist" && (
+            <SecondaryTabFilters
+              ariaLabel="Watchlist reason"
+              value={reason}
+              onChange={(next) => {
+                setReason(next);
+                setPage(1);
+              }}
+              options={REASON_OPTIONS.map((option) => ({
+                ...option,
+                count: reasonCounts[option.id],
+              }))}
+            />
+          )}
+
           {tab === "vaccinations" && (
             <Select
               name="health-status"
@@ -653,21 +717,6 @@ export function HealthWorkbench({
 
         {tab === "watchlist" && (
           <>
-            <div className="border-b border-ink/[0.07] px-4 py-2">
-              <SecondaryTabFilters
-                ariaLabel="Watchlist reason"
-                value={reason}
-                onChange={(next) => {
-                  setReason(next);
-                  setPage(1);
-                }}
-                options={REASON_OPTIONS.map((option) => ({
-                  ...option,
-                  count: reasonCounts[option.id],
-                }))}
-              />
-            </div>
-
             {pagedWatch.length > 0 && (
               <div className="hidden items-center gap-4 border-b border-ink/[0.06] bg-[#fafaf9] px-4 py-2 text-[0.625rem] font-semibold uppercase tracking-[0.08em] text-ink/35 sm:grid sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1.8fr)_7rem_8rem_11rem]">
                 <span>Animal</span>
@@ -749,9 +798,18 @@ export function HealthWorkbench({
                 {pagedVaccinations.map((item) => (
                   <li
                     key={item.id}
-                    className="grid gap-2 px-4 py-3 transition-colors hover:bg-ink/[0.015] sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1.8fr)_7rem_8rem_11rem] sm:items-center sm:gap-4"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setRecordsAnimal(item.animal)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setRecordsAnimal(item.animal);
+                      }
+                    }}
+                    className="grid cursor-pointer gap-2 px-4 py-3 transition-colors hover:bg-ink/[0.015] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay/40 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1.8fr)_7rem_8rem_11rem] sm:items-center sm:gap-4"
                   >
-                    <AnimalIdentity animal={item.animal} onOpen={() => setSelectedId(item.animal.id)} />
+                    <AnimalIdentity animal={item.animal} onOpen={() => setRecordsAnimal(item.animal)} />
                     <div className="min-w-0 pl-[3.25rem] sm:pl-0">
                       <p className="flex flex-wrap items-center gap-1.5 text-[0.75rem] font-medium text-ink/80">
                         {item.vaccineName}
@@ -778,22 +836,13 @@ export function HealthWorkbench({
                         {humanize(item.status ?? "completed")}
                       </Badge>
                     </div>
-                    <div className="flex items-center justify-end pl-[3.25rem] sm:pl-0">
+                    <div
+                      className="flex items-center justify-end pl-[3.25rem] sm:pl-0"
+                      onClick={(event) => event.stopPropagation()}
+                    >
                       <EditButton
                         label={`Edit ${item.vaccineName} for ${item.animal.animalCode}`}
-                        onClick={() =>
-                          openEdit(item.animal, {
-                            id: item.id,
-                            kind: "vaccination",
-                            values: {
-                              vaccineName: item.vaccineName,
-                              doseNumber: item.doseNumber ? String(item.doseNumber) : "",
-                              dateGiven: item.dateGiven.slice(0, 10),
-                              nextDueDate: item.nextDueDate?.slice(0, 10) ?? "",
-                              batchLotNo: item.batchLotNo ?? "",
-                            },
-                          })
-                        }
+                        onClick={() => openEdit(item.animal, vaccinationEdit(item))}
                       />
                     </div>
                   </li>
@@ -841,11 +890,20 @@ export function HealthWorkbench({
                   return (
                     <li
                       key={item.id}
-                      className="grid gap-2 px-4 py-3.5 transition-colors hover:bg-ink/[0.015] sm:grid-cols-[minmax(0,1.2fr)_minmax(0,2.6fr)_7rem_5rem] sm:items-start sm:gap-4"
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setRecordsAnimal(item.animal)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          setRecordsAnimal(item.animal);
+                        }
+                      }}
+                      className="grid cursor-pointer gap-2 px-4 py-3.5 transition-colors hover:bg-ink/[0.015] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay/40 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,2.6fr)_7rem_5rem] sm:items-start sm:gap-4"
                     >
                       <AnimalIdentity
                         animal={item.animal}
-                        onOpen={() => setSelectedId(item.animal.id)}
+                        onOpen={() => setRecordsAnimal(item.animal)}
                       />
 
                       <div className="min-w-0 pl-[3.25rem] sm:pl-0">
@@ -916,25 +974,13 @@ export function HealthWorkbench({
                         {item.weightKg ? `${Number(item.weightKg).toFixed(2)} kg` : "—"}
                       </div>
 
-                      <div className="flex items-center justify-end pl-[3.25rem] sm:pl-0">
+                      <div
+                        className="flex items-center justify-end pl-[3.25rem] sm:pl-0"
+                        onClick={(event) => event.stopPropagation()}
+                      >
                         <EditButton
                           label={`Edit ${humanize(item.recordType)} for ${item.animal.animalCode}`}
-                          onClick={() =>
-                            openEdit(item.animal, {
-                              id: item.id,
-                              kind: "record",
-                              values: {
-                                recordType: item.recordType,
-                                recordDate: item.recordDate.slice(0, 10),
-                                diagnosis: item.diagnosis ?? "",
-                                treatment: item.treatment ?? "",
-                                medication: item.medication ?? "",
-                                weightKg: item.weightKg ?? "",
-                                followUpDate: item.followUpDate?.slice(0, 10) ?? "",
-                                remarks: item.remarks ?? "",
-                              },
-                            })
-                          }
+                          onClick={() => openEdit(item.animal, recordEdit(item))}
                         />
                       </div>
                     </li>
@@ -980,9 +1026,18 @@ export function HealthWorkbench({
                   return (
                     <li
                       key={item.id}
-                      className="grid gap-2 px-4 py-3 transition-colors hover:bg-ink/[0.015] sm:grid-cols-[minmax(0,1.2fr)_minmax(0,2.6fr)_10rem_5rem] sm:items-center sm:gap-4"
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setRecordsAnimal(item.animal)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          setRecordsAnimal(item.animal);
+                        }
+                      }}
+                      className="grid cursor-pointer gap-2 px-4 py-3 transition-colors hover:bg-ink/[0.015] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay/40 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,2.6fr)_10rem_5rem] sm:items-center sm:gap-4"
                     >
-                      <AnimalIdentity animal={item.animal} onOpen={() => setSelectedId(item.animal.id)} />
+                      <AnimalIdentity animal={item.animal} onOpen={() => setRecordsAnimal(item.animal)} />
                       <div className="min-w-0 pl-[3.25rem] sm:pl-0">
                         <p className="text-[0.75rem] font-medium text-ink/80">
                           {humanize(item.measurementContext ?? "resting")}
@@ -1002,24 +1057,13 @@ export function HealthWorkbench({
                           {item.isFlagged ? "Flagged" : "Normal"}
                         </Badge>
                       </div>
-                      <div className="flex items-center justify-end pl-[3.25rem] sm:pl-0">
+                      <div
+                        className="flex items-center justify-end pl-[3.25rem] sm:pl-0"
+                        onClick={(event) => event.stopPropagation()}
+                      >
                         <EditButton
                           label={`Edit ${item.heartRateBpm} bpm reading for ${item.animal.animalCode}`}
-                          onClick={() =>
-                            openEdit(item.animal, {
-                              id: item.id,
-                              kind: "heart_rate",
-                              values: {
-                                heartRateBpm: String(item.heartRateBpm),
-                                measurementContext: item.measurementContext ?? "resting",
-                                measuredAt: manilaDateInput(item.measuredAt),
-                                measuredTime: isDateOnlyMoment(item.measuredAt)
-                                  ? ""
-                                  : manilaTimeInput(item.measuredAt),
-                                notes: item.notes ?? "",
-                              },
-                            })
-                          }
+                          onClick={() => openEdit(item.animal, heartRateEdit(item))}
                         />
                       </div>
                     </li>
@@ -1045,6 +1089,21 @@ export function HealthWorkbench({
           onClose={() => setSelectedId(null)}
           onAddEntry={(kind) => openCreate(selected, kind)}
           onEditEntry={(edit) => openEdit(selected, edit)}
+        />
+      )}
+
+      {recordsAnimal && (
+        <HealthRecordsDrawer
+          animal={recordsAnimal}
+          records={records.filter((item) => item.animalId === recordsAnimal.id)}
+          vaccinations={vaccinations.filter(
+            (item) => item.animalId === recordsAnimal.id,
+          )}
+          heartRates={heartRates.filter(
+            (item) => item.animalId === recordsAnimal.id,
+          )}
+          onClose={() => setRecordsAnimal(null)}
+          onEdit={(edit) => openEdit(recordsAnimal, edit)}
         />
       )}
 
@@ -1232,6 +1291,266 @@ function HealthDrawer({
       </ScrollArea>
     </OverlayCard>
   );
+}
+
+function HealthRecordsDrawer({
+  animal,
+  records,
+  vaccinations,
+  heartRates,
+  onClose,
+  onEdit,
+}: {
+  animal: HealthAnimalRow;
+  records: HealthRecordRow[];
+  vaccinations: HealthVaccinationRow[];
+  heartRates: HealthHeartRateRow[];
+  onClose: () => void;
+  onEdit: (edit: HealthEntryEdit) => void;
+}) {
+  const [tab, setTab] = useState<"all" | "vaccinations" | "records" | "heart_rate">(
+    "all",
+  );
+
+  const entries = useMemo<RecordsEntry[]>(() => {
+    const items: RecordsEntry[] = [
+      ...vaccinations.map((item) => ({
+        id: `vax-${item.id}`,
+        at: item.dateGiven,
+        kind: "vaccinations" as const,
+        title: item.vaccineName,
+        meta: [
+          { label: "Given", value: formatDate(item.dateGiven) },
+          {
+            label: "Next due",
+            value: item.nextDueDate
+              ? formatDate(item.nextDueDate)
+              : "Not scheduled",
+          },
+          ...(item.batchLotNo
+            ? [{ label: "Batch", value: item.batchLotNo }]
+            : []),
+          ...(item.administeredBy
+            ? [{ label: "Administered by", value: item.administeredBy.name }]
+            : []),
+        ],
+        badge: {
+          label: humanize(item.status ?? "completed"),
+          tone: VACCINATION_TONES[item.status ?? "completed"] ?? "neutral",
+        },
+        edit: vaccinationEdit(item),
+      })),
+      ...records.map((item) => ({
+        id: `rec-${item.id}`,
+        at: item.recordDate,
+        kind: "records" as const,
+        title: item.diagnosis?.trim() || `${humanize(item.recordType)} recorded`,
+        meta: [
+          { label: "Recorded", value: formatDate(item.recordDate) },
+          ...(item.followUpDate
+            ? [{ label: "Follow-up", value: formatDate(item.followUpDate) }]
+            : []),
+          {
+            label: "Attended by",
+            value: item.attendedBy?.name ?? "Not recorded",
+          },
+        ],
+        badge: {
+          label: humanize(item.recordType),
+          tone: RECORD_TONES[item.recordType] ?? "neutral",
+        },
+        edit: recordEdit(item),
+      })),
+      ...heartRates.map((item) => ({
+        id: `hr-${item.id}`,
+        at: item.measuredAt,
+        kind: "heart_rate" as const,
+        title: `${item.heartRateBpm} bpm`,
+        meta: [
+          {
+            label: "Context",
+            value: humanize(item.measurementContext ?? "resting"),
+          },
+          { label: "Measured", value: displayMoment(item.measuredAt) },
+          ...(item.notes ? [{ label: "Notes", value: item.notes }] : []),
+        ],
+        badge: {
+          label: item.isFlagged ? "Flagged" : "Normal",
+          tone: (item.isFlagged ? "danger" : "success") as BadgeTone,
+        },
+        edit: heartRateEdit(item),
+      })),
+    ];
+    return items.sort((a, b) => b.at.localeCompare(a.at));
+  }, [records, vaccinations, heartRates]);
+
+  const visible = tab === "all" ? entries : entries.filter((item) => item.kind === tab);
+
+  return (
+    <OverlayCard
+      onClose={onClose}
+      labelledBy="health-records-title"
+      closeLabel="Close all records"
+      eyebrow="Health record"
+      title={
+        <span className="flex items-center gap-3">
+          {animal.primaryPhotoUrl ? (
+            <img
+              src={animal.primaryPhotoUrl}
+              alt=""
+              className="h-10 w-10 shrink-0 rounded-xl object-cover ring-1 ring-ink/10"
+            />
+          ) : (
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-clay/10 text-clay">
+              <Stethoscope className="h-4 w-4" strokeWidth={1.9} />
+            </span>
+          )}
+          <span className="min-w-0">
+            <span className="block truncate text-[1rem] font-semibold tracking-[-0.01em] text-ink">
+              {healthAnimalName(animal)}
+            </span>
+            <span className="mt-0.5 block font-mono text-[0.75rem] font-normal text-ink/45">
+              {animal.animalCode}
+            </span>
+          </span>
+        </span>
+      }
+      titleClassName=""
+      meta={
+        <span className="flex flex-wrap items-center gap-1.5">
+          <Badge tone="info" surface="light">
+            {humanize(animal.species)}
+          </Badge>
+          <Badge
+            tone={animal.lifecycleStatus === "available" ? "success" : "progress"}
+            surface="light"
+          >
+            {humanize(animal.lifecycleStatus)}
+          </Badge>
+        </span>
+      }
+      panelClassName="sm:max-w-xl"
+    >
+      <div className="px-4 pb-1 pt-3">
+        <TabFilters
+          ariaLabel="All health records"
+          value={tab}
+          onChange={setTab}
+          options={[
+            { id: "all", label: "All records", icon: ClipboardList, count: entries.length },
+            {
+              id: "vaccinations",
+              label: "Vaccinations",
+              icon: Syringe,
+              count: vaccinations.length,
+            },
+            {
+              id: "records",
+              label: "Medical",
+              icon: Stethoscope,
+              count: records.length,
+            },
+            {
+              id: "heart_rate",
+              label: "Heart rate",
+              icon: HeartPulse,
+              count: heartRates.length,
+            },
+          ]}
+        />
+      </div>
+
+      <ScrollArea className="min-h-0 flex-1">
+        {visible.length === 0 ? (
+          <SearchEmpty
+            compact
+            title="No records in this section yet"
+            description="Pick another tab, or add a health entry from the animal's panel."
+          />
+        ) : (
+          <ul className="space-y-2 px-4 py-3">
+            {visible.map((entry) => {
+              const Icon =
+                entry.kind === "vaccinations"
+                  ? Syringe
+                  : entry.kind === "records"
+                    ? Stethoscope
+                    : HeartPulse;
+              return (
+                <li key={entry.id}>
+                  <button
+                    type="button"
+                    onClick={() => onEdit(entry.edit)}
+                    className="group flex w-full items-start gap-3 rounded-xl border border-ink/[0.08] bg-white p-3 text-left shadow-[0_1px_2px_rgba(20,30,25,0.03)] transition-all hover:border-clay/25 hover:bg-[#fbfdfb] hover:shadow-[0_10px_24px_-18px_rgba(16,36,26,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay/40"
+                  >
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-clay/[0.08] text-clay">
+                      <Icon className="h-3.5 w-3.5" strokeWidth={1.9} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <span className="truncate text-[0.9375rem] font-semibold text-ink/85">
+                          {entry.title}
+                        </span>
+                        <Badge tone={entry.badge.tone} surface="light">
+                          {entry.badge.label}
+                        </Badge>
+                      </span>
+                      <span className="mt-2 grid gap-x-5 gap-y-2 sm:grid-cols-2">
+                        {entry.meta.map((item) => (
+                          <span
+                            key={item.label}
+                            className={
+                              item.label === "Notes"
+                                ? "min-w-0 sm:col-span-2"
+                                : "min-w-0"
+                            }
+                          >
+                            <span className="block text-[0.625rem] font-medium uppercase tracking-[0.08em] text-ink/35">
+                              {item.label}
+                            </span>
+                            <span className="mt-0.5 block text-[0.8125rem] font-medium leading-snug text-ink/70">
+                              {item.value}
+                            </span>
+                          </span>
+                        ))}
+                      </span>
+                    </span>
+                    <Pencil
+                      className="mt-1 h-3 w-3 shrink-0 text-ink/25 transition-colors group-hover:text-clay"
+                      strokeWidth={2}
+                    />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </ScrollArea>
+
+      <div className="flex items-center justify-between gap-2 px-4 pb-4 pt-1">
+        <Link
+          href={`/admin/animals?focus=${animal.id}`}
+          className="inline-flex items-center gap-1 text-[0.8125rem] font-semibold text-clay underline decoration-clay/30 underline-offset-4 transition-colors hover:text-moss hover:decoration-moss/50"
+        >
+          Open animal profile
+          <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2} />
+        </Link>
+        <Button size="md" variant="secondary" onClick={onClose}>
+          Close
+        </Button>
+      </div>
+    </OverlayCard>
+  );
+}
+
+interface RecordsEntry {
+  id: string;
+  at: string;
+  kind: "vaccinations" | "records" | "heart_rate";
+  title: string;
+  meta: Array<{ label: string; value: string }>;
+  badge: { label: string; tone: BadgeTone };
+  edit: HealthEntryEdit;
 }
 
 function AnimalPickerDialog({

@@ -215,6 +215,9 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
         item.id === post.id ? { ...item, listingStatus: meta.status } : item,
       ),
     );
+    const pendingToast = toast.loading("Updating post…", {
+      description: `${post.name} · ${meta.confirmLabel.toLowerCase()}`,
+    });
 
     void (async () => {
       try {
@@ -230,7 +233,7 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
         if (!response.ok) {
           throw new Error(json?.error?.message ?? "The request could not be completed");
         }
-        toast.success(meta.success, { description: meta.successBody });
+        pendingToast.success(meta.success, { description: meta.successBody });
         router.refresh();
       } catch (error) {
         setPosts((current) =>
@@ -238,7 +241,7 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
             item.id === post.id ? { ...item, listingStatus: previous } : item,
           ),
         );
-        toast.error("Could not update the post", {
+        pendingToast.error("Could not update the post", {
           description: error instanceof Error ? error.message : "Please try again.",
         });
       }

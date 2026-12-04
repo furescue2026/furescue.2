@@ -131,6 +131,14 @@ export class RescuesRepository {
     });
   }
 
+  groupReportStatuses() {
+    return this.db.report.groupBy({
+      by: ["status"],
+      where: { deletedAt: null },
+      _count: { _all: true },
+    });
+  }
+
   listUnassigned(limit = 100): Promise<UnassignedWithRelations[]> {
     return this.db.report.findMany({
       where: {

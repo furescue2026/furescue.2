@@ -83,20 +83,20 @@ export function AnimalsSidebar({ counts, activeTab, onSelect }: AnimalsSidebarPr
                 aria-pressed={active}
                 className={`group flex h-8 w-full items-center gap-2 rounded-lg px-2 text-[0.75rem] font-medium transition-colors lg:h-8 ${
                   active
-                    ? "bg-white text-ink shadow-[0_1px_2px_rgba(20,30,25,0.06)]"
+                    ? "bg-clay text-paper hover:bg-moss"
                     : "text-ink/50 hover:bg-ink/[0.03] hover:text-ink/80"
                 }`}
               >
                 <Icon
                   className={`h-3.5 w-3.5 shrink-0 ${
-                    active ? "text-clay" : "text-ink/35"
+                    active ? "text-paper" : "text-ink/35"
                   }`}
                   strokeWidth={1.9}
                 />
                 <span className="whitespace-nowrap">{tab.label}</span>
                 <span
                   className={`ml-auto hidden min-w-5 rounded-md px-1 py-0.5 text-center text-[0.625rem] font-semibold tabular-nums lg:block ${
-                    active ? "bg-ink/[0.06] text-ink/60" : "text-ink/35"
+                    active ? "bg-white/15 text-paper/80" : "text-ink/35"
                   }`}
                 >
                   {count}

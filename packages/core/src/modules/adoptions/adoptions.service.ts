@@ -181,6 +181,18 @@ export class AdoptionsService {
     return this.repo.list(query, normalizePagination(query));
   }
 
+  /** Every request for the admin console, fetched once without pagination. */
+  async listAllForAdmin(actor?: Actor) {
+    requireRole(actor, "admin");
+    return this.repo.listAll();
+  }
+
+  /** Open application counts keyed by animal id (adoption animals page). */
+  async openCountsByAnimal(actor?: Actor) {
+    requireRole(actor, "admin");
+    return this.repo.openCountsByAnimal();
+  }
+
   async getById(id: string, actor?: Actor) {
     const user = requireActor(actor);
     const request = await this.repo.getById(id);

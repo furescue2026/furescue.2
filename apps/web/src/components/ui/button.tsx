@@ -12,7 +12,7 @@ export type ButtonVariant =
 export type ButtonSize = "xs" | "sm" | "md" | "icon";
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-ink text-paper hover:bg-moss",
+  primary: "bg-clay text-paper hover:bg-moss",
   inverted: "bg-ink text-paper hover:bg-ink/90",
   secondary:
     "border border-ink/12 bg-white text-ink/60 hover:border-ink/25 hover:text-ink",

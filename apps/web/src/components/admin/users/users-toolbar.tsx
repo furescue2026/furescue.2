@@ -44,7 +44,7 @@ export function UsersToolbar({ filters, onChange }: UsersToolbarProps) {
               aria-pressed={active}
               className={`rounded-lg px-2.5 py-1 text-[0.75rem] font-medium transition-colors ${
                 active
-                  ? "bg-ink text-paper"
+                  ? "bg-clay text-paper"
                   : "text-ink/50 hover:bg-ink/[0.04] hover:text-ink"
               }`}
             >

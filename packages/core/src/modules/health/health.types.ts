@@ -88,7 +88,10 @@ export type HealthAnimalSummary = Prisma.AnimalGetPayload<{
 export const healthRecordListInclude = {
   animal: { select: healthAnimalSelect },
   attendedUser: { select: { id: true, firstName: true, lastName: true } },
-  heartRates: { orderBy: { measuredAt: "desc" } },
+  heartRates: {
+    orderBy: { measuredAt: "desc" },
+    select: { id: true, heartRateBpm: true, measuredAt: true, isFlagged: true },
+  },
 } satisfies Prisma.HealthRecordInclude;
 
 export type HealthRecordWithAnimal = Prisma.HealthRecordGetPayload<{

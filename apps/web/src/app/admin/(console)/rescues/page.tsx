@@ -16,7 +16,7 @@ export default async function AdminRescuesPage() {
   const session = await readSession();
   if (!session || session.role !== "admin") redirect("/admin/login");
 
-  const data = await rescuesService.console();
+  const data = await rescuesService.map();
 
   return (
     <div className="w-full">

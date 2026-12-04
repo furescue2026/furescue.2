@@ -119,6 +119,12 @@ export class ReportsService {
     return this.repo.list(query, pagination);
   }
 
+  /** Paginated card data for list screens — avoids loading full report detail. */
+  async listCards(query: ListReportsQuery) {
+    const pagination = normalizePagination(query);
+    return this.repo.listCards(query, pagination);
+  }
+
   async getById(id: string): Promise<ReportDetail> {
     return this.repo.getById(id);
   }

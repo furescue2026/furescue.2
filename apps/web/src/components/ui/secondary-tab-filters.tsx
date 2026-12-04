@@ -20,7 +20,7 @@ interface SecondaryTabFiltersProps<T extends string> {
 
 /**
  * Secondary status filter bar: a quieter, single-line row of status tabs with
- * an optional color dot and count. The active tab gets a faint ink wash.
+ * an optional color dot and count. The active tab uses the primary button fill.
  *
  * Use `TabFilters` for the primary section tabs; use this for status filters.
  */
@@ -48,9 +48,9 @@ export function SecondaryTabFilters<T extends string>({
             type="button"
             onClick={() => onChange(id)}
             aria-pressed={active}
-            className={`inline-flex h-auto shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-[0.8125rem] font-normal transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay/40 ${
+            className={`inline-flex h-auto shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[0.8125rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay/40 ${
               active
-                ? "bg-ink/[0.055] text-ink hover:bg-ink/[0.055]"
+                ? "bg-clay text-paper hover:bg-moss"
                 : "text-ink/50 hover:bg-ink/[0.03] hover:text-ink/80"
             }`}
           >
@@ -65,7 +65,7 @@ export function SecondaryTabFilters<T extends string>({
             {count !== undefined && (
               <span
                 className={`font-mono text-[0.6875rem] tabular-nums ${
-                  active ? "text-ink/55" : "text-ink/35"
+                  active ? "text-paper/75" : "text-ink/35"
                 }`}
               >
                 {count}

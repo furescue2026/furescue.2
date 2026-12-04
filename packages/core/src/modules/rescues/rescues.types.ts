@@ -180,6 +180,12 @@ export interface ReportMarkerRow {
 
 export type ReportStatusCounts = Record<ReportStatus, number> & { total: number };
 
+/** Only what the admin report map page renders. */
+export interface RescueMapData {
+  reports: ReportMarkerRow[];
+  reportCounts: ReportStatusCounts;
+}
+
 export interface RescueConsoleData {
   reports: ReportMarkerRow[];
   reportCounts: ReportStatusCounts;

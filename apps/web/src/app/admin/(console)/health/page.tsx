@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
-import { Stethoscope } from "lucide-react";
 import { redirect } from "next/navigation";
 
 import {
   authService,
-  animalsService,
   healthService,
   type Actor,
 } from "@furescue/core";
@@ -20,7 +18,6 @@ import {
   HealthWorkbench,
 } from "@/components/admin/health/health-workbench";
 import type { HealthTab } from "@/components/admin/health/health-types";
-import { fetchAllPages } from "@/lib/fetch-all-pages";
 import { readSession } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
@@ -57,7 +54,7 @@ export default async function AdminHealthPage({ searchParams }: HealthPageProps)
   // Everything is loaded once. Search, filters, tabs, and pagination run in
   // memory so the console stays instant.
   const [animals, records, vaccinations, heartRates] = await Promise.all([
-    fetchAllPages((page, pageSize) => animalsService.list({ page, pageSize }, actor)),
+    healthService.listAnimalSummaries(actor),
     healthService.listAllRecords(actor),
     healthService.listAllVaccinations(actor),
     healthService.listAllHeartRates(actor),
@@ -77,11 +74,6 @@ export default async function AdminHealthPage({ searchParams }: HealthPageProps)
             under care. Work the watchlist, then open an animal for its full history.
           </p>
         </div>
-
-        <span className="inline-flex h-9 items-center gap-2 rounded-lg border border-ink/10 bg-white px-3 text-[0.75rem] font-medium text-ink/60">
-          <Stethoscope className="h-3.5 w-3.5 text-ink/35" strokeWidth={1.8} />
-          Health checks for every animal
-        </span>
       </div>
 
       <HealthWorkbench

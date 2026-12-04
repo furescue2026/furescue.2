@@ -10,7 +10,7 @@ import {
   Trash2,
   type LucideIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -110,10 +110,13 @@ function Field({ label, value }: { label: string; value: string }) {
 
 export function AnimalHealthPanel({
   animal,
+  reloadKey = 0,
   onAddEntry,
   onEditEntry,
 }: {
   animal: AnimalRow;
+  /** Bump to refetch after an entry is saved from another dialog. */
+  reloadKey?: number;
   onAddEntry: (kind: HealthEntryKind) => void;
   onEditEntry: (entry: HealthEntryEdit) => void;
 }) {
@@ -134,8 +137,15 @@ export function AnimalHealthPanel({
       const response = await fetch(`/api/admin/animals/${animal.id}/health`, {
         cache: "no-store",
       });
-      const json = await response.json();
-      if (!response.ok) throw new Error(json?.error?.message ?? "Could not load health data");
+      const json = await response.json().catch(() => null);
+      if (!response.ok || !json?.data) {
+        throw new Error(
+          json?.error?.message ??
+            (response.ok
+              ? "The health record came back empty."
+              : "Could not load the animal's health record."),
+        );
+      }
       setHealth(json.data as AnimalHealthData);
     } catch (loadError) {
       toast.error("Couldn't load health details", {
@@ -148,9 +158,15 @@ export function AnimalHealthPanel({
     }
   }, [animal.id, toast]);
 
+  // StrictMode mounts effects twice in development; only fetch once per animal
+  // (or again when a saved entry bumps the reload key).
+  const loadedFor = useRef<string | null>(null);
   useEffect(() => {
+    const key = `${animal.id}:${reloadKey}`;
+    if (loadedFor.current === key) return;
+    loadedFor.current = key;
     void load();
-  }, [load]);
+  }, [animal.id, reloadKey, load]);
 
   /** Removes the entry from the panel right away, then deletes in the background. */
   function removeEntry(target: { kind: HealthEntryKind; id: string; label: string }) {

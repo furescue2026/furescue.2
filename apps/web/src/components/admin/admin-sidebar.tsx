@@ -54,7 +54,8 @@ const NAV_GROUPS: NavGroup[] = [
     label: "Welfare",
     items: [
       { href: "/admin/health", label: "Health records", icon: Stethoscope },
-      { href: "/admin/adoptions", label: "Adoptions", icon: HeartHandshake },
+      { href: "/admin/adoptions", label: "Adoption applications", icon: HeartHandshake },
+      { href: "/admin/adoptions/animals", label: "Adoption animals", icon: PawPrint },
     ],
   },
   {
@@ -89,6 +90,8 @@ interface AdminSidebarProps {
 
 function isActive(pathname: string, href: string): boolean {
   if (href === "/admin") return pathname === "/admin";
+  // `/admin/adoptions` is its own page, with `/admin/adoptions/animals` below it.
+  if (href === "/admin/adoptions") return pathname === href;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 

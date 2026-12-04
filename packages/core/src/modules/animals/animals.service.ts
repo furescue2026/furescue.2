@@ -119,6 +119,12 @@ export class AnimalsService {
     return this.repo.list(query, pagination, publicOnly);
   }
 
+  /** Lean adoption-console rows for staff (no paginated full animal payload). */
+  async listAdoptionCandidates(actor?: Actor) {
+    requireRole(actor, "admin", "rescuer");
+    return this.repo.listAdoptionCandidates();
+  }
+
   /**
    * Community adoption feed. Published posts are public; a resident also sees
    * their own submissions while those wait for staff review.

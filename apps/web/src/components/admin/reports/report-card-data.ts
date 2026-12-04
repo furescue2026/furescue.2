@@ -1,10 +1,10 @@
-import type { ReportDetail } from "@furescue/core";
+import type { ReportCardRecord } from "@furescue/core";
 
 import type { ReportCardData } from "./reports-grid";
 
 /** Maps a domain report into the shape rendered by the reports grid. */
-export function toReportCardData(report: ReportDetail): ReportCardData {
-  const photo = report.media.find((media) => media.mediaType === "photo");
+export function toReportCardData(report: ReportCardRecord): ReportCardData {
+  const photo = report.media[0];
   const rescue = report.rescueOperations[0];
 
   return {

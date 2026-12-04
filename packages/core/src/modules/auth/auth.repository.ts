@@ -7,9 +7,18 @@ const authUserInclude = {
 
 export type UserWithRole = Prisma.UserGetPayload<{ include: typeof authUserInclude }>;
 
-const adminUserInclude = {
+/** List/directory shape: no per-user relation counts. */
+const adminUserListInclude = {
   role: true,
   barangay: { select: { name: true } },
+} satisfies Prisma.UserInclude;
+
+export type UserWithAdminList = Prisma.UserGetPayload<{
+  include: typeof adminUserListInclude;
+}>;
+
+const adminUserInclude = {
+  ...adminUserListInclude,
   _count: {
     select: {
       reports: true,
@@ -105,7 +114,7 @@ export class AuthRepository {
   async listUsers(
     filters: AdminUserFilters,
     pagination: { skip: number; take: number },
-  ): Promise<{ rows: UserWithAdminRelations[]; total: number }> {
+  ): Promise<{ rows: UserWithAdminList[]; total: number }> {
     const where: Prisma.UserWhereInput = {
       deletedAt: null,
       ...(filters.role ? { role: { roleName: filters.role } } : {}),
@@ -126,7 +135,7 @@ export class AuthRepository {
     const [rows, total] = await Promise.all([
       this.db.user.findMany({
         where,
-        include: adminUserInclude,
+        include: adminUserListInclude,
         orderBy: { createdAt: "desc" },
         skip: pagination.skip,
         take: pagination.take,
@@ -135,6 +144,15 @@ export class AuthRepository {
     ]);
 
     return { rows, total };
+  }
+
+  /** Admin users page: every account once, without pagination round trips. */
+  listAllUsers(): Promise<UserWithAdminList[]> {
+    return this.db.user.findMany({
+      where: { deletedAt: null },
+      include: adminUserListInclude,
+      orderBy: { createdAt: "desc" },
+    });
   }
 
   findAdminById(id: string): Promise<UserWithAdminRelations | null> {

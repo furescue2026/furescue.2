@@ -79,6 +79,9 @@ export function UsersTable({ rows, currentUserId }: UsersTableProps) {
   async function updateStatus(id: string, next: UserStatus, previous: UserStatus) {
     const name = rows.find((row) => row.id === id)?.fullName ?? "This account";
     setOverrides((current) => ({ ...current, [id]: next }));
+    const pendingToast = toast.loading("Updating account…", {
+      description: `${name} · ${next === "active" ? "reactivating" : next}`,
+    });
 
     try {
       const response = await fetch(`/api/admin/users/${id}/status`, {
@@ -89,18 +92,18 @@ export function UsersTable({ rows, currentUserId }: UsersTableProps) {
 
       if (!response.ok) {
         setOverrides((current) => ({ ...current, [id]: previous }));
-        toast.error("Couldn’t update this account", {
+        pendingToast.error("Couldn’t update this account", {
           description: `We couldn’t change the status for ${name}. Please try again.`,
         });
         return;
       }
 
       const copy = successCopy(next, name);
-      toast.success(copy.title, { description: copy.description });
+      pendingToast.success(copy.title, { description: copy.description });
       router.refresh();
     } catch {
       setOverrides((current) => ({ ...current, [id]: previous }));
-      toast.error("Couldn’t update this account", {
+      pendingToast.error("Couldn’t update this account", {
         description: `We couldn’t reach the server. Check your connection and try again.`,
       });
     }
@@ -109,25 +112,28 @@ export function UsersTable({ rows, currentUserId }: UsersTableProps) {
   async function approve(id: string, previous: UserStatus) {
     const name = rows.find((row) => row.id === id)?.fullName ?? "This rescuer";
     setOverrides((current) => ({ ...current, [id]: "active" }));
+    const pendingToast = toast.loading("Approving rescuer…", {
+      description: `${name} · granting access`,
+    });
 
     try {
       const response = await fetch(`/api/admin/rescuers/${id}/approve`, { method: "POST" });
 
       if (!response.ok) {
         setOverrides((current) => ({ ...current, [id]: previous }));
-        toast.error("Couldn’t approve this rescuer", {
+        pendingToast.error("Couldn’t approve this rescuer", {
           description: `We couldn’t approve ${name}. Please try again.`,
         });
         return;
       }
 
-      toast.success("Rescuer approved", {
+      pendingToast.success("Rescuer approved", {
         description: `${name} can now claim rescue assignments.`,
       });
       router.refresh();
     } catch {
       setOverrides((current) => ({ ...current, [id]: previous }));
-      toast.error("Couldn’t approve this rescuer", {
+      pendingToast.error("Couldn’t approve this rescuer", {
         description: "We couldn’t reach the server. Check your connection and try again.",
       });
     }
@@ -141,7 +147,7 @@ export function UsersTable({ rows, currentUserId }: UsersTableProps) {
       return {
         label: "Approve",
         icon: Check,
-        className: "bg-ink text-paper hover:bg-moss",
+        className: "bg-clay text-paper hover:bg-moss",
         run: () => setApproveTarget({ id: row.id, fullName: row.fullName }),
       };
     }

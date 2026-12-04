@@ -5,9 +5,9 @@ import { messagingDataSource } from "@/data";
 import type { MessagingDataSource } from "@/data/messaging-gateway";
 import type { ChatMessage, ChatThread } from "@/domain/messaging";
 
-const POLL_MS = 3000;
+const POLL_MS = 1500;
 /** Wait this long for the live stream before falling back to polling. */
-const STREAM_GRACE_MS = 1500;
+const STREAM_GRACE_MS = 800;
 
 interface Options {
   messages?: MessagingDataSource;
@@ -40,12 +40,14 @@ export function useChatViewModel(
   const failures = useRef(0);
   const queue = useRef<Promise<void>>(Promise.resolve());
   const itemsRef = useRef<ChatMessage[]>([]);
+  const threadIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     itemsRef.current = items;
   }, [items]);
 
   const applyThread = useCallback((next: ChatThread) => {
+    threadIdRef.current = next.id;
     setThread(next);
     setItems(next.messages);
   }, []);
@@ -154,11 +156,27 @@ export function useChatViewModel(
       setPending((current) => [...current, optimistic]);
       pendingCount.current += 1;
 
-      // Deliver in order without blocking the composer. `startThread` reuses
-      // the existing conversation (and reopens it if closed), so later sends
-      // never depend on a stale conversation id.
+      // Deliver in order without blocking the composer. Once the thread exists,
+      // reply on its conversation id (much lighter than re-resolving the contact
+      // on every message); fall back to `startThread` if that fails or reopens.
       queue.current = queue.current.then(async () => {
         try {
+          const conversationId = threadIdRef.current;
+          if (conversationId) {
+            try {
+              const saved = await messages.sendReply(conversationId, body);
+              setItems((current) =>
+                current.some((item) => item.id === saved.id)
+                  ? current
+                  : [...current, saved],
+              );
+              return;
+            } catch {
+              // Closed or stale thread: fall through to startThread, which
+              // reopens it and returns the full conversation.
+            }
+          }
+
           const created = await messages.startThread(contactUserId, body);
           applyThread(created);
         } catch (cause) {

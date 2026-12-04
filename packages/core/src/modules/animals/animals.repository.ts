@@ -3,7 +3,7 @@ import { prisma, type Db } from "../../db/prisma.ts";
 import { NotFoundError } from "../../shared/errors.ts";
 import type { NormalizedPagination } from "../../shared/pagination.ts";
 import type { Paginated } from "../../shared/types.ts";
-import { animalDetailInclude, type ListAnimalsQuery } from "./animals.types.ts";
+import { adoptionAnimalSelect, animalDetailInclude, type ListAnimalsQuery } from "./animals.types.ts";
 
 export class AnimalsRepository {
   constructor(private readonly db: Db = prisma) {}
@@ -95,6 +95,21 @@ export class AnimalsRepository {
         hasPrevious: pagination.page > 1,
       },
     };
+  }
+
+  /**
+   * Lean rows for the admin adoption console: only fields the tables render,
+   * with health counts instead of loading each animal's history.
+   */
+  listAdoptionCandidates() {
+    return this.db.animal.findMany({
+      where: {
+        deletedAt: null,
+        lifecycleStatus: { in: ["available", "adoption_pending", "adopted"] },
+      },
+      select: adoptionAnimalSelect,
+      orderBy: [{ createdAt: "desc" }],
+    });
   }
 
   /**

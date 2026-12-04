@@ -62,6 +62,31 @@ export class AdoptionsRepository {
     });
   }
 
+  /** Admin console: every request once, no pagination round trips. */
+  listAll() {
+    return this.db.adoptionRequest.findMany({
+      where: { deletedAt: null },
+      include: adoptionDetailInclude,
+      orderBy: { createdAt: "desc" },
+    });
+  }
+
+  /** Open application counts per animal, for the adoption animals page. */
+  async openCountsByAnimal() {
+    const rows = await this.db.adoptionRequest.groupBy({
+      by: ["animalId"],
+      where: {
+        deletedAt: null,
+        status: { in: [...OPEN_ADOPTION_STATUSES] },
+      },
+      _count: { _all: true },
+    });
+    return rows.map((row) => ({
+      animalId: row.animalId,
+      count: row._count._all,
+    }));
+  }
+
   async list(
     query: ListAdoptionsQuery,
     pagination: NormalizedPagination,

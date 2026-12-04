@@ -169,7 +169,7 @@ export function AnalyticsConsole({ data }: { data: AnalyticsDashboardDto }) {
                 aria-pressed={data.filters.range === option.value}
                 className={`rounded-md px-2.5 py-1 text-[0.6875rem] font-medium transition-colors ${
                   data.filters.range === option.value
-                    ? "bg-ink text-paper shadow-sm"
+                    ? "bg-clay text-paper shadow-sm"
                     : "text-ink/50 hover:text-ink"
                 }`}
               >

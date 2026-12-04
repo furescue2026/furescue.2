@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormAlert } from "@/components/ui/form-alert";
+import { useToast, type ToastHandle } from "@/components/ui/toast";
 
 const REJECTION_REASONS = [
   { value: "Duplicate of another report", label: "Duplicate", hint: "Already reported" },
@@ -52,6 +53,7 @@ export function ReportActions({
   onActionError,
 }: ReportActionsProps) {
   const router = useRouter();
+  const toast = useToast();
   const [confirming, setConfirming] = useState<PendingAction | null>(null);
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
@@ -98,7 +100,11 @@ export function ReportActions({
     if (action === "assign" && rescuers === null) void loadRescuers();
   }
 
-  async function submit(action: "verify" | "reject", rejectionReason?: string) {
+  async function submit(
+    action: "verify" | "reject",
+    pending: ToastHandle,
+    rejectionReason?: string,
+  ) {
     try {
       const response = await fetch(`/api/admin/reports/${id}/${action}`, {
         method: "POST",
@@ -113,18 +119,29 @@ export function ReportActions({
 
       if (!response.ok) {
         onOptimisticStatus?.(status);
-        reportError(body?.error?.message ?? "Could not update this report. Try again.");
+        const message = body?.error?.message ?? "Could not update this report. Try again.";
+        reportError(message);
+        pending.error("Couldn't update the report", { description: message });
         return;
       }
 
+      pending.success(action === "reject" ? "Report rejected" : "Report verified", {
+        description:
+          action === "reject"
+            ? "The reporter has been notified."
+            : "The report is ready for rescuer assignment.",
+      });
       router.refresh();
     } catch {
       onOptimisticStatus?.(status);
       reportError("Network error. Check your connection and try again.");
+      pending.error("Couldn't update the report", {
+        description: "Network error. Check your connection and try again.",
+      });
     }
   }
 
-  async function submitAssignment(rescuerUserId: string) {
+  async function submitAssignment(rescuerUserId: string, pending: ToastHandle) {
     try {
       const response = await fetch(`/api/admin/reports/${id}/assign`, {
         method: "POST",
@@ -135,14 +152,22 @@ export function ReportActions({
 
       if (!response.ok) {
         onOptimisticStatus?.(status);
-        reportError(body?.error?.message ?? "Could not assign this report. Try again.");
+        const message = body?.error?.message ?? "Could not assign this report. Try again.";
+        reportError(message);
+        pending.error("Couldn't assign the report", { description: message });
         return;
       }
 
+      pending.success("Rescuer assigned", {
+        description: "The rescuer has been notified and the report moved to Assigned.",
+      });
       router.refresh();
     } catch {
       onOptimisticStatus?.(status);
       reportError("Network error. Check your connection and try again.");
+      pending.error("Couldn't assign the report", {
+        description: "Network error. Check your connection and try again.",
+      });
     }
   }
 
@@ -161,10 +186,26 @@ export function ReportActions({
     onOptimisticStatus?.(nextStatus);
     onDone?.();
 
+    const pending = toast.loading(
+      action === "assign"
+        ? "Assigning rescuer…"
+        : action === "reject"
+          ? "Rejecting report…"
+          : "Verifying report…",
+      {
+        description:
+          action === "assign"
+            ? "Moving the report to Assigned and notifying the rescuer."
+            : action === "reject"
+              ? "Marking the report as rejected and notifying the reporter."
+              : "Moving the report to Verified and preparing it for assignment.",
+      },
+    );
+
     if (action === "assign") {
-      void submitAssignment(selectedRescuer);
+      void submitAssignment(selectedRescuer, pending);
     } else {
-      void submit(action, action === "reject" ? reason : undefined);
+      void submit(action, pending, action === "reject" ? reason : undefined);
     }
   }
 
@@ -178,7 +219,7 @@ export function ReportActions({
         <button
           type="button"
           onClick={() => open("assign")}
-          className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg bg-ink px-3 text-[0.75rem] font-medium text-paper transition-colors hover:bg-moss"
+          className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg bg-clay px-3 text-[0.75rem] font-medium text-paper transition-colors hover:bg-moss"
         >
           <UserCheck className="h-3.5 w-3.5" strokeWidth={2} />
           Assign rescuer
@@ -189,7 +230,7 @@ export function ReportActions({
             <button
               type="button"
               onClick={() => open("verify")}
-              className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg bg-ink px-3 text-[0.75rem] font-medium text-paper transition-colors hover:bg-moss"
+              className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg bg-clay px-3 text-[0.75rem] font-medium text-paper transition-colors hover:bg-moss"
             >
               <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2} />
               Verify

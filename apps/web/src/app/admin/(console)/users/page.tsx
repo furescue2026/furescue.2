@@ -7,7 +7,6 @@ import { UsersConsole } from "@/components/admin/users/users-console";
 import { UsersStats, UsersStatsSkeleton } from "@/components/admin/users/users-stats";
 import type { UserRow } from "@/components/admin/users/users-types";
 import { readSession } from "@/lib/auth/session";
-import { fetchAllPages } from "@/lib/fetch-all-pages";
 import { authService } from "@furescue/core";
 import { redirect } from "next/navigation";
 
@@ -20,10 +19,8 @@ export default async function AdminUsersPage() {
   const session = await readSession();
   if (!session || session.role !== "admin") redirect("/admin/login");
 
-  // Loaded once. Search and tabs run against this list in the browser.
-  const users = await fetchAllPages((page, pageSize) =>
-    authService.listUsers({ page, pageSize }),
-  );
+  // Loaded once with only the directory fields (no per-user relation counts).
+  const users = await authService.listAllUsers();
 
   const rows: UserRow[] = users.map((user) => ({
     id: user.id,
