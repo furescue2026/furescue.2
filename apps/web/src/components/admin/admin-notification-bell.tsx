@@ -44,6 +44,11 @@ function notificationHref(notification: MessagingNotificationRow): string {
 
 interface AdminNotificationBellProps {
   initialUnread: number;
+  /** Endpoints and links default to the admin console. */
+  listEndpoint?: string;
+  unreadEndpoint?: string;
+  hrefFor?: (notification: MessagingNotificationRow) => string;
+  allHref?: string;
 }
 
 /**
@@ -52,6 +57,10 @@ interface AdminNotificationBellProps {
  */
 export function AdminNotificationBell({
   initialUnread,
+  listEndpoint = "/api/admin/notifications",
+  unreadEndpoint = "/api/admin/notifications/unread-count",
+  hrefFor = notificationHref,
+  allHref = "/admin/notifications",
 }: AdminNotificationBellProps) {
   const [unread, setUnread] = useState(initialUnread);
   const [open, setOpen] = useState(false);
@@ -67,7 +76,7 @@ export function AdminNotificationBell({
 
   const refreshUnread = useCallback(async () => {
     try {
-      const response = await fetch("/api/admin/notifications/unread-count", {
+      const response = await fetch(unreadEndpoint, {
         cache: "no-store",
       });
       if (!response.ok) return;
@@ -76,7 +85,7 @@ export function AdminNotificationBell({
     } catch {
       // Realtime is an enhancement; the server-rendered value remains.
     }
-  }, []);
+  }, [unreadEndpoint]);
 
   // Keep the badge live and reload an open panel when new data arrives.
   useEffect(() => {
@@ -94,7 +103,7 @@ export function AdminNotificationBell({
 
     let cancelled = false;
     setLoading(true);
-    fetch("/api/admin/notifications?pageSize=6", { cache: "no-store" })
+    fetch(`${listEndpoint}?pageSize=6`, { cache: "no-store" })
       .then((response) => (response.ok ? response.json() : null))
       .then((payload: { data?: { items?: MessagingNotificationRow[] } } | null) => {
         if (!cancelled && payload?.data?.items) setItems(payload.data.items);
@@ -109,7 +118,7 @@ export function AdminNotificationBell({
     return () => {
       cancelled = true;
     };
-  }, [open, reloadKey]);
+  }, [open, reloadKey, listEndpoint]);
 
   useEffect(() => {
     if (!open) return;
@@ -205,7 +214,7 @@ export function AdminNotificationBell({
               items.map((notification) => (
                 <Link
                   key={notification.id}
-                  href={notificationHref(notification)}
+                  href={hrefFor(notification)}
                   onClick={() => setOpen(false)}
                   className={`flex gap-2.5 px-3.5 py-2.5 transition-colors hover:bg-ink/[0.035] ${
                     notification.isRead ? "" : "bg-clay/[0.045]"
@@ -236,7 +245,7 @@ export function AdminNotificationBell({
           </div>
 
           <Link
-            href="/admin/notifications"
+            href={allHref}
             onClick={() => setOpen(false)}
             className="block border-t border-ink/[0.07] px-3.5 py-2.5 text-center text-[0.75rem] font-medium text-clay transition-colors hover:bg-clay/[0.06]"
           >

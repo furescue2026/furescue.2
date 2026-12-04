@@ -135,7 +135,13 @@ export function MessagingConsole({
 }: MessagingConsoleProps) {
   const toast = useToast();
 
-  const [items, setItems] = useState(conversations);
+  const [items, setItems] = useState(() =>
+    conversations.filter((conversation) =>
+      conversation.participants.some(
+        (participant) => participant.userId === currentUserId,
+      ),
+    ),
+  );
   const [tab, setTab] = useState<ContextTab>("all");
   const [query, setQuery] = useState("");
   const [unreadOnly, setUnreadOnly] = useState(false);
@@ -172,13 +178,25 @@ export function MessagingConsole({
 
   useEffect(() => {
     // Merge server rows instead of replacing the list: a just-started
-    // conversation stays visible until the refreshed props include it.
+    // conversation stays visible until the refreshed props include it. Drop
+    // any thread this admin is not part of — those belong to other people.
+    const mine = conversations.filter((conversation) =>
+      conversation.participants.some(
+        (participant) => participant.userId === currentUserId,
+      ),
+    );
     setItems((current) => {
-      const serverIds = new Set(conversations.map((item) => item.id));
-      const pending = current.filter((item) => !serverIds.has(item.id));
-      return [...pending, ...conversations];
+      const serverIds = new Set(mine.map((item) => item.id));
+      const pending = current.filter(
+        (item) =>
+          !serverIds.has(item.id) &&
+          item.participants.some(
+            (participant) => participant.userId === currentUserId,
+          ),
+      );
+      return [...pending, ...mine];
     });
-  }, [conversations]);
+  }, [conversations, currentUserId]);
 
   useEffect(() => {
     if (openedInitialRef.current || !initialConversationId) return;
@@ -190,12 +208,13 @@ export function MessagingConsole({
     messagesEndRef.current?.scrollIntoView({ block: "end" });
   }, [detail?.messages.length, detail?.id]);
 
-  // Live thread updates from Supabase Realtime. The page-level subscription
-  // refreshes server props; this keeps the open conversation in sync.
+  // Live thread updates from Supabase Realtime. The layout subscription
+  // dispatches events; the console refreshes its own list and thread instead
+  // of re-rendering the whole page.
   useEffect(() => {
     function onRealtime(event: Event) {
       const payload = (event as CustomEvent<{ table?: string }>).detail;
-      if (!payload?.table || !selectedId) return;
+      if (!payload?.table) return;
       if (
         !["messages", "conversations", "conversation_participants"].includes(
           payload.table,
@@ -203,11 +222,30 @@ export function MessagingConsole({
       ) {
         return;
       }
-      void refreshDetail(selectedId);
+      if (selectedId) void refreshDetail(selectedId);
+      void (async () => {
+        try {
+          const response = await fetch("/api/admin/conversations", {
+            cache: "no-store",
+          });
+          const body = await response.json().catch(() => null);
+          if (!response.ok || !body?.ok) return;
+          const next = (body.data?.conversations ?? []) as ConversationListRow[];
+          setItems(
+            next.filter((conversation) =>
+              conversation.participants.some(
+                (participant) => participant.userId === currentUserId,
+              ),
+            ),
+          );
+        } catch {
+          // Keep the current list on a transient failure.
+        }
+      })();
     }
     window.addEventListener("admin:realtime", onRealtime);
     return () => window.removeEventListener("admin:realtime", onRealtime);
-  }, [selectedId]);
+  }, [selectedId, currentUserId]);
 
   useEffect(() => {
     if (!newMessageOpen) return;
@@ -234,9 +272,19 @@ export function MessagingConsole({
     };
   }, [newMessageOpen, newQuery]);
 
+  const visibleItems = useMemo(
+    () =>
+      items.filter((conversation) =>
+        conversation.participants.some(
+          (participant) => participant.userId === currentUserId,
+        ),
+      ),
+    [items, currentUserId],
+  );
+
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return items.filter((conversation) => {
+    return visibleItems.filter((conversation) => {
       if (tab === "closed") {
         if (conversation.status !== "closed") return false;
       } else if (conversation.status !== "open") {
@@ -257,18 +305,18 @@ export function MessagingConsole({
         .toLowerCase();
       return haystack.includes(needle);
     });
-  }, [items, tab, query, unreadOnly, needsReplyOnly]);
+  }, [visibleItems, tab, query, unreadOnly, needsReplyOnly]);
 
   const tabCounts = useMemo(() => {
-    const open = items.filter((item) => item.status === "open");
+    const open = visibleItems.filter((item) => item.status === "open");
     return {
       all: open.length,
-      closed: items.filter((item) => item.status === "closed").length,
+      closed: visibleItems.filter((item) => item.status === "closed").length,
     };
-  }, [items]);
+  }, [visibleItems]);
 
-  const totalUnread = items.reduce((sum, item) => sum + item.unreadCount, 0);
-  const totalNeedsReply = items.filter((item) => item.needsReply).length;
+  const totalUnread = visibleItems.reduce((sum, item) => sum + item.unreadCount, 0);
+  const totalNeedsReply = visibleItems.filter((item) => item.needsReply).length;
 
   function patchConversation(id: string, patch: Partial<ConversationListRow>) {
     setItems((current) =>

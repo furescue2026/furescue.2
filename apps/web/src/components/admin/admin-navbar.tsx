@@ -15,7 +15,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { AdminNotificationBell } from "@/components/admin/admin-notification-bell";
-import { PawMark, Wordmark } from "@/components/brand";
+import { LogoMark, Wordmark } from "@/components/brand";
 import { UserAvatar } from "@/components/ui/user-avatar";
 
 interface AdminNavbarProps {
@@ -112,7 +112,7 @@ export function AdminNavbar({
         aria-label="FuRescue admin"
         className="flex shrink-0 items-center gap-2 lg:hidden"
       >
-        <PawMark className="h-6 w-6 text-ink" />
+        <LogoMark className="h-7 w-7" />
         <Wordmark />
       </Link>
 

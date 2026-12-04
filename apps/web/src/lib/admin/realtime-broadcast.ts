@@ -10,7 +10,11 @@ const key =
  *
  * Best-effort: realtime is an enhancement, never a reason to fail a mutation.
  */
-export async function broadcastAdminChange(table: string, topic = "admin-realtime") {
+export async function broadcastAdminChange(
+  table: string,
+  topic = "admin-realtime",
+  data: Record<string, unknown> = {},
+) {
   if (!url || !key) return;
 
   try {
@@ -22,7 +26,7 @@ export async function broadcastAdminChange(table: string, topic = "admin-realtim
         Authorization: `Bearer ${key}`,
       },
       body: JSON.stringify({
-        messages: [{ topic, event: "change", payload: { table } }],
+        messages: [{ topic, event: "change", payload: { table, ...data } }],
       }),
     });
   } catch {

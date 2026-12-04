@@ -22,7 +22,10 @@ export async function POST(
 
   try {
     const message = await messagingService.send(id, parsed.data, auth.actor);
-    void broadcastAdminChange("messages");
+    void broadcastAdminChange("messages", "admin-realtime", {
+      conversationId: id,
+      message,
+    });
     return NextResponse.json({ ok: true, data: message });
   } catch (error) {
     return apiError(error, "Could not send your message");

@@ -72,7 +72,7 @@ export function CompleteProfileForm({
         return;
       }
 
-      window.location.assign("/");
+      window.location.assign("/feed");
     } catch {
       setFormError("Network error. Check your connection and try again.");
     } finally {

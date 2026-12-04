@@ -19,6 +19,8 @@ interface OverlayCardProps {
   closeLabel?: string;
   /** Hide the header close button (dismiss via backdrop or Escape). Defaults to true. */
   showClose?: boolean;
+  /** Centered dialog (default) or a panel that slides in from the right. */
+  variant?: "dialog" | "drawer";
 }
 
 /**
@@ -37,7 +39,9 @@ export function OverlayCard({
   panelClassName = "",
   closeLabel = "Close",
   showClose = true,
+  variant = "dialog",
 }: OverlayCardProps) {
+  const isDrawer = variant === "drawer";
   const closeRef = useRef<HTMLButtonElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -61,7 +65,11 @@ export function OverlayCard({
 
   return (
     <div
-      className="dialog-overlay fixed inset-0 z-50 flex items-end justify-center overflow-y-auto overscroll-contain bg-[#062013]/60 p-0 backdrop-blur-sm sm:items-center sm:p-6"
+      className={`dialog-overlay fixed inset-0 z-50 flex overflow-y-auto overscroll-contain bg-[#062013]/60 backdrop-blur-sm ${
+        isDrawer
+          ? "items-stretch justify-end p-0"
+          : "items-end justify-center p-0 sm:items-center sm:p-6"
+      }`}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -70,7 +78,11 @@ export function OverlayCard({
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
-        className={`dialog-panel group flex max-h-[100dvh] w-full min-w-0 max-w-5xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-[0_32px_80px_-32px_rgba(6,32,20,0.6)] sm:max-h-[92vh] sm:rounded-2xl ${panelClassName}`}
+        className={`group flex min-w-0 flex-col overflow-hidden bg-white shadow-[0_32px_80px_-32px_rgba(6,32,20,0.6)] ${
+          isDrawer
+            ? "drawer-panel h-dvh max-h-dvh w-full border-l border-ink/[0.08] sm:max-w-[560px] sm:rounded-l-2xl"
+            : "dialog-panel max-h-[100dvh] w-full max-w-5xl rounded-t-2xl sm:max-h-[92vh] sm:rounded-2xl"
+        } ${panelClassName}`}
       >
         <div className="flex min-w-0 items-start justify-between gap-3 border-b border-ink/[0.07] px-4 py-3.5 sm:gap-4 sm:px-5 sm:py-4">
           <div className="min-w-0">

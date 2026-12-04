@@ -5,7 +5,7 @@ import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { PawMark, Wordmark } from "@/components/brand";
+import { LogoMark, Wordmark } from "@/components/brand";
 import { navLinks } from "@/lib/site";
 
 export function SiteHeader() {
@@ -56,7 +56,7 @@ export function SiteHeader() {
             className="group flex items-center gap-3"
             aria-label="FuRescue home"
           >
-            <PawMark className="h-8 w-8 text-ink transition-transform duration-500 group-hover:-rotate-6" />
+            <LogoMark className="h-8 w-8 transition-transform duration-500 group-hover:-rotate-6" />
             <Wordmark />
           </Link>
 
@@ -104,7 +104,7 @@ export function SiteHeader() {
           >
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-3">
-                <PawMark className="h-8 w-8 text-ink" />
+                <LogoMark className="h-8 w-8" />
                 <Wordmark />
               </span>
               <button

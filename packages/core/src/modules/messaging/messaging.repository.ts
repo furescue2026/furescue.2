@@ -191,10 +191,15 @@ export class MessagingRepository {
     });
   }
 
-  /** All direct (subject-less) threads for the admin chat page, one query. */
-  listDirectThreads() {
+  /** Direct (subject-less) threads the admin participates in, one query. */
+  listDirectThreads(adminUserId: string) {
     return this.db.conversation.findMany({
-      where: { deletedAt: null, contextType: "general", subject: null },
+      where: {
+        deletedAt: null,
+        contextType: "general",
+        subject: null,
+        participants: { some: { userId: adminUserId } },
+      },
       include: conversationInclude,
       orderBy: { updatedAt: "desc" },
     });
@@ -397,10 +402,33 @@ export class MessagingRepository {
     });
   }
 
+  /** Unread notification totals grouped by what they point at. */
+  notificationUnreadByReference(recipientUserId: string) {
+    return this.db.notification.groupBy({
+      by: ["referenceType"],
+      where: { recipientUserId, isRead: false },
+      _count: { _all: true },
+    });
+  }
+
   markNotificationRead(id: string, isRead: boolean, recipientUserId: string) {
     return this.db.notification.updateMany({
       where: { id, recipientUserId },
       data: { isRead, readAt: isRead ? new Date() : null },
+    });
+  }
+
+  markNotificationsReadByReference(recipientUserId: string, referenceType: string) {
+    return this.db.notification.updateMany({
+      where: { recipientUserId, isRead: false, referenceType },
+      data: { isRead: true, readAt: new Date() },
+    });
+  }
+
+  markAllConversationsRead(userId: string) {
+    return this.db.conversationParticipant.updateMany({
+      where: { userId },
+      data: { lastReadAt: new Date() },
     });
   }
 

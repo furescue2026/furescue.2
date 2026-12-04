@@ -109,7 +109,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const response = NextResponse.redirect(`${origin}/`);
+    const response = NextResponse.redirect(`${origin}/feed`);
     setSessionCookie(response, registration.session.token);
     clearOnboardingCookie(response);
     return response;

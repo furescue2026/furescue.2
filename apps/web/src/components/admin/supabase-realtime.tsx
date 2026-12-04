@@ -1,9 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+
+const CHAT_TABLES = new Set(["messages", "conversations", "conversation_participants"]);
 
 interface AdminSupabaseRealtimeProps {
   /** Postgres tables to watch in the `public` schema. */
@@ -21,6 +23,7 @@ export function AdminSupabaseRealtime({
   channelName = "admin-realtime",
 }: AdminSupabaseRealtimeProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const timer = useRef<number | null>(null);
   const tableKey = tables.join(",");
 
@@ -55,6 +58,17 @@ export function AdminSupabaseRealtime({
         window.dispatchEvent(
           new CustomEvent("admin:realtime", { detail: { table } }),
         );
+
+        // The messaging console updates its list and open thread in place;
+        // refreshing the whole route on every chat event made it flicker.
+        if (
+          pathname?.startsWith("/admin/messaging") &&
+          table &&
+          CHAT_TABLES.has(table)
+        ) {
+          return;
+        }
+
         refresh();
       })
       .subscribe();
@@ -66,7 +80,7 @@ export function AdminSupabaseRealtime({
       }
       void client.removeChannel(channel);
     };
-  }, [channelName, router, tableKey]);
+  }, [channelName, pathname, router, tableKey]);
 
   return null;
 }

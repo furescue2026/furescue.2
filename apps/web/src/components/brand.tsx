@@ -1,3 +1,18 @@
+import Image from "next/image";
+
+export function LogoMark({ className = "h-7 w-7" }: { className?: string }) {
+  return (
+    <Image
+      src="/brand/icon.png"
+      alt="FuRescue logo"
+      width={512}
+      height={512}
+      priority
+      className={`rounded-[22%] object-contain ${className}`}
+    />
+  );
+}
+
 export function PawMark({ className = "h-7 w-7" }: { className?: string }) {
   return (
     <span

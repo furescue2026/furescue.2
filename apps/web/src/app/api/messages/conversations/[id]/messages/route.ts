@@ -58,7 +58,10 @@ export async function POST(
       session.role === "rescuer"
         ? await messagingService.sendAsRescuer(id, parsed.data, actor)
         : await messagingService.sendAsResident(id, parsed.data, actor);
-    void broadcastAdminChange("messages");
+    void broadcastAdminChange("messages", "admin-realtime", {
+      conversationId: id,
+      message,
+    });
     return NextResponse.json({ ok: true, data: message });
   } catch (error) {
     if (isAppError(error)) {

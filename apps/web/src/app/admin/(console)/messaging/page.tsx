@@ -7,7 +7,6 @@ import {
   type Actor,
 } from "@furescue/core";
 
-import { AdminSupabaseRealtime } from "@/components/admin/supabase-realtime";
 import { MessagingConsole } from "@/components/admin/messaging/messaging-console";
 import { readSession } from "@/lib/auth/session";
 
@@ -39,11 +38,6 @@ export default async function AdminMessagingPage({
 
   return (
     <div className="w-full">
-      <AdminSupabaseRealtime
-        channelName="admin-realtime"
-        tables={["conversations", "messages", "conversation_participants"]}
-      />
-
       <MessagingConsole
         conversations={directConversations}
         counts={counts}

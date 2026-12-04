@@ -19,7 +19,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { PawMark, Wordmark } from "@/components/brand";
+import { LogoMark, Wordmark } from "@/components/brand";
 
 interface NavItem {
   href: string;
@@ -190,7 +190,7 @@ export function AdminSidebar({
           className="flex items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-clay/60"
           aria-label="FuRescue admin dashboard"
         >
-          <PawMark className="h-7 w-7 shrink-0 text-clay" />
+          <LogoMark className="h-8 w-8 shrink-0" />
           <span>
             <Wordmark />
           </span>

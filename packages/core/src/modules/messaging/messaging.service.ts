@@ -257,11 +257,11 @@ export class MessagingService {
     return { items: await this.decorate(page.items, actor!), meta: page.meta };
   }
 
-  /** Every direct thread for the admin chat page, loaded in one query. */
+  /** Direct threads this admin is part of; other people's chats stay private. */
   async listDirectThreadsForAdmin(actor?: Actor): Promise<ConversationListRow[]> {
-    requireRole(actor, "admin");
-    const conversations = await this.repo.listDirectThreads();
-    return this.decorate(conversations, actor!);
+    const current = requireRole(actor, "admin");
+    const conversations = await this.repo.listDirectThreads(current.userId);
+    return this.decorate(conversations, current);
   }
 
   /**
@@ -274,12 +274,22 @@ export class MessagingService {
     return this.decorate(conversations, current);
   }
 
-  async getById(id: string, actor?: Actor): Promise<ConversationDetailRow> {    requireRole(actor, "admin");
+  async getById(id: string, actor?: Actor): Promise<ConversationDetailRow> {
+    const current = requireRole(actor, "admin");
     const conversation = await this.repo.getById(id);
-    const [row] = await this.decorate([conversation], actor!);
+    const isDirect = conversation.contextType === "general" && conversation.subject === null;
+    if (
+      isDirect &&
+      !conversation.participants.some(
+        (participant) => participant.userId === current.userId,
+      )
+    ) {
+      throw new NotFoundError("Conversation");
+    }
+    const [row] = await this.decorate([conversation], current);
     return {
       ...row!,
-      messages: visibleMessages(conversation.messages, actor!.userId).map(
+      messages: visibleMessages(conversation.messages, current.userId).map(
         toMessage,
       ),
     };
@@ -1001,6 +1011,55 @@ export class MessagingService {
       else unread += group._count._all;
     }
     return { total: read + unread, read, unread };
+  }
+
+  /**
+   * Badge totals for the resident navigation. Messages come from real unread
+   * threads; reports and applications come from unread update notifications.
+   */
+  async getResidentNavCounts(actor?: Actor) {
+    const current = requireActor(actor);
+    const [messages, groups] = await Promise.all([
+      this.repo.unreadForUser(current.userId),
+      this.repo.notificationUnreadByReference(current.userId),
+    ]);
+
+    const byReference: Record<string, number> = {};
+    for (const group of groups) {
+      if (!group.referenceType) continue;
+      byReference[group.referenceType] =
+        (byReference[group.referenceType] ?? 0) + group._count._all;
+    }
+
+    return {
+      messages,
+      reports: byReference.report ?? 0,
+      applications: byReference.adoption_request ?? 0,
+    };
+  }
+
+  /**
+   * Clears the "new activity" badge for a resident navigation page once the
+   * user actually opens it.
+   */
+  async markResidentNavSeen(
+    href: "/messages" | "/reports" | "/applications",
+    actor?: Actor,
+  ) {
+    const current = requireActor(actor);
+
+    if (href === "/messages") {
+      await this.repo.markAllConversationsRead(current.userId);
+    } else if (href === "/reports") {
+      await this.repo.markNotificationsReadByReference(current.userId, "report");
+    } else {
+      await this.repo.markNotificationsReadByReference(
+        current.userId,
+        "adoption_request",
+      );
+    }
+
+    return { href };
   }
 
   async markNotificationRead(id: string, isRead: boolean, actor?: Actor) {

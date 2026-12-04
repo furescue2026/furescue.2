@@ -9,6 +9,7 @@ import {
 } from "@furescue/core";
 
 import { readSession } from "@/lib/auth/session";
+import { broadcastAdminChange } from "@/lib/admin/realtime-broadcast";
 
 /**
  * GET /api/messages/direct?userId=... - the signed-in person's thread with one
@@ -108,6 +109,10 @@ export async function POST(request: Request) {
       session.role === "rescuer"
         ? await messagingService.startRescuerConversation(parsed.data, actor)
         : await messagingService.startResidentConversation(parsed.data, actor);
+    void broadcastAdminChange("messages", "admin-realtime", {
+      conversationId: conversation.id,
+      message: conversation.messages[conversation.messages.length - 1],
+    });
     return NextResponse.json({ ok: true, data: conversation });
   } catch (error) {
     if (isAppError(error)) {

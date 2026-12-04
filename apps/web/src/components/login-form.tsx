@@ -45,7 +45,8 @@ export function LoginForm({ email = "", error, notice }: LoginFormProps) {
         return;
       }
 
-      window.location.assign("/");
+      const role = body?.data?.user?.role;
+      window.location.assign(role === "admin" ? "/admin" : "/feed");
     } catch {
       setFormError("Network error. Check your connection and try again.");
     } finally {
