@@ -18,12 +18,16 @@ function createPrismaClient(): PrismaClient {
   url.searchParams.delete("sslmode");
   url.searchParams.delete("uselibpqcompat");
 
+  // DATABASE_URL uses Supabase's transaction pooler, so each process only needs
+  // a tiny pool. Large per-process pools multiply across serverless invocations
+  // and dev workers and exhaust the pooler's client limit (EMAXCONN).
   const adapter = new PrismaPg({
     connectionString: url.toString(),
     ssl: { rejectUnauthorized: false },
-    max: env.NODE_ENV === "production" ? 10 : 8,
-    idleTimeoutMillis: 30_000,
-    connectionTimeoutMillis: 10_000,
+    max: env.NODE_ENV === "production" ? 1 : 2,
+    idleTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 15_000,
+    allowExitOnIdle: true,
   });
 
   return new PrismaClient({
@@ -37,9 +41,9 @@ function createPrismaClient(): PrismaClient {
 
 export const prisma: PrismaClient = globalForPrisma.__furescuePrisma ?? createPrismaClient();
 
-if (env.NODE_ENV !== "production") {
-  globalForPrisma.__furescuePrisma = prisma;
-}
+// Cache on globalThis in every environment: serverless instances and dev
+// hot-reloads both reuse the same client instead of opening a new pool.
+globalForPrisma.__furescuePrisma = prisma;
 
 export type Db = PrismaClient;
 export { PrismaClient } from "../generated/prisma/client.ts";
