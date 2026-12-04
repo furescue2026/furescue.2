@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
+  FlatList,
   Image,
   KeyboardAvoidingView,
   Modal,
@@ -286,10 +287,27 @@ export function CommunityFeedView({
           </View>
         </View>
 
-        <ScrollView
+        <FlatList
+          data={visiblePosts}
+          keyExtractor={(post) => post.id}
+          renderItem={({ item }) => (
+            <FeedCard
+              post={item}
+              isOwn={isOwn(item)}
+              onView={() => setViewing(item)}
+            />
+          )}
+          ItemSeparatorComponent={() => <View style={styles.cardGap} />}
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
+          // The feed can hold up to 100 posts with several photos each. Only
+          // mount the cards near the viewport so the list opens instantly and
+          // photos load as the resident scrolls instead of all at once.
+          initialNumToRender={3}
+          maxToRenderPerBatch={4}
+          windowSize={5}
+          removeClippedSubviews
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -298,125 +316,121 @@ export function CommunityFeedView({
               colors={[Brand.clay]}
             />
           }
-        >
-          <View style={styles.searchBar}>
-            <SearchIcon size={17} color={Brand.ink55} />
-            <TextInput
-              value={query}
-              onChangeText={setQuery}
-              placeholder="Search by name, breed, or description"
-              placeholderTextColor={Brand.ink55}
-              style={styles.searchInput}
-              returnKeyType="search"
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            {query ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Clear search"
-                hitSlop={8}
-                onPress={() => setQuery("")}
-              >
-                <CloseIcon size={15} color={Brand.ink55} />
-              </Pressable>
-            ) : null}
-          </View>
-
-          <View style={styles.scopeRow}>
-            {(["all", "mine"] as const).map((value) => {
-              const active = scope === value;
-              return (
-                <Pressable
-                  key={value}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  onPress={() => setScope(value)}
-                  style={({ pressed }) => [
-                    styles.scopePill,
-                    active && styles.scopePillActive,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.scopeText,
-                      active && styles.scopeTextActive,
-                    ]}
+          ListHeaderComponent={
+            <>
+              <View style={styles.searchBar}>
+                <SearchIcon size={17} color={Brand.ink55} />
+                <TextInput
+                  value={query}
+                  onChangeText={setQuery}
+                  placeholder="Search by name, breed, or description"
+                  placeholderTextColor={Brand.ink55}
+                  style={styles.searchInput}
+                  returnKeyType="search"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+                {query ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Clear search"
+                    hitSlop={8}
+                    onPress={() => setQuery("")}
                   >
-                    {value === "all" ? "All posts" : "My posts"}
-                  </Text>
-                  {value === "mine" ? (
-                    <View
-                      style={[
-                        styles.scopeCount,
-                        active && styles.scopeCountActive,
+                    <CloseIcon size={15} color={Brand.ink55} />
+                  </Pressable>
+                ) : null}
+              </View>
+
+              <View style={styles.scopeRow}>
+                {(["all", "mine"] as const).map((value) => {
+                  const active = scope === value;
+                  return (
+                    <Pressable
+                      key={value}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
+                      onPress={() => setScope(value)}
+                      style={({ pressed }) => [
+                        styles.scopePill,
+                        active && styles.scopePillActive,
+                        pressed && styles.pressed,
                       ]}
                     >
                       <Text
                         style={[
-                          styles.scopeCountText,
-                          active && styles.scopeCountTextActive,
+                          styles.scopeText,
+                          active && styles.scopeTextActive,
                         ]}
                       >
-                        {myPosts.length}
+                        {value === "all" ? "All posts" : "My posts"}
                       </Text>
-                    </View>
-                  ) : null}
-                </Pressable>
-              );
-            })}
-          </View>
+                      {value === "mine" ? (
+                        <View
+                          style={[
+                            styles.scopeCount,
+                            active && styles.scopeCountActive,
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.scopeCountText,
+                              active && styles.scopeCountTextActive,
+                            ]}
+                          >
+                            {myPosts.length}
+                          </Text>
+                        </View>
+                      ) : null}
+                    </Pressable>
+                  );
+                })}
+              </View>
 
-          {error && posts.length === 0 ? (
-            <View style={styles.errorCard}>
-              <Text style={styles.errorText}>{error}</Text>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => void reload()}
-                style={({ pressed }) => [styles.retry, pressed && styles.pressed]}
-              >
-                <Text style={styles.retryText}>Try again</Text>
-              </Pressable>
-            </View>
-          ) : null}
-
-          {loading && posts.length === 0 ? (
-            <View style={styles.feed}>
-              {Array.from({ length: 3 }).map((_, index) => (
-                <FeedSkeleton key={index} />
-              ))}
-            </View>
-          ) : visiblePosts.length === 0 ? (
-            <View style={styles.emptyCard}>
-              <Text style={styles.emptyTitle}>
-                {normalizedQuery
-                  ? "No matching posts"
-                  : scope === "mine"
-                    ? "You haven't posted yet"
-                    : "No adoption posts yet"}
-              </Text>
-              <Text style={styles.emptyBody}>
-                {normalizedQuery
-                  ? `Nothing in this feed matches "${query.trim()}". Try a name, breed, or a word from the description.`
-                  : scope === "mine"
-                    ? "Post an animal above and your submission will show up here with its review status."
-                    : "Be the first to help an animal find a home. Post one above and the City Vet team will review it."}
-              </Text>
-            </View>
-          ) : (
-            <View style={styles.feed}>
-              {visiblePosts.map((post) => (
-                <FeedCard
-                  key={post.id}
-                  post={post}
-                  isOwn={isOwn(post)}
-                  onView={() => setViewing(post)}
-                />
-              ))}
-            </View>
-          )}
-        </ScrollView>
+              {error && posts.length === 0 ? (
+                <View style={styles.errorCard}>
+                  <Text style={styles.errorText}>{error}</Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => void reload()}
+                    style={({ pressed }) => [
+                      styles.retry,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <Text style={styles.retryText}>Try again</Text>
+                  </Pressable>
+                </View>
+              ) : null}
+            </>
+          }
+          ListEmptyComponent={
+            loading && posts.length === 0 ? (
+              <View style={styles.feed}>
+                {Array.from({ length: 3 }).map((_, index) => (
+                  <FeedSkeleton key={index} />
+                ))}
+              </View>
+            ) : (
+              <View style={styles.emptyCard}>
+                <Text style={styles.emptyTitle}>
+                  {normalizedQuery
+                    ? "No matching posts"
+                    : scope === "mine"
+                      ? "You haven't posted yet"
+                      : "No adoption posts yet"}
+                </Text>
+                <Text style={styles.emptyBody}>
+                  {normalizedQuery
+                    ? `Nothing in this feed matches "${query.trim()}". Try a name, breed, or a word from the description.`
+                    : scope === "mine"
+                      ? "Post an animal above and your submission will show up here with its review status."
+                      : "Be the first to help an animal find a home. Post one above and the City Vet team will review it."}
+                </Text>
+              </View>
+            )
+          }
+        />
       </SafeAreaView>
 
       {notice ? (
@@ -1692,6 +1706,9 @@ const styles = StyleSheet.create({
   feed: {
     marginTop: 16,
     gap: 14,
+  },
+  cardGap: {
+    height: 14,
   },
   card: {
     borderRadius: 22,

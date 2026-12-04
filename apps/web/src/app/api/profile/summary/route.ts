@@ -41,14 +41,12 @@ export async function GET() {
       barangayId: user.barangayId,
     };
 
-    const [reportPage, applicationPage, barangay] = await Promise.all([
-      reportsService.list({
+    const [reportsSubmitted, applicationCounts, barangay] = await Promise.all([
+      reportsService.count({
         reporterUserId: session.sub,
         includeDuplicates: true,
-        page: 1,
-        pageSize: 1,
       }),
-      adoptionsService.list({ page: 1, pageSize: 100 }, actor),
+      adoptionsService.statusCountsForAdopter(actor),
       user.barangayId != null
         ? prisma.barangay.findUnique({
             where: { id: user.barangayId },
@@ -57,9 +55,14 @@ export async function GET() {
         : Promise.resolve(null),
     ]);
 
-    const statuses = applicationPage.items.map((item) => item.status);
     const count = (...wanted: string[]) =>
-      statuses.filter((status) => wanted.includes(status)).length;
+      applicationCounts
+        .filter((item) => wanted.includes(item.status))
+        .reduce((total, item) => total + item.count, 0);
+    const applications = applicationCounts.reduce(
+      (total, item) => total + item.count,
+      0,
+    );
 
     return NextResponse.json({
       ok: true,
@@ -67,8 +70,8 @@ export async function GET() {
         user,
         barangay: barangay?.name ?? null,
         stats: {
-          reportsSubmitted: reportPage.meta.total,
-          applications: applicationPage.meta.total,
+          reportsSubmitted,
+          applications,
           interviewsScheduled: count("interview_scheduled"),
           approved: count("approved", "completed"),
           completed: count("completed"),

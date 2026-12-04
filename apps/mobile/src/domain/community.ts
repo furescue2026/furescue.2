@@ -1,4 +1,4 @@
-import type { Animal } from "./animals";
+import type { ListingStatus } from "./animals";
 
 /** Resident who submitted a community adoption post. */
 export interface CommunityAuthor {
@@ -8,11 +8,36 @@ export interface CommunityAuthor {
   profilePhotoUrl: string | null;
 }
 
+/** One photo attached to a feed post (the feed only reads photos). */
+export interface CommunityPostMedia {
+  id: string;
+  mediaType: "photo" | "video";
+  fileUrl: string;
+  caption: string | null;
+  sortOrder: number | null;
+}
+
 /**
  * An animal posted for adoption by a resident. Posts stay `pending_review`
- * until the City Vet team publishes them.
+ * until the City Vet team publishes them. This mirrors the lean
+ * `communityFeedSelect` payload: only the fields the feed actually renders.
  */
-export interface CommunityPost extends Animal {
+export interface CommunityPost {
+  id: string;
+  animalCode: string;
+  name: string | null;
+  species: "dog" | "cat";
+  breedType: string;
+  sex: string;
+  estimatedAgeMonths: number | null;
+  size: string | null;
+  colorMarkings: string | null;
+  temperament: string | null;
+  description: string | null;
+  primaryPhotoUrl: string | null;
+  listingStatus: ListingStatus;
+  createdAt: string;
+  media: CommunityPostMedia[];
   postedBy: CommunityAuthor | null;
 }
 

@@ -125,6 +125,11 @@ export class ReportsService {
     return this.repo.listCards(query, pagination);
   }
 
+  /** Count matching reports without reading a page of them. */
+  async count(query: ListReportsQuery) {
+    return this.repo.count(query);
+  }
+
   async getById(id: string): Promise<ReportDetail> {
     return this.repo.getById(id);
   }

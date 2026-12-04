@@ -87,6 +87,47 @@ export type AdoptionAnimalSummary = Prisma.AnimalGetPayload<{
   select: typeof adoptionAnimalSelect;
 }>;
 
+/**
+ * Community feed card. Only the fields the feed renders are read: no health
+ * history, vaccinations, heart-rate logs, or source-report timeline, which the
+ * feed never displays but `animalDetailInclude` would otherwise load.
+ */
+export const communityFeedSelect = {
+  id: true,
+  animalCode: true,
+  name: true,
+  species: true,
+  breedType: true,
+  sex: true,
+  estimatedAgeMonths: true,
+  size: true,
+  colorMarkings: true,
+  temperament: true,
+  description: true,
+  primaryPhotoUrl: true,
+  listingStatus: true,
+  createdAt: true,
+  media: {
+    where: { mediaType: "photo" },
+    orderBy: { sortOrder: "asc" },
+    take: 4,
+    select: {
+      id: true,
+      mediaType: true,
+      fileUrl: true,
+      caption: true,
+      sortOrder: true,
+    },
+  },
+  postedBy: {
+    select: { id: true, firstName: true, lastName: true, profilePhotoUrl: true },
+  },
+} satisfies Prisma.AnimalSelect;
+
+export type CommunityFeedPost = Prisma.AnimalGetPayload<{
+  select: typeof communityFeedSelect;
+}>;
+
 export interface CreateAnimalInput {
   name?: string;
   species: Species;

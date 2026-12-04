@@ -6,7 +6,7 @@ import { Crosshair, Loader2 } from "lucide-react";
 import type { LayerGroup, Map as LeafletMap } from "leaflet";
 import { useEffect, useRef, useState } from "react";
 
-import type { ReportMarkerRow, ReportStatusCounts } from "@furescue/core";
+import type { ReportStatusCounts, RescuerMapMarkerRow } from "@furescue/core";
 
 import { Button } from "@/components/ui/button";
 import { TOOLTIP_BUBBLE } from "@/components/ui/tooltip";
@@ -19,7 +19,7 @@ import {
 } from "./rescues-utils";
 
 interface RescuesMapProps {
-  reports: ReportMarkerRow[];
+  reports: RescuerMapMarkerRow[];
   counts?: ReportStatusCounts | null;
   mode: "map" | "heat";
   selectedId: string | null;

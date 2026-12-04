@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { rescuerAssignmentsDataSource } from "@/data";
+import { rescuerHistoryDataSource } from "@/data";
 import {
   RESCUER_HISTORY_STATUSES,
   selectRescuerHistory,
@@ -8,24 +8,23 @@ import {
   type RescuerHistoryState,
 } from "@/domain/rescuer";
 
-import type { RescuerHomeDataSource } from "@/data/rescuer-home";
+import type { RescuerHistoryDataSource } from "@/data/rescuer-history";
 import { useLiveRefresh } from "@/hooks/use-live-refresh";
 
 interface Options {
-  data?: RescuerHomeDataSource;
+  data?: RescuerHistoryDataSource;
 }
 
 /** Presentation state for the accepted/failed/declined/completed history screen. */
 export function useRescuerHistoryViewModel({
-  data = rescuerAssignmentsDataSource,
+  data = rescuerHistoryDataSource,
 }: Options = {}) {
   const [history, setHistory] = useState<RescuerHistoryState | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const snapshot = await data.loadHome();
-    const assignments: RescuerAssignment[] = snapshot.assignments;
+    const assignments: RescuerAssignment[] = await data.loadHistory();
     setHistory(selectRescuerHistory(assignments, undefined, RESCUER_HISTORY_STATUSES));
     setError(null);
   }, [data]);

@@ -236,6 +236,9 @@ export interface ReportMarkerRow {
   }>;
 }
 
+/** Rescuer map marker: the admin marker without the timeline it never renders. */
+export type RescuerMapMarkerRow = Omit<ReportMarkerRow, "statusHistory">;
+
 export type ReportStatusCounts = Record<ReportStatus, number> & { total: number };
 
 /** Only what the admin report map page renders. */

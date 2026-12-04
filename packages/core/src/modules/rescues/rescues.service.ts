@@ -15,10 +15,13 @@ import { RescuesRepository, rescuesRepository } from "./rescues.repository.ts";
 import type {
   OperationWithRelations,
   ReportMarkerWithRelations,
+  RescuerMapReportWithRelations,
+  RescuerOperationWithRelations,
   UnassignedWithRelations,
 } from "./rescues.repository.ts";
 import type {
   ReportMarkerRow,
+  RescuerMapMarkerRow,
   ReportStatusCounts,
   RescueConsoleData,
   RescueMapData,
@@ -183,7 +186,7 @@ function bucketIndex(
   );
 }
 
-function summarizeAssignments(operations: OperationWithRelations[]) {
+function summarizeAssignments(operations: RescuerOperationWithRelations[]) {
   let completed = 0;
   let failed = 0;
   let declined = 0;
@@ -287,7 +290,7 @@ function toOperationRow(operation: OperationWithRelations): RescueOperationRow {
 }
 
 function toRescuerAssignment(
-  operation: OperationWithRelations,
+  operation: RescuerOperationWithRelations,
 ): import("./rescues.types.ts").RescuerAssignmentRow {
   const report = operation.report;
   const nextAction = (() => {
@@ -390,6 +393,37 @@ function toReportMarker(report: ReportMarkerWithRelations): ReportMarkerRow {
         ? `${entry.changer.firstName} ${entry.changer.lastName}`
         : null,
     })),
+  };
+}
+
+function toRescuerMapMarker(
+  report: RescuerMapReportWithRelations,
+): RescuerMapMarkerRow {
+  const rescuer = report.rescueOperations[0]?.rescuer;
+  return {
+    reportId: report.id,
+    reportCode: report.reportCode,
+    reportStatus: report.status,
+    reportType: report.reportType,
+    species: report.species,
+    urgencyLevel: report.urgencyLevel,
+    description: report.description,
+    barangay: report.barangay?.name ?? null,
+    locationLandmark: report.locationLandmark,
+    latitude: Number(report.latitude),
+    longitude: Number(report.longitude),
+    photoUrl: report.media[0]?.fileUrl ?? null,
+    reporter: reporterName(report.reporter),
+    submittedAt: report.submittedAt.toISOString(),
+    verifiedAt: report.verifiedAt?.toISOString() ?? null,
+    rescuer: rescuer
+      ? {
+          id: rescuer.id,
+          fullName: `${rescuer.firstName} ${rescuer.lastName}`,
+          profilePhotoUrl: rescuer.profilePhotoUrl,
+        }
+      : null,
+    assignmentStatus: report.rescueOperations[0]?.assignmentStatus ?? null,
   };
 }
 
@@ -785,10 +819,10 @@ export class RescuesService {
    * Every geotagged report for the rescuer explore map. Uses the same read
    * model as the admin report map so the pins sit on the real coordinates.
    */
-  async rescuerMap(actor: Actor | undefined): Promise<ReportMarkerRow[]> {
+  async rescuerMap(actor: Actor | undefined): Promise<RescuerMapMarkerRow[]> {
     requireRole(actor, "rescuer");
-    const reports = await this.repo.listReports();
-    return reports.map(toReportMarker);
+    const reports = await this.repo.listReportsForRescuer();
+    return reports.map(toRescuerMapMarker);
   }
 
   /** Verified reports still waiting for an admin to dispatch them. */

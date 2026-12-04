@@ -187,6 +187,24 @@ export class AdoptionsService {
     return this.repo.listAll();
   }
 
+  /**
+   * Status counts for the signed-in resident's profile banner. Uses a grouped
+   * count instead of loading every application (and its followups) just to
+   * tally stages.
+   */
+  async statusCountsForAdopter(actor?: Actor) {
+    const user = requireActor(actor);
+    const rows = await prisma.adoptionRequest.groupBy({
+      by: ["status"],
+      where: { adopterUserId: user.userId, deletedAt: null },
+      _count: { _all: true },
+    });
+    return rows.map((row) => ({
+      status: row.status,
+      count: row._count._all,
+    }));
+  }
+
   /** Open application counts keyed by animal id (adoption animals page). */
   async openCountsByAnimal(actor?: Actor) {
     requireRole(actor, "admin");

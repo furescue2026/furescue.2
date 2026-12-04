@@ -121,6 +121,11 @@ export class ReportsRepository {
     };
   }
 
+  /** Count reports matching a query without loading any rows. */
+  count(query: ListReportsQuery): Promise<number> {
+    return this.db.report.count({ where: this.buildWhere(query) });
+  }
+
   private buildWhere(query: ListReportsQuery): Prisma.ReportWhereInput {
     return {
       deletedAt: null,

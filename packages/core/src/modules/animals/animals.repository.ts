@@ -3,7 +3,12 @@ import { prisma, type Db } from "../../db/prisma.ts";
 import { NotFoundError } from "../../shared/errors.ts";
 import type { NormalizedPagination } from "../../shared/pagination.ts";
 import type { Paginated } from "../../shared/types.ts";
-import { adoptionAnimalSelect, animalDetailInclude, type ListAnimalsQuery } from "./animals.types.ts";
+import {
+  adoptionAnimalSelect,
+  animalDetailInclude,
+  communityFeedSelect,
+  type ListAnimalsQuery,
+} from "./animals.types.ts";
 
 export class AnimalsRepository {
   constructor(private readonly db: Db = prisma) {}
@@ -132,7 +137,7 @@ export class AnimalsRepository {
 
     return this.db.animal.findMany({
       where,
-      include: animalDetailInclude,
+      select: communityFeedSelect,
       orderBy: { createdAt: "desc" },
       take: 100,
     });

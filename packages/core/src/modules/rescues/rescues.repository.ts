@@ -34,6 +34,51 @@ export type OperationWithRelations = Prisma.RescueOperationGetPayload<{
   include: typeof operationInclude;
 }>;
 
+/**
+ * Lean assignment shape for the rescuer app. The mobile screens only render the
+ * report card and its rescuer/assigner, so the status timeline and resulting
+ * animal that `operationInclude` loads for the admin console are dropped.
+ */
+const rescuerOperationInclude = {
+  report: {
+    select: {
+      id: true,
+      reportCode: true,
+      status: true,
+      urgencyLevel: true,
+      species: true,
+      reportType: true,
+      description: true,
+      locationLandmark: true,
+      latitude: true,
+      longitude: true,
+      reporterUserId: true,
+      barangayId: true,
+      submittedAt: true,
+      barangay: { select: { name: true } },
+      media: {
+        where: { mediaType: "photo" },
+        orderBy: { createdAt: "asc" },
+        take: 1,
+        select: { fileUrl: true },
+      },
+      reporter: {
+        select: { firstName: true, lastName: true, profilePhotoUrl: true },
+      },
+    },
+  },
+  rescuer: {
+    select: { id: true, firstName: true, lastName: true, profilePhotoUrl: true },
+  },
+  assigner: {
+    select: { firstName: true, lastName: true, profilePhotoUrl: true },
+  },
+} satisfies Prisma.RescueOperationInclude;
+
+export type RescuerOperationWithRelations = Prisma.RescueOperationGetPayload<{
+  include: typeof rescuerOperationInclude;
+}>;
+
 const unassignedInclude = {
   barangay: { select: { name: true } },
   media: {
@@ -82,6 +127,18 @@ export type ReportMarkerWithRelations = Prisma.ReportGetPayload<{
   include: typeof reportMarkerInclude;
 }>;
 
+/** Rescuer map read: same pins, without the status timeline. */
+const rescuerMapInclude = {
+  barangay: reportMarkerInclude.barangay,
+  media: reportMarkerInclude.media,
+  reporter: reportMarkerInclude.reporter,
+  rescueOperations: reportMarkerInclude.rescueOperations,
+} satisfies Prisma.ReportInclude;
+
+export type RescuerMapReportWithRelations = Prisma.ReportGetPayload<{
+  include: typeof rescuerMapInclude;
+}>;
+
 export class RescuesRepository {
   constructor(private readonly db: Db = prisma) {}
 
@@ -95,10 +152,10 @@ export class RescuesRepository {
   }
 
   /** Every operation assigned to one rescuer (active and past). */
-  listMine(rescuerUserId: string, limit = 200): Promise<OperationWithRelations[]> {
+  listMine(rescuerUserId: string, limit = 200): Promise<RescuerOperationWithRelations[]> {
     return this.db.rescueOperation.findMany({
       where: { rescuerUserId, report: { deletedAt: null } },
-      include: operationInclude,
+      include: rescuerOperationInclude,
       orderBy: [{ assignedAt: "desc" }, { createdAt: "desc" }],
       take: limit,
     });
@@ -109,14 +166,14 @@ export class RescuesRepository {
     rescuerUserId: string,
     statuses: Array<"pending" | "accepted" | "declined" | "en_route" | "on_site" | "completed" | "failed">,
     limit = 200,
-  ): Promise<OperationWithRelations[]> {
+  ): Promise<RescuerOperationWithRelations[]> {
     return this.db.rescueOperation.findMany({
       where: {
         rescuerUserId,
         assignmentStatus: { in: statuses },
         report: { deletedAt: null },
       },
-      include: operationInclude,
+      include: rescuerOperationInclude,
       orderBy: [{ assignedAt: "desc" }, { createdAt: "desc" }],
       take: limit,
     });
@@ -140,6 +197,16 @@ export class RescuesRepository {
     return this.db.report.findMany({
       where: { deletedAt: null },
       include: reportMarkerInclude,
+      orderBy: { submittedAt: "desc" },
+      take: limit,
+    });
+  }
+
+  /** Geotagged reports for the rescuer explore map (no status timeline). */
+  listReportsForRescuer(limit = 500): Promise<RescuerMapReportWithRelations[]> {
+    return this.db.report.findMany({
+      where: { deletedAt: null },
+      include: rescuerMapInclude,
       orderBy: { submittedAt: "desc" },
       take: limit,
     });

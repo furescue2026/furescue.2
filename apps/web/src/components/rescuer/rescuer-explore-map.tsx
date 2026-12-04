@@ -11,7 +11,11 @@ import {
   reportStatusMeta,
   urgencyMeta,
 } from "@/components/admin/rescues/rescues-utils";
-import type { ReportMarkerRow, ReportStatus, ReportStatusCounts } from "@furescue/core";
+import type {
+  ReportStatus,
+  ReportStatusCounts,
+  RescuerMapMarkerRow,
+} from "@furescue/core";
 
 type StatusFilter = "all" | ReportStatus;
 type View = "map" | "heat";
@@ -24,7 +28,7 @@ const STATUS_FILTERS: Array<{ id: StatusFilter; label: string }> = [
   })),
 ];
 
-function countReports(reports: readonly ReportMarkerRow[]): ReportStatusCounts {
+function countReports(reports: readonly RescuerMapMarkerRow[]): ReportStatusCounts {
   const counts = {
     total: reports.length,
     submitted: 0,
@@ -41,7 +45,7 @@ function countReports(reports: readonly ReportMarkerRow[]): ReportStatusCounts {
   return counts;
 }
 
-export function RescuerExploreMap({ reports }: { reports: ReportMarkerRow[] }) {
+export function RescuerExploreMap({ reports }: { reports: RescuerMapMarkerRow[] }) {
   const [view, setView] = useState<View>("map");
   const [filter, setFilter] = useState<StatusFilter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -198,7 +202,7 @@ function ReportCard({
   report,
   onClose,
 }: {
-  report: ReportMarkerRow;
+  report: RescuerMapMarkerRow;
   onClose: () => void;
 }) {
   const meta = reportStatusMeta(report.reportStatus);
