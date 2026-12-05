@@ -1,6 +1,6 @@
 import { LinearGradient } from "expo-linear-gradient";
 import * as ImagePicker from "expo-image-picker";
-import { useRouter } from "expo-router";
+import { useRouter, type Href } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -22,6 +22,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BackButton } from "@/components/back-button";
+import { NotificationBell } from "@/components/notification-bell";
 import {
   ChatIcon,
   ChevronLeftIcon,
@@ -34,6 +35,7 @@ import {
 import { Skeleton } from "@/components/skeleton";
 import { UserAvatar } from "@/components/user-avatar";
 import { Brand, FontFamily } from "@/constants/theme";
+import { useNotificationBadge } from "@/features/notifications/useNotificationBadge";
 import {
   MAX_COMMUNITY_PHOTOS,
   type CommunityBreed,
@@ -132,6 +134,7 @@ export function CommunityFeedView({
 } = {}) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const notificationCount = useNotificationBadge();
   const {
     posts,
     currentUserId,
@@ -272,6 +275,11 @@ export function CommunityFeedView({
               <PlusCircleIcon size={16} color={Brand.paper} />
               <Text style={styles.postButtonText}>Post</Text>
             </Pressable>
+
+            <NotificationBell
+              count={notificationCount}
+              onPress={() => router.push("/notifications" as Href)}
+            />
           </View>
         </View>
 

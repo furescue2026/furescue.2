@@ -19,6 +19,7 @@ export function useLoginViewModel({
 }: LoginViewModelOptions = {}) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [remember, setRemember] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [pending, setPending] = useState(false);
   const [googlePending, setGooglePending] = useState(false);
@@ -39,7 +40,7 @@ export function useLoginViewModel({
     setNotice("");
 
     try {
-      await repository.login({ email: email.trim(), password });
+      await repository.login({ email: email.trim(), password, remember });
       onAuthenticated?.();
     } catch (error) {
       setFormError(
@@ -108,6 +109,8 @@ export function useLoginViewModel({
     setEmail,
     password,
     setPassword,
+    remember,
+    setRemember,
     showPassword,
     setShowPassword,
     pending,

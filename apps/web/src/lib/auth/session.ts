@@ -38,7 +38,11 @@ export function createSessionToken(user: { id: string; role: string }): string {
   });
 }
 
-export function setSessionCookie(response: NextResponse, token: string): void {
+export function setSessionCookie(
+  response: NextResponse,
+  token: string,
+  { persistent = true }: { persistent?: boolean } = {},
+): void {
   response.cookies.set({
     name: SESSION_COOKIE,
     value: token,
@@ -46,7 +50,9 @@ export function setSessionCookie(response: NextResponse, token: string): void {
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: SESSION_MAX_AGE,
+    // A persistent cookie survives a browser restart; a session cookie (no
+    // maxAge/expires) is dropped when the browser closes.
+    ...(persistent ? { maxAge: SESSION_MAX_AGE } : {}),
   });
 }
 

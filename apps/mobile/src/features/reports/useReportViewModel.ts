@@ -1,28 +1,48 @@
 import * as Location from "expo-location";
 import { useCallback, useEffect, useState } from "react";
 
-import { authRepository, reportSubmissionDataSource } from "@/data";
+import {
+  ApiError,
+  authRepository,
+  reportSubmissionDataSource,
+  reportSync,
+} from "@/data";
 import type { ReportSubmissionDataSource } from "@/data";
 import type { Barangay } from "@/domain/auth";
 import type { AuthRepository } from "@/domain/ports";
+import type {
+  OfflineReportSync,
+  QueuedReport,
+  ReportSubmitResult,
+} from "@/domain/report-offline";
 import { MAX_REPORT_PHOTOS, reportMediaTypeFromUrl } from "@/domain/report-submission";
 import type {
   Coordinates,
   CreatedReport,
   NewReportInput,
+  ReportMedia,
   ReportPhotoUpload,
 } from "@/domain/report-submission";
 
+import { useNetworkStatus } from "./useNetworkStatus";
+
 type ReportDraft = Omit<NewReportInput, "latitude" | "longitude" | "media">;
+
+function isNetworkError(error: unknown): boolean {
+  return error instanceof ApiError && error.code === "NETWORK_ERROR";
+}
 
 /**
  * Owns the report form's async concerns: current coordinates, the public
- * barangay list, and the real submission. The screen only renders this state.
+ * barangay list, and delivery. Offline (or a dropped connection) parks the
+ * report in the local queue instead of losing it.
  */
 export function useReportViewModel(
   data: ReportSubmissionDataSource = reportSubmissionDataSource,
+  sync: OfflineReportSync = reportSync,
   auth: AuthRepository = authRepository,
 ) {
+  const { online } = useNetworkStatus();
   const [coordinates, setCoordinates] = useState<Coordinates | null>(null);
   const [locating, setLocating] = useState(true);
   const [locationError, setLocationError] = useState<string | null>(null);
@@ -31,9 +51,8 @@ export function useReportViewModel(
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<CreatedReport | null>(null);
-  const [photos, setPhotos] = useState<string[]>([]);
-  const [uploadingPhotos, setUploadingPhotos] = useState(false);
-  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [saved, setSaved] = useState<QueuedReport | null>(null);
+  const [photos, setPhotos] = useState<ReportPhotoUpload[]>([]);
 
   const locate = useCallback(async (): Promise<Coordinates | null> => {
     setLocating(true);
@@ -89,85 +108,80 @@ export function useReportViewModel(
     };
   }, [auth]);
 
-  const addPhotos = useCallback(
-    async (uploads: ReportPhotoUpload[]) => {
-      if (uploads.length === 0) return;
+  const addPhotos = useCallback((uploads: ReportPhotoUpload[]) => {
+    if (uploads.length === 0) return;
 
-      setPhotoError(null);
-      setUploadingPhotos(true);
-
-      try {
-        const remaining = MAX_REPORT_PHOTOS - photos.length;
-        for (const upload of uploads.slice(0, remaining)) {
-          const url = await data.uploadPhoto(upload);
-          setPhotos((current) =>
-            current.length >= MAX_REPORT_PHOTOS || current.includes(url)
-              ? current
-              : [...current, url],
-          );
-        }
-      } catch (cause) {
-        setPhotoError(
-          cause instanceof Error
-            ? cause.message
-            : "We couldn't upload that file.",
-        );
-      } finally {
-        setUploadingPhotos(false);
+    setPhotos((current) => {
+      const next = [...current];
+      for (const upload of uploads) {
+        if (next.length >= MAX_REPORT_PHOTOS) break;
+        if (next.some((item) => item.uri === upload.uri)) continue;
+        next.push(upload);
       }
-    },
-    [data, photos.length],
-  );
+      return next;
+    });
+  }, []);
 
-  const removePhoto = useCallback((url: string) => {
-    setPhotos((current) => current.filter((item) => item !== url));
+  const removePhoto = useCallback((uri: string) => {
+    setPhotos((current) => current.filter((item) => item.uri !== uri));
   }, []);
 
   const submit = useCallback(
-    async (draft: ReportDraft) => {
+    async (draft: ReportDraft): Promise<ReportSubmitResult | null> => {
       if (!coordinates) {
         setError("We need your location before sending the report.");
-        return null;
-      }
-      if (uploadingPhotos) {
-        setError("Please wait for your attachments to finish uploading.");
         return null;
       }
 
       setSubmitting(true);
       setError(null);
 
+      const input: NewReportInput = {
+        ...draft,
+        latitude: coordinates.latitude,
+        longitude: coordinates.longitude,
+      };
+
       try {
-        const result = await data.createReport({
-          ...draft,
-          latitude: coordinates.latitude,
-          longitude: coordinates.longitude,
-          media: photos.map((url) => ({
-            mediaType: reportMediaTypeFromUrl(url),
-            fileUrl: url,
-          })),
-        });
+        if (!online) {
+          return { status: "saved", report: await saveOffline(sync, auth, input, photos) };
+        }
+
+        const media: ReportMedia[] = [];
+        for (const photo of photos) {
+          const fileUrl = await data.uploadPhoto(photo);
+          media.push({
+            mediaType: reportMediaTypeFromUrl(photo.uri),
+            fileUrl,
+          });
+        }
+
+        const result = await data.createReport({ ...input, media });
         setCreated(result);
-        return result;
+        return { status: "submitted", report: result };
       } catch (cause) {
+        // A connection that drops mid-submit is still a save, not a failure.
+        if (isNetworkError(cause)) {
+          const queued = await saveOffline(sync, auth, input, photos);
+          return { status: "saved", report: queued };
+        }
+
         setError(
-          cause instanceof Error
-            ? cause.message
-            : "We couldn't submit your report.",
+          cause instanceof Error ? cause.message : "We couldn't submit your report.",
         );
         return null;
       } finally {
         setSubmitting(false);
       }
     },
-    [coordinates, data, photos, uploadingPhotos],
+    [auth, coordinates, data, online, photos, sync],
   );
 
   const reset = useCallback(() => {
     setCreated(null);
+    setSaved(null);
     setError(null);
     setPhotos([]);
-    setPhotoError(null);
     void locate();
   }, [locate]);
 
@@ -182,12 +196,24 @@ export function useReportViewModel(
     submitting,
     error,
     created,
+    saved,
     photos,
-    uploadingPhotos,
-    photoError,
     addPhotos,
     removePhoto,
     submit,
     reset,
+    online,
   };
+}
+
+/** Persists a report for automatic delivery once the connection returns. */
+async function saveOffline(
+  sync: OfflineReportSync,
+  auth: AuthRepository,
+  input: NewReportInput,
+  photos: ReportPhotoUpload[],
+): Promise<QueuedReport> {
+  const userId = (await auth.getCachedUser())?.id;
+  const { media: _media, ...draft } = input;
+  return sync.enqueue(draft, photos, userId);
 }

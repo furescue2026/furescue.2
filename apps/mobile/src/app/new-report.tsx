@@ -85,13 +85,13 @@ export default function NewReportScreen() {
     submitting,
     error,
     created,
+    saved,
     photos,
-    uploadingPhotos,
-    photoError,
     addPhotos,
     removePhoto,
     submit,
     reset,
+    online,
   } = useReportViewModel();
 
   const mapRef = useRef<LeafletReportMapHandle | null>(null);
@@ -119,8 +119,7 @@ export default function NewReportScreen() {
     Boolean(coordinates) &&
     barangayId != null &&
     description.trim().length >= 10 &&
-    !submitting &&
-    !uploadingPhotos;
+    !submitting;
 
   const remainingPhotos = MAX_REPORT_PHOTOS - photos.length;
 
@@ -166,7 +165,7 @@ export default function NewReportScreen() {
   };
 
   const handlePickPhotos = async () => {
-    if (remainingPhotos <= 0 || uploadingPhotos) return;
+    if (remainingPhotos <= 0) return;
 
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) return;
@@ -179,7 +178,7 @@ export default function NewReportScreen() {
     });
     if (result.canceled) return;
 
-    await addPhotos(
+    addPhotos(
       result.assets.map((asset) => ({
         uri: asset.uri,
         fileName: asset.fileName,
@@ -200,7 +199,8 @@ export default function NewReportScreen() {
     reset();
   };
 
-  if (created) {
+  if (created || saved) {
+    const queued = !created;
     return (
       <View style={styles.root}>
         <SafeAreaView style={styles.flex} edges={["top"]}>
@@ -208,11 +208,16 @@ export default function NewReportScreen() {
             <View style={styles.successIcon}>
               <CheckIcon size={28} color={Brand.paper} />
             </View>
-            <Text style={styles.eyebrow}>Report submitted</Text>
-            <Text style={styles.code}>{created.reportCode}</Text>
+            <Text style={styles.eyebrow}>
+              {queued ? "Report saved" : "Report submitted"}
+            </Text>
+            <Text style={styles.code}>
+              {created ? created.reportCode : "Waiting to sync"}
+            </Text>
             <Text style={styles.body}>
-              The City Vet team will verify your report, then dispatch a
-              rescuer. Keep this reference code in case you need to follow up.
+              {queued
+                ? "You're offline, so we saved this report on your device. It will be sent automatically as soon as your internet comes back — no need to resend it."
+                : "The City Vet team will verify your report, then dispatch a rescuer. Keep this reference code in case you need to follow up."}
             </Text>
             <View style={styles.successActions}>
               <Pressable
@@ -267,6 +272,16 @@ export default function NewReportScreen() {
               Share what you saw and where. Photos and videos help the City Vet
               team respond faster.
             </Text>
+
+            {!online ? (
+              <View style={styles.offlineBanner}>
+                <Text style={styles.offlineTitle}>You're offline</Text>
+                <Text style={styles.offlineText}>
+                  You can still save this report. It will be sent automatically
+                  when your internet comes back.
+                </Text>
+              </View>
+            ) : null}
 
             <View style={styles.card}>
               <View style={styles.locationHead}>
@@ -423,7 +438,8 @@ export default function NewReportScreen() {
               what to expect.
             </Text>
             <View style={styles.photoGrid}>
-              {photos.map((url) => {
+              {photos.map((photo) => {
+                const url = photo.uri;
                 const isVideo = reportMediaTypeFromUrl(url) === "video";
                 return (
                   <View key={url} style={styles.photoTile}>
@@ -453,29 +469,20 @@ export default function NewReportScreen() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Add photos or videos"
-                  accessibilityState={{ disabled: uploadingPhotos }}
-                  disabled={uploadingPhotos}
                   onPress={() => void handlePickPhotos()}
                   style={({ pressed }) => [
                     styles.photoAdd,
                     pressed && styles.pressed,
                   ]}
                 >
-                  {uploadingPhotos ? (
-                    <ActivityIndicator color={Brand.clay} size="small" />
-                  ) : (
-                    <>
-                      <Text style={styles.photoAddGlyph}>+</Text>
-                      <Text style={styles.photoAddText}>Add</Text>
-                    </>
-                  )}
+                  <Text style={styles.photoAddGlyph}>+</Text>
+                  <Text style={styles.photoAddText}>Add</Text>
                 </Pressable>
               ) : null}
             </View>
             <Text style={styles.helper}>
               {photos.length} of {MAX_REPORT_PHOTOS} attachments
             </Text>
-            {photoError ? <Text style={styles.errorText}>{photoError}</Text> : null}
 
             <Text style={styles.label}>Nearby landmark (optional)</Text>
             <TextInput
@@ -504,12 +511,16 @@ export default function NewReportScreen() {
               ) : (
                 <>
                   <PawIcon size={18} color={Brand.paper} />
-                  <Text style={styles.primaryText}>Submit report</Text>
+                  <Text style={styles.primaryText}>
+                    {online ? "Submit report" : "Save report offline"}
+                  </Text>
                 </>
               )}
             </Pressable>
             <Text style={styles.footnote}>
-              Reports are verified by the City Vet before dispatch.
+              {online
+                ? "Reports are verified by the City Vet before dispatch."
+                : "Saved reports send themselves automatically once you're online."}
             </Text>
           </ScrollView>
         </KeyboardAvoidingView>
@@ -1150,6 +1161,27 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.sans,
     fontSize: 13,
     color: "#B4462F",
+  },
+  offlineBanner: {
+    marginBottom: 4,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "rgba(164, 100, 18, 0.28)",
+    backgroundColor: "rgba(164, 100, 18, 0.08)",
+  },
+  offlineTitle: {
+    fontFamily: FontFamily.semibold,
+    fontSize: 13,
+    color: "#8a5410",
+  },
+  offlineText: {
+    marginTop: 3,
+    fontFamily: FontFamily.sans,
+    fontSize: 12,
+    lineHeight: 17,
+    color: "#8a5410",
   },
   errorRoot: {
     flex: 1,

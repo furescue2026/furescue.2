@@ -18,6 +18,8 @@ export interface AuthUser {
 export interface Session {
   token: string;
   user: AuthUser;
+  /** False when "Keep me signed in" was off; such a session ends with the app. */
+  persistent?: boolean;
 }
 
 /** A local photo selected for the profile avatar, before it is uploaded. */
@@ -30,6 +32,8 @@ export interface ProfilePhotoUpload {
 export interface LoginInput {
   email: string;
   password: string;
+  /** Keep the session after the app is closed and reopened. */
+  remember?: boolean;
 }
 
 /** Fields a signed-in user can change. Email is read-only. */

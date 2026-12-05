@@ -2,6 +2,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState, type ElementRef } from "react";
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -99,6 +100,7 @@ export default function ChatScreen() {
   const [backgroundId, setBackgroundId] =
     useState<ChatBackgroundId>(DEFAULT_CHAT_BACKGROUND_ID);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
   const scrollRef = useRef<ElementRef<typeof ScrollView>>(null);
 
   const background = findChatBackground(backgroundId);
@@ -121,6 +123,19 @@ export default function ChatScreen() {
     return () => clearTimeout(timer);
   }, [messages.length]);
 
+  useEffect(() => {
+    const show = Keyboard.addListener("keyboardDidShow", () =>
+      setKeyboardVisible(true),
+    );
+    const hide = Keyboard.addListener("keyboardDidHide", () =>
+      setKeyboardVisible(false),
+    );
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+
   const submit = () => {
     const text = body.trim();
     if (!text) return;
@@ -138,19 +153,18 @@ export default function ChatScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: background.colors[0] }]}>
-      <SafeAreaView style={styles.flex} edges={["top", "bottom"]}>
-        <KeyboardAvoidingView
-          style={styles.flex}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-        >
-          <View style={styles.screen}>
-            <LinearGradient
-              colors={background.colors}
-              style={StyleSheet.absoluteFill}
-            />
-            <View pointerEvents="none" style={styles.threadGlow} />
+      <SafeAreaView
+        style={styles.flex}
+        edges={keyboardVisible ? ["top"] : ["top", "bottom"]}
+      >
+        <View style={styles.screen}>
+          <LinearGradient
+            colors={background.colors}
+            style={StyleSheet.absoluteFill}
+          />
+          <View pointerEvents="none" style={styles.threadGlow} />
 
-            <View style={[styles.header, { backgroundColor: "transparent" }]}>
+          <View style={[styles.header, { backgroundColor: "transparent" }]}>
             <BackButton
               onPress={() => router.back()}
               label="Back to messages"
@@ -209,6 +223,10 @@ export default function ChatScreen() {
             </Pressable>
           </View>
 
+          <KeyboardAvoidingView
+            style={styles.flex}
+            behavior={Platform.OS === "ios" ? "padding" : undefined}
+          >
             <ScrollView
               ref={scrollRef}
               style={styles.flex}
@@ -300,7 +318,12 @@ export default function ChatScreen() {
 
             {error ? <Text style={styles.error}>{error}</Text> : null}
 
-          <View style={styles.composer}>
+          <View
+            style={[
+              styles.composer,
+              keyboardVisible && { paddingBottom: 16 },
+            ]}
+          >
             <View style={styles.composeRow}>
               <TextInput
                 value={body}
@@ -343,8 +366,8 @@ export default function ChatScreen() {
               </Text>
             </View>
           </View>
-          </View>
-        </KeyboardAvoidingView>
+          </KeyboardAvoidingView>
+        </View>
       </SafeAreaView>
 
       <Modal

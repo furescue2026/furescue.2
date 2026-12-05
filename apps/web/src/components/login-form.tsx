@@ -33,6 +33,7 @@ export function LoginForm({ email = "", error, notice }: LoginFormProps) {
         body: JSON.stringify({
           email: String(data.get("email") ?? ""),
           password: String(data.get("password") ?? ""),
+          remember: data.get("remember") !== null,
         }),
       });
       const body = await response.json();

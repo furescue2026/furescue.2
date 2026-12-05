@@ -40,9 +40,13 @@ export class DefaultAuthRepository implements AuthRepository {
 
   async login(input: LoginInput): Promise<Session> {
     const session = await this.gateway.login(input);
-    await this.storage.save(session);
+    const persisted: Session = {
+      ...session,
+      persistent: input.remember !== false,
+    };
+    await this.storage.save(persisted);
     void registerPushToken(session.token);
-    return session;
+    return persisted;
   }
 
   async signup(input: SignupInput): Promise<SignupResult> {
@@ -89,9 +93,15 @@ export class DefaultAuthRepository implements AuthRepository {
     const cached = await this.storage.read();
     if (!cached) return { status: "none" };
 
+    // "Keep me signed in" was off: a session-only login ends with the app.
+    if (cached.persistent === false) {
+      await this.storage.clear();
+      return { status: "none" };
+    }
+
     try {
       const user = await this.gateway.fetchMe(cached.token);
-      await this.storage.save({ token: cached.token, user });
+      await this.storage.save({ ...cached, user });
       void registerPushToken(cached.token);
       return { status: "valid", user };
     } catch (error) {
@@ -119,7 +129,7 @@ export class DefaultAuthRepository implements AuthRepository {
     if (!cached) throw new Error("Sign in to update your profile");
 
     const user = await this.gateway.updateProfile(cached.token, input);
-    await this.storage.save({ token: cached.token, user });
+    await this.storage.save({ ...cached, user });
     return user;
   }
 

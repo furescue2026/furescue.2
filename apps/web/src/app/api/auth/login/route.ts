@@ -5,7 +5,8 @@ import { authService, isAppError, loginSchema } from "@furescue/core";
 import { setSessionCookie } from "@/lib/auth/session";
 
 export async function POST(request: NextRequest) {
-  const parsed = loginSchema.safeParse(await request.json());
+  const body = await request.json().catch(() => null);
+  const parsed = loginSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
       { ok: false, error: { code: "VALIDATION_ERROR", message: "Enter a valid email and password" } },
@@ -27,7 +28,11 @@ export async function POST(request: NextRequest) {
           : {}),
       },
     });
-    setSessionCookie(response, session.token);
+    // "Keep me signed in" opts into a persistent cookie; otherwise the
+    // session ends when the browser closes.
+    setSessionCookie(response, session.token, {
+      persistent: body?.remember === true,
+    });
     return response;
   } catch (error) {
     if (isAppError(error)) {

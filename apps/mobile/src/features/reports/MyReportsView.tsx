@@ -22,6 +22,8 @@ import { REPORT_STATUS_META } from "@/domain/report-map";
 import type { ReportStatus } from "@/domain/rescuer";
 
 import { ReportHistorySection } from "./ReportHistorySection";
+import { QueuedReportsSection } from "./QueuedReportsSection";
+import { useNetworkStatus } from "./useNetworkStatus";
 import {
   useReportHistoryViewModel,
   type ReportStatusFilter,
@@ -41,8 +43,10 @@ const STATUS_FILTERS: readonly { key: ReportStatusFilter; label: string }[] = [
  */
 export function MyReportsView({ showBack = true }: { showBack?: boolean }) {
   const router = useRouter();
+  const { online } = useNetworkStatus();
   const {
     filteredReports,
+    queuedReports,
     isFiltered,
     query,
     setQuery,
@@ -103,6 +107,18 @@ export function MyReportsView({ showBack = true }: { showBack?: boolean }) {
           <Text style={styles.intro}>
             Follow every case you submitted, from verification to rescue.
           </Text>
+
+          {!online ? (
+            <View style={styles.offlineBanner}>
+              <Text style={styles.offlineTitle}>You're offline</Text>
+              <Text style={styles.offlineText}>
+                Saved reports are kept on this device and sent automatically when
+                your internet comes back.
+              </Text>
+            </View>
+          ) : null}
+
+          <QueuedReportsSection reports={queuedReports} />
 
           <View style={styles.searchBox}>
             <SearchIcon size={18} color={Brand.ink55} />
@@ -242,6 +258,27 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 21,
     color: Brand.ink70,
+  },
+  offlineBanner: {
+    marginTop: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "rgba(164, 100, 18, 0.28)",
+    backgroundColor: "rgba(164, 100, 18, 0.08)",
+  },
+  offlineTitle: {
+    fontFamily: FontFamily.semibold,
+    fontSize: 13,
+    color: "#8a5410",
+  },
+  offlineText: {
+    marginTop: 3,
+    fontFamily: FontFamily.sans,
+    fontSize: 12,
+    lineHeight: 17,
+    color: "#8a5410",
   },
   searchBox: {
     marginTop: 16,

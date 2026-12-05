@@ -13,6 +13,8 @@ import { HttpMessagingGateway } from "./messaging-gateway";
 import { HttpNotificationsGateway } from "./notifications";
 import { HttpOnboardingGateway } from "./onboarding-gateway";
 import { HttpReportMapDataSource } from "./report-map-gateway";
+import { LocalReportQueue } from "./report-queue-storage";
+import { ReportSyncCoordinator } from "./report-sync";
 import { HttpReportsGateway } from "./reports-gateway";
 import { HttpRescuerGateway } from "./rescuer-gateway";
 import { HttpResidentProfileGateway } from "./resident-profile";
@@ -134,6 +136,13 @@ export const reportSubmissionDataSource: ReportSubmissionDataSource =
 /** Resident report history: `GET /api/reports/mine`. */
 export const reportHistoryDataSource: ReportHistoryDataSource =
   httpReportsGateway;
+
+/** Offline-first report delivery: saved reports retry until they reach the API. */
+export const reportSync = new ReportSyncCoordinator(
+  new LocalReportQueue(),
+  httpReportsGateway,
+  sessionStorage,
+);
 
 /** Resident profile summary: `GET /api/profile/summary`. */
 export const residentProfileDataSource: ResidentProfileDataSource =

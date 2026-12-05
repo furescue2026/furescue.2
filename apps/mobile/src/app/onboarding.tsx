@@ -16,6 +16,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { PawMark, Wordmark } from "@/components/brand";
 import { Skeleton } from "@/components/skeleton";
 import { Brand, FontFamily } from "@/constants/theme";
+import { markOnboardingSeen } from "@/data/onboarding-storage";
 import { useOnboardingViewModel } from "@/features/auth/useOnboardingViewModel";
 import { useOnboardingSnapshot } from "@/features/onboarding/useOnboardingSnapshot";
 
@@ -98,8 +99,9 @@ export default function OnboardingScreen() {
   const { width, height } = useWindowDimensions();
   const listRef = useRef<FlatList<Slide>>(null);
   const [index, setIndex] = useState(0);
-  const { checkingSession } = useOnboardingViewModel(() =>
-    router.replace("/"),
+  const { checkingSession } = useOnboardingViewModel(
+    () => router.replace("/"),
+    () => router.replace("/login"),
   );
   const { snapshot, loading: snapshotLoading } = useOnboardingSnapshot();
 
@@ -121,7 +123,10 @@ export default function OnboardingScreen() {
   const displaySize = height < 700 ? 33 : short ? 36 : 42;
   const isLast = index === SLIDES.length - 1;
 
-  const finish = () => router.replace("/login");
+  const finish = async () => {
+    await markOnboardingSeen();
+    router.replace("/login");
+  };
 
   const next = () => {
     if (isLast) {

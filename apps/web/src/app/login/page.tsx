@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { AuthAside } from "@/components/auth-aside";
 import { PawMark, Wordmark } from "@/components/brand";
 import { LoginForm } from "@/components/login-form";
+import { readSession } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Log in — FuRescue",
@@ -17,6 +19,17 @@ interface LoginPageProps {
 }
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
+  const session = await readSession();
+  if (session) {
+    redirect(
+      session.role === "admin"
+        ? "/admin"
+        : session.role === "rescuer"
+          ? "/rescuer"
+          : "/feed",
+    );
+  }
+
   const params = await searchParams;
   const error = params.error;
   const notice =

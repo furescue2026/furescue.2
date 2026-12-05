@@ -34,6 +34,20 @@ export interface ChatContact {
 
 type ViewerRole = "rescuer" | "community_user" | null;
 
+/** True when a preview has more recent activity than another. */
+function newerActivity(
+  candidate: { lastMessageAt: string | null },
+  current: { lastMessageAt: string | null },
+): boolean {
+  const candidateTime = candidate.lastMessageAt
+    ? Date.parse(candidate.lastMessageAt)
+    : 0;
+  const currentTime = current.lastMessageAt
+    ? Date.parse(current.lastMessageAt)
+    : 0;
+  return candidateTime > currentTime;
+}
+
 interface Options {
   auth?: AuthRepository;
   assignments?: RescuerHomeDataSource;
@@ -90,9 +104,25 @@ export function useChatContactsViewModel({
     // Previews are an enhancement: the list still renders without them.
     const latest = await previews.loadPreviews().catch(() => []);
 
-    const previewByContact = new Map(
-      latest.map((preview) => [preview.contactUserId, preview]),
-    );
+    // A person can own more than one direct thread (for example an older
+    // duplicate created before the thread was reused). Keep only the newest
+    // activity per contact so the card previews the latest message and sorts
+    // by it, instead of letting an older thread overwrite it.
+    const previewByContact = new Map<string, (typeof latest)[number]>();
+    const unreadByContact = new Map<string, number>();
+    for (const preview of latest) {
+      // Unread can live on any of the person's threads, so total it per
+      // contact the same way the web chat lists do.
+      unreadByContact.set(
+        preview.contactUserId,
+        (unreadByContact.get(preview.contactUserId) ?? 0) + preview.unreadCount,
+      );
+
+      const existing = previewByContact.get(preview.contactUserId);
+      if (!existing || newerActivity(preview, existing)) {
+        previewByContact.set(preview.contactUserId, preview);
+      }
+    }
 
     const merged = base.map<ChatContact>((contact) => {
       const preview = previewByContact.get(contact.userId);
@@ -101,15 +131,16 @@ export function useChatContactsViewModel({
         lastMessage: preview?.lastMessage ?? null,
         lastMessageAt: preview?.lastMessageAt ?? null,
         lastMessageMine: preview?.lastMessageMine ?? false,
-        unreadCount: preview?.unreadCount ?? 0,
+        unreadCount: unreadByContact.get(contact.userId) ?? 0,
       };
     });
 
     // A chat started from the feed must stay in the list even when the other
     // person is not part of this viewer's usual contacts.
     const known = new Set(merged.map((contact) => contact.userId));
-    for (const preview of latest) {
+    for (const preview of previewByContact.values()) {
       if (known.has(preview.contactUserId)) continue;
+      known.add(preview.contactUserId);
       merged.push({
         userId: preview.contactUserId,
         fullName: preview.contactName,
@@ -119,7 +150,7 @@ export function useChatContactsViewModel({
         lastMessage: preview.lastMessage,
         lastMessageAt: preview.lastMessageAt,
         lastMessageMine: preview.lastMessageMine,
-        unreadCount: preview.unreadCount,
+        unreadCount: unreadByContact.get(preview.contactUserId) ?? 0,
       });
     }
 
@@ -159,6 +190,9 @@ export function useChatContactsViewModel({
   }, [load]);
 
   const { refreshing, refresh } = useLiveRefresh(load, {
+    // New messages should surface as an unread badge about as quickly as the
+    // tab-bar counters, instead of waiting the default 15 seconds.
+    intervalMs: 5_000,
     onError: () => setError("Couldn't load your contacts."),
   });
 

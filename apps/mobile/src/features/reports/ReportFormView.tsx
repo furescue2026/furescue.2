@@ -67,9 +67,8 @@ export function ReportFormView() {
     submitting,
     error,
     created,
+    saved,
     photos,
-    uploadingPhotos,
-    photoError,
     addPhotos,
     removePhoto,
     submit,
@@ -96,8 +95,7 @@ export function ReportFormView() {
   const canSubmit =
     Boolean(coordinates) &&
     descriptionReady &&
-    !submitting &&
-    !uploadingPhotos;
+    !submitting;
   const remainingPhotos = MAX_REPORT_PHOTOS - photos.length;
 
   // The picker creates its pin when coordinates first arrive, so no recenter
@@ -130,7 +128,7 @@ export function ReportFormView() {
   };
 
   const handlePickPhotos = async () => {
-    if (remainingPhotos <= 0 || uploadingPhotos) return;
+    if (remainingPhotos <= 0) return;
 
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
@@ -145,7 +143,7 @@ export function ReportFormView() {
     });
     if (result.canceled) return;
 
-    await addPhotos(
+    addPhotos(
       result.assets.map((asset) => ({
         uri: asset.uri,
         fileName: asset.fileName,
@@ -154,7 +152,8 @@ export function ReportFormView() {
     );
   };
 
-  if (created) {
+  if (created || saved) {
+    const queued = !created;
     return (
       <View style={styles.root}>
         <SafeAreaView style={styles.flex} edges={["top"]}>
@@ -162,11 +161,16 @@ export function ReportFormView() {
             <View style={styles.successIcon}>
               <CheckIcon size={26} color={Brand.paper} />
             </View>
-            <Text style={styles.successEyebrow}>Report received</Text>
-            <Text style={styles.successTitle}>{created.reportCode}</Text>
+            <Text style={styles.successEyebrow}>
+              {queued ? "Report saved" : "Report received"}
+            </Text>
+            <Text style={styles.successTitle}>
+              {created ? created.reportCode : "Waiting to sync"}
+            </Text>
             <Text style={styles.successBody}>
-              The City Vet team will verify it, then dispatch a rescuer. Keep the
-              reference code in case you need to follow up.
+              {queued
+                ? "You're offline, so this report is saved on your device. It will be sent automatically when your internet comes back."
+                : "The City Vet team will verify it, then dispatch a rescuer. Keep the reference code in case you need to follow up."}
             </Text>
             <Pressable
               accessibilityRole="button"
@@ -445,13 +449,16 @@ export function ReportFormView() {
                 expect.
               </Text>
               <View style={styles.photoGrid}>
-                {photos.map((url) => (
-                  <View key={url} style={styles.photoTile}>
-                    <Image source={{ uri: url }} style={styles.photoImage} />
+                {photos.map((photo) => (
+                  <View key={photo.uri} style={styles.photoTile}>
+                    <Image
+                      source={{ uri: photo.uri }}
+                      style={styles.photoImage}
+                    />
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel="Remove photo"
-                      onPress={() => removePhoto(url)}
+                      onPress={() => removePhoto(photo.uri)}
                       style={({ pressed }) => [
                         styles.photoRemove,
                         pressed && styles.pressed,
@@ -466,29 +473,20 @@ export function ReportFormView() {
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel="Add photos"
-                    accessibilityState={{ disabled: uploadingPhotos }}
-                    disabled={uploadingPhotos}
                     onPress={() => void handlePickPhotos()}
                     style={({ pressed }) => [
                       styles.photoAdd,
                       pressed && styles.pressed,
                     ]}
                   >
-                    {uploadingPhotos ? (
-                      <ActivityIndicator color={Brand.clay} size="small" />
-                    ) : (
-                      <>
-                        <Text style={styles.photoAddGlyph}>+</Text>
-                        <Text style={styles.photoAddText}>Add</Text>
-                      </>
-                    )}
+                    <Text style={styles.photoAddGlyph}>+</Text>
+                    <Text style={styles.photoAddText}>Add</Text>
                   </Pressable>
                 ) : null}
               </View>
               <Text style={styles.helper}>
                 {photos.length} of {MAX_REPORT_PHOTOS} photos
               </Text>
-              {photoError ? <Text style={styles.error}>{photoError}</Text> : null}
             </Field>
 
             <Field label="Nearest landmark (optional)">

@@ -15,6 +15,8 @@ import { useEffect } from "react";
 
 import { Brand } from "@/constants/theme";
 import { usePushNavigation } from "@/features/notifications/usePushNavigation";
+import { ReportSyncToast } from "@/features/reports/ReportSyncToast";
+import { useReportSync } from "@/features/reports/useReportSync";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -38,6 +40,7 @@ export default function RootLayout() {
   }, [fontsLoaded, fontError]);
 
   usePushNavigation(fontsLoaded || Boolean(fontError));
+  useReportSync();
 
   if (!fontsLoaded && !fontError) return null;
 
@@ -120,6 +123,7 @@ export default function RootLayout() {
           options={{ animation: "slide_from_right" }}
         />
       </Stack>
+      <ReportSyncToast />
     </>
   );
 }

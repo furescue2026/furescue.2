@@ -125,11 +125,6 @@ export default function MessagesScreen() {
     });
   }, [contacts, search, viewerRole]);
 
-  const unreadTotal = useMemo(
-    () => contacts.reduce((total, contact) => total + contact.unreadCount, 0),
-    [contacts],
-  );
-
   const openChat = useCallback(
     (contact: ChatContact) => {
       router.push({
@@ -170,7 +165,6 @@ export default function MessagesScreen() {
                 {isRescuer
                   ? "Your dispatcher and field reporters"
                   : "City Vet team and your assigned rescuers"}
-                {unreadTotal > 0 ? ` Â· ${unreadTotal} unread` : ""}
               </Text>
             </View>
           </View>

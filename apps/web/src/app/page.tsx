@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+
 import { Adopt } from "@/components/adopt";
 import { AppShowcase } from "@/components/app-showcase";
 import { Cta } from "@/components/cta";
@@ -9,11 +11,24 @@ import { Process } from "@/components/process";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Stories } from "@/components/stories";
+import { readSession } from "@/lib/auth/session";
 import { getHomepageData } from "@/lib/homepage";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
+  // A signed-in visitor should land on their own home, not the marketing page.
+  const session = await readSession();
+  if (session) {
+    redirect(
+      session.role === "admin"
+        ? "/admin"
+        : session.role === "rescuer"
+          ? "/rescuer"
+          : "/feed",
+    );
+  }
+
   const data = await getHomepageData();
 
   return (

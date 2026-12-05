@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
 
-import { reportHistoryDataSource } from "@/data";
+import { reportHistoryDataSource, reportSync } from "@/data";
 import type { ReportHistoryDataSource } from "@/data";
 import { REPORT_STATUS_META } from "@/domain/report-map";
+import type { QueuedReport } from "@/domain/report-offline";
 import type { ReportStatus } from "@/domain/rescuer";
 import type { MyReport } from "@/domain/report-submission";
 
 import { REPORT_TYPE_LABEL, SPECIES_LABEL } from "./presentation";
+import { useNetworkStatus } from "./useNetworkStatus";
 
 const LOAD_ERROR = "We couldn't load your reports.";
 /** How often the list silently re-syncs while the app is in the foreground. */
@@ -24,12 +26,14 @@ export function useReportHistoryViewModel(
   data: ReportHistoryDataSource = reportHistoryDataSource,
 ) {
   const [reports, setReports] = useState<MyReport[]>([]);
+  const [queuedReports, setQueuedReports] = useState<QueuedReport[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<ReportStatusFilter>("all");
   const inFlight = useRef(false);
+  const { online } = useNetworkStatus();
 
   const load = useCallback(
     async (quiet = false) => {
@@ -38,20 +42,42 @@ export function useReportHistoryViewModel(
         setReports(list);
         setError(null);
       } catch (cause) {
-        // Background re-sync keeps the last known list on a network hiccup.
-        if (!quiet) {
+        // Offline with saved reports is expected; don't shout about it.
+        if (!quiet && online) {
           setError(cause instanceof Error ? cause.message : LOAD_ERROR);
         }
       } finally {
         setLoading(false);
       }
     },
-    [data],
+    [data, online],
   );
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  const loadQueue = useCallback(async () => {
+    setQueuedReports(await reportSync.list().catch(() => []));
+  }, []);
+
+  useEffect(() => {
+    void loadQueue();
+  }, [loadQueue]);
+
+  // Saved reports appear instantly and leave as soon as they sync.
+  useEffect(() => {
+    return reportSync.subscribe((event) => {
+      if (event.type === "synced") {
+        void loadQueue();
+        void load(true);
+        return;
+      }
+      if (event.type === "queue-changed" || event.type === "queued") {
+        void loadQueue();
+      }
+    });
+  }, [load, loadQueue]);
 
   const reload = useCallback(() => load(), [load]);
 
@@ -142,6 +168,7 @@ export function useReportHistoryViewModel(
 
   return {
     reports,
+    queuedReports,
     filteredReports,
     isFiltered,
     query,

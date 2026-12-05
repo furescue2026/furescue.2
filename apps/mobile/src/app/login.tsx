@@ -28,6 +28,8 @@ export default function LoginScreen() {
     setEmail,
     password,
     setPassword,
+    remember,
+    setRemember,
     showPassword,
     setShowPassword,
     pending,
@@ -186,6 +188,24 @@ export default function LoginScreen() {
                   </Pressable>
                 </View>
               </View>
+
+              <Pressable
+                onPress={() => setRemember((value) => !value)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: remember }}
+                accessibilityLabel="Keep me signed in"
+                style={({ pressed }) => [
+                  styles.remember,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <View
+                  style={[styles.checkbox, remember && styles.checkboxChecked]}
+                >
+                  {remember ? <Text style={styles.checkmark}>✓</Text> : null}
+                </View>
+                <Text style={styles.rememberText}>Keep me signed in</Text>
+              </Pressable>
 
               <Pressable
                 onPress={submit}
@@ -423,6 +443,37 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     alignItems: "center",
     justifyContent: "center",
+  },
+  remember: {
+    marginTop: 18,
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 9,
+  },
+  checkbox: {
+    width: 18,
+    height: 18,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: Brand.lineStrong,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  checkboxChecked: {
+    borderColor: Brand.clay,
+    backgroundColor: Brand.clay,
+  },
+  checkmark: {
+    fontFamily: FontFamily.sans,
+    fontSize: 12,
+    lineHeight: 16,
+    color: Brand.paper,
+  },
+  rememberText: {
+    fontFamily: FontFamily.sans,
+    fontSize: 13,
+    color: Brand.ink55,
   },
   cta: {
     marginTop: 26,
