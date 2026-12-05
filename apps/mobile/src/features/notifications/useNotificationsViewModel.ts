@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { notificationsDataSource } from "@/data";
 import type { NotificationsDataSource } from "@/data/notifications";
+import { loadNotifications } from "@/data/notifications-module";
 import type { AppNotification } from "@/domain/notifications";
 import { useLiveRefresh } from "@/hooks/use-live-refresh";
 
@@ -36,6 +37,26 @@ export function useNotificationsViewModel({
 
     return () => {
       active = false;
+    };
+  }, [load]);
+
+  // A push that lands while the feed is open should appear immediately.
+  useEffect(() => {
+    let active = true;
+    let subscription: { remove: () => void } | undefined;
+
+    void (async () => {
+      const Notifications = await loadNotifications();
+      if (!Notifications || !active) return;
+
+      subscription = Notifications.addNotificationReceivedListener(() => {
+        void load().catch(() => {});
+      });
+    })();
+
+    return () => {
+      active = false;
+      subscription?.remove();
     };
   }, [load]);
 

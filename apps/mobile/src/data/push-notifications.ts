@@ -4,6 +4,9 @@ import { Platform } from "react-native";
 
 import { loadNotifications } from "./notifications-module";
 
+/** Android channel shared with the API's `channelId` field. */
+export const PUSH_CHANNEL_ID = "default";
+
 function projectId(): string | undefined {
   return (
     Constants.expoConfig?.extra?.eas?.projectId ??
@@ -20,6 +23,32 @@ function pushSupported(): boolean {
     // module is null, so skip it entirely until we run a dev build.
     Constants.executionEnvironment !== ExecutionEnvironment.StoreClient
   );
+}
+
+/**
+ * High-importance Android channel so rescue, adoption, and message pushes pop
+ * up as heads-up notifications instead of sitting silently in the tray.
+ */
+export async function ensurePushChannel(): Promise<void> {
+  if (Platform.OS !== "android") return;
+
+  const Notifications = await loadNotifications();
+  if (!Notifications) return;
+
+  try {
+    await Notifications.setNotificationChannelAsync(PUSH_CHANNEL_ID, {
+      name: "FuRescue updates",
+      description: "Rescue assignments, adoption updates, health reminders, and messages.",
+      importance: Notifications.AndroidImportance.HIGH,
+      sound: "default",
+      vibrationPattern: [0, 250, 250, 250],
+      lightColor: "#1f7a4d",
+      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+      showBadge: true,
+    });
+  } catch {
+    // Channel setup is best-effort; pushes still arrive on the fallback channel.
+  }
 }
 
 export type PushPermissionState =
@@ -79,14 +108,7 @@ export async function getDevicePushToken(): Promise<string | null> {
   if (!current.granted) return null;
 
   if (Platform.OS === "android") {
-    try {
-      await Notifications.setNotificationChannelAsync("default", {
-        name: "Default",
-        importance: Notifications.AndroidImportance.DEFAULT,
-      });
-    } catch {
-      return null;
-    }
+    await ensurePushChannel();
   }
 
   const id = projectId();

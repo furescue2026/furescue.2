@@ -5,6 +5,25 @@ import { Platform } from "react-native";
 type NotificationsModule = typeof import("expo-notifications");
 
 let modulePromise: Promise<NotificationsModule | null> | null = null;
+let foregroundHandlerBound = false;
+
+/**
+ * Makes remote pushes visible while the app is open. Without a handler the OS
+ * silently drops notifications that arrive in the foreground.
+ */
+function bindForegroundHandler(module: NotificationsModule): void {
+  if (foregroundHandlerBound) return;
+  foregroundHandlerBound = true;
+
+  module.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+    }),
+  });
+}
 
 /**
  * Loads expo-notifications lazily. Native module resolution happens at import
@@ -28,11 +47,13 @@ export function loadNotifications(): Promise<NotificationsModule | null> {
 
   if (!modulePromise) {
     modulePromise = import("expo-notifications")
-      .then((module) =>
+      .then((module) => {
         // Metro can resolve a partially initialized namespace when a native
         // dependency (ExpoApplication) is missing, so verify the API exists.
-        typeof module.setNotificationHandler === "function" ? module : null,
-      )
+        if (typeof module.setNotificationHandler !== "function") return null;
+        bindForegroundHandler(module);
+        return module;
+      })
       .catch(() => null);
   }
 

@@ -1,4 +1,5 @@
 import { useRouter, type Href } from "expo-router";
+import type { ComponentType } from "react";
 import {
   Pressable,
   RefreshControl,
@@ -10,7 +11,16 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { BackButton } from "@/components/back-button";
-import { BellIcon } from "@/components/icons";
+import { authRepository } from "@/data";
+import {
+  BellIcon,
+  CalendarIcon,
+  ChatIcon,
+  DocumentIcon,
+  MapPinIcon,
+  PawIcon,
+  ShieldIcon,
+} from "@/components/icons";
 import { Skeleton } from "@/components/skeleton";
 import { Brand, FontFamily } from "@/constants/theme";
 import {
@@ -19,6 +29,72 @@ import {
 } from "@/domain/notifications";
 
 import { useNotificationsViewModel } from "./useNotificationsViewModel";
+
+type IconComponent = ComponentType<{ size?: number; color?: string }>;
+
+interface NotificationMeta {
+  label: string;
+  icon: IconComponent;
+  color: string;
+  tint: string;
+}
+
+/** Groups the feed by the event that produced it, not just the raw enum. */
+const NOTIFICATION_META: Record<string, NotificationMeta> = {
+  report_status: {
+    label: "Report",
+    icon: MapPinIcon,
+    color: Brand.moss,
+    tint: "rgba(22,96,59,0.10)",
+  },
+  rescue_assignment: {
+    label: "Rescue",
+    icon: ShieldIcon,
+    color: Brand.forest,
+    tint: "rgba(15,58,36,0.10)",
+  },
+  adoption_status: {
+    label: "Adoption",
+    icon: PawIcon,
+    color: "#8a5a12",
+    tint: "rgba(138,90,18,0.10)",
+  },
+  new_message: {
+    label: "Message",
+    icon: ChatIcon,
+    color: Brand.clay,
+    tint: "rgba(31,122,77,0.10)",
+  },
+  vaccination_due: {
+    label: "Health",
+    icon: CalendarIcon,
+    color: "#8a5a12",
+    tint: "rgba(138,90,18,0.10)",
+  },
+  announcement: {
+    label: "Announcement",
+    icon: BellIcon,
+    color: Brand.moss,
+    tint: "rgba(22,96,59,0.10)",
+  },
+  system: {
+    label: "Update",
+    icon: DocumentIcon,
+    color: Brand.ink55,
+    tint: "rgba(16,36,26,0.07)",
+  },
+};
+
+const FALLBACK_META: NotificationMeta = {
+  label: "Update",
+  icon: BellIcon,
+  color: Brand.ink55,
+  tint: "rgba(16,36,26,0.07)",
+};
+
+function metaFor(type: string): NotificationMeta {
+  return NOTIFICATION_META[type] ?? FALLBACK_META;
+}
 
 /** Both shells' notification feed, reached from the profile bell. */
 export function NotificationsView() {
@@ -36,8 +112,11 @@ export function NotificationsView() {
 
   const openNotification = (notification: AppNotification) => {
     void markRead(notification.id);
-    const path = notificationTargetPath(notification);
-    if (path) router.push(path as Href);
+    void (async () => {
+      const viewer = await authRepository.getCachedUser();
+      const path = notificationTargetPath(notification, viewer?.role);
+      if (path) router.push(path as Href);
+    })();
   };
 
   return (
@@ -108,42 +187,49 @@ export function NotificationsView() {
             </View>
           ) : null}
 
-          {items.map((notification) => (
-            <Pressable
-              key={notification.id}
-              accessibilityRole="button"
-              onPress={() => openNotification(notification)}
-              style={({ pressed }) => [
-                styles.card,
-                !notification.isRead && styles.cardUnread,
-                pressed && styles.pressed,
-              ]}
-            >
-              <View style={styles.cardHead}>
-                <View
-                  style={[
-                    styles.dot,
-                    notification.isRead && styles.dotRead,
-                  ]}
-                />
+          {items.map((notification) => {
+            const meta = metaFor(notification.type);
+            const TypeIcon = meta.icon;
+
+            return (
+              <Pressable
+                key={notification.id}
+                accessibilityRole="button"
+                onPress={() => openNotification(notification)}
+                style={({ pressed }) => [
+                  styles.card,
+                  !notification.isRead && styles.cardUnread,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <View style={styles.cardHead}>
+                  <View style={[styles.typeIcon, { backgroundColor: meta.tint }]}>
+                    <TypeIcon size={14} color={meta.color} />
+                  </View>
+                  <Text style={[styles.typeLabel, { color: meta.color }]}>
+                    {meta.label}
+                  </Text>
+                  <View style={styles.headSpacer} />
+                  {!notification.isRead ? <View style={styles.dot} /> : null}
+                  <Text style={styles.cardTime}>
+                    {formatSentAt(notification.sentAt)}
+                  </Text>
+                </View>
                 <Text
                   style={[
                     styles.cardTitle,
                     !notification.isRead && styles.cardTitleUnread,
                   ]}
-                  numberOfLines={1}
+                  numberOfLines={2}
                 >
                   {notification.title}
                 </Text>
-                <Text style={styles.cardTime}>
-                  {formatSentAt(notification.sentAt)}
+                <Text style={styles.cardBody} numberOfLines={3}>
+                  {notification.body}
                 </Text>
-              </View>
-              <Text style={styles.cardBody} numberOfLines={3}>
-                {notification.body}
-              </Text>
-            </Pressable>
-          ))}
+              </Pressable>
+            );
+          })}
         </ScrollView>
       </SafeAreaView>
     </View>
@@ -235,15 +321,28 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
   },
+  typeIcon: {
+    width: 24,
+    height: 24,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  typeLabel: {
+    fontFamily: FontFamily.semibold,
+    fontSize: 9,
+    letterSpacing: 0.9,
+    textTransform: "uppercase",
+  },
+  headSpacer: { flex: 1 },
   dot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
     backgroundColor: Brand.clay,
   },
-  dotRead: { backgroundColor: "transparent" },
   cardTitle: {
-    flex: 1,
+    marginTop: 8,
     fontFamily: FontFamily.medium,
     fontSize: 13.5,
     lineHeight: 18,
@@ -259,8 +358,7 @@ const styles = StyleSheet.create({
     color: Brand.ink55,
   },
   cardBody: {
-    marginTop: 5,
-    marginLeft: 15,
+    marginTop: 4,
     fontFamily: FontFamily.sans,
     fontSize: 12.5,
     lineHeight: 18,

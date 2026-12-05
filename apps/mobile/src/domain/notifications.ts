@@ -16,15 +16,21 @@ export interface AppNotification {
  */
 export function notificationTargetPath(
   notification: Pick<AppNotification, "referenceType" | "referenceId">,
+  viewerRole?: string | null,
 ): string | null {
   const id = notification.referenceId;
   if (!notification.referenceType) return null;
 
   switch (notification.referenceType) {
     case "report":
+      // Rescuers don't have the resident's "my reports" screen; send them to
+      // their assignment queue instead of a case file that won't load.
+      if (viewerRole === "rescuer") return "/queue";
       return id ? `/report-detail?id=${encodeURIComponent(id)}` : "/report";
     case "adoption_request":
-      return "/adoption-applications";
+      return id
+        ? `/adoption-application?id=${encodeURIComponent(id)}`
+        : "/adoption-applications";
     case "conversation":
       return "/messages";
     case "animal":

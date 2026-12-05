@@ -9,6 +9,8 @@ interface ExpoPushMessage {
   title: string;
   body: string;
   sound: "default";
+  channelId?: string;
+  priority?: "default" | "normal" | "high";
   data?: Record<string, unknown>;
 }
 
@@ -63,6 +65,10 @@ export async function sendPushToUser(userId: string, payload: PushPayload): Prom
     title: payload.title,
     body: payload.body,
     sound: "default",
+    // Match the high-importance channel created in the mobile app so Android
+    // shows heads-up banners for adoption, rescue, and message updates.
+    channelId: "default",
+    priority: "high",
     ...(payload.data ? { data: payload.data } : {}),
   }));
 

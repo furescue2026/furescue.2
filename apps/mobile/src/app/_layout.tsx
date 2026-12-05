@@ -14,6 +14,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 
 import { Brand } from "@/constants/theme";
+import { usePushNavigation } from "@/features/notifications/usePushNavigation";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -35,6 +36,8 @@ export default function RootLayout() {
       SplashScreen.hideAsync();
     }
   }, [fontsLoaded, fontError]);
+
+  usePushNavigation(fontsLoaded || Boolean(fontError));
 
   if (!fontsLoaded && !fontError) return null;
 
