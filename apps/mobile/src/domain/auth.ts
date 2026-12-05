@@ -53,8 +53,39 @@ export interface SignupInput {
 }
 
 export type SignupResult =
+  | {
+      status: "verification_required";
+      email: string;
+      verificationToken: string;
+    }
   | { status: "active"; session: Session }
   | { status: "pending"; user: AuthUser };
+
+/** Checks the 6-digit code emailed during email/password signup. */
+export interface VerifySignupInput {
+  verificationToken: string;
+  code: string;
+}
+
+export interface ResendSignupCodeResult {
+  verificationToken: string;
+}
+
+/** Carries the opaque reset token between the forgot-password steps. */
+export interface PasswordResetTicket {
+  resetToken: string | null;
+}
+
+export interface VerifyResetCodeInput {
+  resetToken: string;
+  code: string;
+}
+
+export interface ResetPasswordInput {
+  resetToken: string;
+  code: string;
+  newPassword: string;
+}
 
 export interface Barangay {
   id: number;

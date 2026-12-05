@@ -27,6 +27,15 @@ const envSchema = z.object({
 
   MAX_IMAGE_SIZE_MB: z.coerce.number().positive().default(5),
   MAX_VIDEO_DURATION_SECONDS: z.coerce.number().positive().default(30),
+
+  // Gmail SMTP for signup verification codes. APP_PASSWORD is a Google App
+  // Password (requires 2-Step Verification), not the account password.
+  GMAIL_ACCOUNT: z.string().email().optional(),
+  APP_PASSWORD: z.string().min(1).optional(),
+  MAIL_FROM: z.string().optional(),
+  SMTP_HOST: z.string().min(1).optional(),
+  SMTP_PORT: z.coerce.number().int().positive().optional(),
+  SMTP_SECURE: z.enum(["true", "false"]).optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);

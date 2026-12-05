@@ -3,7 +3,6 @@ import { useRef, useState, type ComponentRef } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -17,7 +16,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { PawMark, Wordmark } from "@/components/brand";
 import { EyeIcon, GoogleMark } from "@/components/icons";
 import { Brand, FontFamily } from "@/constants/theme";
-import { webUrl } from "@/data";
 import { useLoginViewModel } from "@/features/auth/useLoginViewModel";
 
 export default function LoginScreen() {
@@ -45,10 +43,6 @@ export default function LoginScreen() {
 
   // UI-only focus state, not form state.
   const [focused, setFocused] = useState<"email" | "password" | null>(null);
-
-  const openWeb = (path: string) => {
-    Linking.openURL(webUrl(path)).catch(() => undefined);
-  };
 
   return (
     <View style={styles.root}>
@@ -145,7 +139,7 @@ export default function LoginScreen() {
                 <View style={styles.labelRow}>
                   <Text style={styles.label}>Password</Text>
                   <Pressable
-                    onPress={() => openWeb("/forgot-password")}
+                    onPress={() => router.push("/forgot-password")}
                     hitSlop={8}
                     style={({ pressed }) => pressed && styles.pressed}
                   >

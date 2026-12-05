@@ -101,6 +101,15 @@ export default function SignupScreen() {
     formError,
     notice,
     awaitingApproval,
+    verificationRequired,
+    verificationEmail,
+    verificationCode,
+    setVerificationCode,
+    verifyPending,
+    resendPending,
+    verifyCode,
+    resendCode,
+    cancelVerification,
     googleMode,
     googlePending,
     handleGoogle,
@@ -157,6 +166,125 @@ export default function SignupScreen() {
       hide.remove();
     };
   }, []);
+
+  if (verificationRequired) {
+    return (
+      <View style={styles.root}>
+        <View pointerEvents="none" style={styles.glow} />
+        <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
+          <View style={styles.topBar}>
+            <View style={styles.brand}>
+              <PawMark size={32} />
+              <Wordmark size={18} />
+            </View>
+          </View>
+
+          <KeyboardAvoidingView
+            style={styles.flex}
+            behavior={Platform.OS === "ios" ? "padding" : "height"}
+          >
+            <ScrollView
+              contentContainerStyle={styles.verifyWrap}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              <View style={styles.approvalCard}>
+                <Text style={styles.eyebrow}>Verify your email</Text>
+                <Text style={styles.approvalTitle}>
+                  Enter your{"\n"}
+                  <Text style={styles.titleAccent}>code.</Text>
+                </Text>
+                <Text style={styles.approvalBody}>
+                  We sent a 6-digit code to{" "}
+                  <Text style={styles.verifyEmail}>{verificationEmail}</Text>.
+                  It expires in 10 minutes.
+                </Text>
+                <View style={styles.rule} />
+
+                <Text style={styles.label}>Verification code</Text>
+                <TextInput
+                  value={verificationCode}
+                  onChangeText={(value) =>
+                    setVerificationCode(value.replace(/\D/g, "").slice(0, 6))
+                  }
+                  placeholder="123456"
+                  placeholderTextColor="rgba(16, 36, 26, 0.3)"
+                  keyboardType="number-pad"
+                  maxLength={6}
+                  autoComplete="one-time-code"
+                  textContentType="oneTimeCode"
+                  editable={!verifyPending}
+                  selectionColor={Brand.clay}
+                  style={[styles.input, styles.codeInput]}
+                />
+
+                {formError ? (
+                  <View style={styles.alert} accessibilityRole="alert">
+                    <Text style={styles.alertText}>{formError}</Text>
+                  </View>
+                ) : null}
+
+                {notice ? (
+                  <View style={styles.notice} accessibilityRole="alert">
+                    <Text style={styles.noticeText}>{notice}</Text>
+                  </View>
+                ) : null}
+
+                <Pressable
+                  onPress={verifyCode}
+                  disabled={verifyPending}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [
+                    styles.cta,
+                    styles.approvalCta,
+                    pressed && styles.ctaPressed,
+                    verifyPending && styles.ctaDisabled,
+                  ]}
+                >
+                  {verifyPending ? (
+                    <ActivityIndicator color={Brand.paper} />
+                  ) : (
+                    <>
+                      <Text style={styles.ctaText}>Verify and create account</Text>
+                      <View style={styles.ctaIcon}>
+                        <ArrowUpRightIcon />
+                      </View>
+                    </>
+                  )}
+                </Pressable>
+
+                <Pressable
+                  onPress={resendCode}
+                  disabled={resendPending}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [
+                    styles.verifyLink,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text style={styles.verifyLinkText}>
+                    {resendPending ? "Sending..." : "Didn't get a code? Send a new one"}
+                  </Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={cancelVerification}
+                  disabled={verifyPending}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [
+                    styles.verifyLink,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text style={styles.verifyMuted}>Use a different email</Text>
+                </Pressable>
+              </View>
+            </ScrollView>
+          </KeyboardAvoidingView>
+        </SafeAreaView>
+      </View>
+    );
+  }
 
   if (awaitingApproval) {
     return (
@@ -1414,6 +1542,16 @@ const styles = StyleSheet.create({
   },
 
   /* Approval state */
+  verifyWrap: {
+    flexGrow: 1,
+    width: "100%",
+    maxWidth: 430,
+    alignSelf: "center",
+    justifyContent: "center",
+    paddingHorizontal: 24,
+    paddingTop: 20,
+    paddingBottom: 24,
+  },
   approvalWrap: {
     flex: 1,
     width: "100%",
@@ -1464,6 +1602,32 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.medium,
     fontSize: 10.5,
     letterSpacing: 0.4,
+    color: Brand.ink55,
+  },
+  verifyEmail: {
+    fontFamily: FontFamily.medium,
+    color: Brand.ink,
+  },
+  codeInput: {
+    marginTop: 8,
+    height: 58,
+    textAlign: "center",
+    fontFamily: FontFamily.medium,
+    fontSize: 24,
+    letterSpacing: 10,
+  },
+  verifyLink: {
+    marginTop: 14,
+    alignItems: "center",
+  },
+  verifyLinkText: {
+    fontFamily: FontFamily.medium,
+    fontSize: 12.5,
+    color: Brand.clay,
+  },
+  verifyMuted: {
+    fontFamily: FontFamily.sans,
+    fontSize: 12.5,
     color: Brand.ink55,
   },
 

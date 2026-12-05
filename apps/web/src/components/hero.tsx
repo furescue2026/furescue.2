@@ -102,10 +102,10 @@ export function Hero({
             >
               <Magnetic strength={7}>
                 <a
-                  href="#adopt"
+                  href="/signup"
                   className="group inline-flex h-[52px] items-center gap-3 rounded-full bg-ink pl-6 pr-2.5 text-[0.9375rem] font-medium text-paper transition-colors duration-300 hover:bg-moss"
                 >
-                  Meet the rescues
+                  Sign up
                   <span className="grid h-9 w-9 place-items-center rounded-full bg-paper/10 transition-transform duration-400 group-hover:rotate-45">
                     <ArrowUpRight className="h-4 w-4" strokeWidth={1.7} />
                   </span>
@@ -113,10 +113,10 @@ export function Hero({
               </Magnetic>
 
               <a
-                href="#work"
+                href="#adopt"
                 className="group inline-flex items-center gap-2 text-[0.9375rem] font-medium text-ink/80 transition-colors hover:text-ink"
               >
-                See how it works
+                Meet the rescues
                 <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" strokeWidth={1.7} />
               </a>
 

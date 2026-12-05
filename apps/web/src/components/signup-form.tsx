@@ -35,6 +35,11 @@ export function SignupForm({
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState(notice ?? "");
   const [formError, setFormError] = useState(error ?? "");
+  const [step, setStep] = useState<"form" | "verify">("form");
+  const [verificationEmail, setVerificationEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [verifying, setVerifying] = useState(false);
+  const [resending, setResending] = useState(false);
 
   const strength = evaluatePassword(password);
   const passwordsMatch =
@@ -92,6 +97,14 @@ export function SignupForm({
         return;
       }
 
+      if (body?.data?.status === "verification_required") {
+        setVerificationEmail(body.data.email ?? String(data.get("email") ?? ""));
+        setCode("");
+        setStep("verify");
+        setMessage("");
+        return;
+      }
+
       if (body?.data?.status === "pending") {
         window.location.assign("/signup/pending");
         return;
@@ -103,6 +116,167 @@ export function SignupForm({
     } finally {
       setPending(false);
     }
+  }
+
+  async function handleVerify(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFormError("");
+    setMessage("");
+
+    if (!/^\d{6}$/.test(code.trim())) {
+      setFormError("Enter the 6-digit code from your email.");
+      return;
+    }
+
+    setVerifying(true);
+    try {
+      const response = await fetch("/api/auth/signup/verify", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ code: code.trim() }),
+      });
+      const body = await response.json();
+
+      if (!response.ok) {
+        setFormError(
+          body?.error?.message ?? "That code didn't work. Please try again.",
+        );
+        return;
+      }
+
+      if (body?.data?.status === "pending") {
+        window.location.assign("/signup/pending");
+        return;
+      }
+
+      window.location.assign("/feed");
+    } catch {
+      setFormError("Network error. Check your connection and try again.");
+    } finally {
+      setVerifying(false);
+    }
+  }
+
+  async function handleResend() {
+    setFormError("");
+    setMessage("");
+    setResending(true);
+    try {
+      const response = await fetch("/api/auth/signup/resend", {
+        method: "POST",
+      });
+      const body = await response.json();
+
+      if (!response.ok) {
+        setFormError(
+          body?.error?.message ?? "We couldn't send a new code. Try again.",
+        );
+        return;
+      }
+
+      setCode("");
+      setMessage("A new code is on its way. Check your inbox.");
+    } catch {
+      setFormError("Network error. Check your connection and try again.");
+    } finally {
+      setResending(false);
+    }
+  }
+
+  if (step === "verify") {
+    return (
+      <form onSubmit={handleVerify} className="mt-7">
+        <button
+          type="button"
+          onClick={() => {
+            setStep("form");
+            setFormError("");
+            setMessage("");
+          }}
+          className="inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-ink/60 transition-colors hover:text-ink"
+        >
+          <ArrowRight className="h-3.5 w-3.5 rotate-180" strokeWidth={1.8} />
+          Start over
+        </button>
+
+        <p className="label mt-6 text-clay">Check your email</p>
+        <h2 className="mt-3 font-display text-[1.9rem] leading-[1] tracking-[-0.02em] text-ink">
+          Enter your code.
+        </h2>
+        <p className="mt-3 text-[0.9375rem] leading-[1.6] text-ink/65">
+          We sent a 6-digit verification code to{" "}
+          <span className="font-medium text-ink">{verificationEmail}</span>. It
+          expires in 10 minutes.
+        </p>
+
+        <div className="mt-6">
+          <label htmlFor="verificationCode" className="label text-ink/55">
+            Verification code
+          </label>
+          <input
+            id="verificationCode"
+            name="code"
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="\d{6}"
+            maxLength={6}
+            required
+            autoFocus
+            value={code}
+            onChange={(event) =>
+              setCode(event.target.value.replace(/\D/g, "").slice(0, 6))
+            }
+            placeholder="123456"
+            className={`${inputClass} text-center text-2xl tracking-[0.35em]`}
+          />
+        </div>
+
+        <button
+          type="submit"
+          disabled={verifying}
+          className="group mt-5 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[0.9375rem] font-medium text-paper transition-colors hover:bg-moss disabled:cursor-not-allowed disabled:opacity-70"
+        >
+          {verifying ? (
+            <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.8} />
+          ) : (
+            <>
+              Verify and create account
+              <ArrowRight
+                className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+                strokeWidth={1.8}
+              />
+            </>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={handleResend}
+          disabled={resending}
+          className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-full text-[0.8125rem] font-medium text-ink/70 transition-colors hover:text-ink disabled:opacity-60"
+        >
+          {resending ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.8} />
+          ) : null}
+          Didn&apos;t get a code? Send a new one
+        </button>
+
+        <FormAlert message={formError} />
+        <FormAlert message={message} variant="info" />
+
+        <p className="mt-5 border-t border-ink/10 pt-4 text-center text-[0.8125rem] text-ink/60">
+          Wrong email?{" "}
+          <button
+            type="button"
+            onClick={() => setStep("form")}
+            className="link-line font-medium text-ink transition-colors hover:text-clay"
+          >
+            Start over
+          </button>
+        </p>
+      </form>
+    );
   }
 
   return (

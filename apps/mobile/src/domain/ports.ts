@@ -5,12 +5,17 @@ import type {
   GoogleAuthOutcome,
   GoogleSignupInput,
   LoginInput,
+  PasswordResetTicket,
   ProfilePhotoUpload,
+  ResendSignupCodeResult,
+  ResetPasswordInput,
   RestoreResult,
   Session,
   SignupInput,
   SignupResult,
   UpdateProfileInput,
+  VerifyResetCodeInput,
+  VerifySignupInput,
 } from "./auth";
 /**
  * Outbound port: everything the app needs from the auth backend.
@@ -19,6 +24,13 @@ import type {
 export interface AuthGateway {
   login(input: LoginInput): Promise<Session>;
   signup(input: SignupInput): Promise<SignupResult>;
+  verifySignup(input: VerifySignupInput): Promise<SignupResult>;
+  resendSignupCode(verificationToken: string): Promise<ResendSignupCodeResult>;
+  /** Starts a password reset; resolves with the opaque ticket (null for unknown emails). */
+  requestPasswordReset(email: string): Promise<PasswordResetTicket>;
+  verifyResetCode(input: VerifyResetCodeInput): Promise<void>;
+  resendResetCode(resetToken: string): Promise<PasswordResetTicket>;
+  resetPassword(input: ResetPasswordInput): Promise<void>;
   fetchMe(token: string): Promise<AuthUser>;
   /** Ends the server-side session (including leftover OAuth cookies). */
   logout(token: string): Promise<void>;
@@ -54,6 +66,13 @@ export interface SessionStorage {
 export interface AuthRepository {
   login(input: LoginInput): Promise<Session>;
   signup(input: SignupInput): Promise<SignupResult>;
+  verifySignup(input: VerifySignupInput): Promise<SignupResult>;
+  resendSignupCode(verificationToken: string): Promise<ResendSignupCodeResult>;
+  /** Starts a password reset; resolves with the opaque ticket (null for unknown emails). */
+  requestPasswordReset(email: string): Promise<PasswordResetTicket>;
+  verifyResetCode(input: VerifyResetCodeInput): Promise<void>;
+  resendResetCode(resetToken: string): Promise<PasswordResetTicket>;
+  resetPassword(input: ResetPasswordInput): Promise<void>;
   restoreSession(): Promise<RestoreResult>;
   getCachedUser(): Promise<AuthUser | null>;
   /** The signed-in session token, or null when signed out. */

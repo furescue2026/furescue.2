@@ -74,10 +74,16 @@ export function SiteHeader() {
 
           <div className="flex items-center gap-2.5">
             <Link
-              href="/admin/login"
+              href="/login"
               className="hidden h-10 items-center rounded-full px-4 text-[0.8125rem] font-medium text-ink/75 transition-colors hover:text-ink sm:inline-flex"
             >
               Log in
+            </Link>
+            <Link
+              href="/signup"
+              className="hidden h-10 items-center rounded-full bg-ink px-5 text-[0.8125rem] font-medium text-paper transition-colors hover:bg-moss sm:inline-flex"
+            >
+              Sign up
             </Link>
             <button
               type="button"
@@ -141,11 +147,18 @@ export function SiteHeader() {
 
             <div className="space-y-3 pb-2">
               <Link
-                href="/admin/login"
+                href="/login"
                 onClick={() => setOpen(false)}
                 className="flex h-12 items-center justify-center rounded-full border border-ink/20 text-sm font-medium"
               >
                 Log in
+              </Link>
+              <Link
+                href="/signup"
+                onClick={() => setOpen(false)}
+                className="flex h-12 items-center justify-center rounded-full bg-ink text-sm font-medium text-paper"
+              >
+                Sign up
               </Link>
               <p className="label text-center !tracking-[0.1em] text-ink/45">
                 Mati City · Davao Oriental

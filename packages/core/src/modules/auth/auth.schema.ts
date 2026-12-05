@@ -6,21 +6,33 @@ const phone = z
   .trim()
   .regex(/^\+639\d{9}$/, "Use the format +639XXXXXXXXX");
 
+export const passwordSchema = z
+  .string()
+  .min(8, "Password must be at least 8 characters")
+  .max(72, "Password must be at most 72 characters")
+  .regex(/[a-z]/, "Password must contain a lowercase letter")
+  .regex(/[A-Z]/, "Password must contain an uppercase letter")
+  .regex(/\d/, "Password must contain a number")
+  .regex(/[^A-Za-z0-9]/, "Password must contain a symbol");
+
 export const registerSchema = z.object({
   firstName: z.string().trim().min(1).max(60),
   middleName: z.string().trim().max(60).optional(),
   lastName: z.string().trim().min(1).max(60),
   email,
   phoneNumber: phone.optional(),
-  password: z
-    .string()
-    .min(8, "Password must be at least 8 characters")
-    .max(72, "Password must be at most 72 characters")
-    .regex(/[a-z]/, "Password must contain a lowercase letter")
-    .regex(/[A-Z]/, "Password must contain an uppercase letter")
-    .regex(/\d/, "Password must contain a number")
-    .regex(/[^A-Za-z0-9]/, "Password must contain a symbol"),
+  password: passwordSchema,
   barangayId: z.coerce.number().int().positive().optional(),
+});
+
+export const forgotPasswordSchema = z.object({ email });
+
+export const resetPasswordSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Enter the 6-digit code from your email"),
+  newPassword: passwordSchema,
 });
 
 export const loginSchema = z.object({

@@ -36,6 +36,11 @@ import type {
 
 const SALT_ROUNDS = 12;
 
+/** Shared so the web signup flow can stow a hashed password while it waits for email verification. */
+export function hashPassword(password: string): Promise<string> {
+  return hash(password, SALT_ROUNDS);
+}
+
 function toAuthUser(user: UserWithRole): AuthUser {
   return {
     id: user.id,
@@ -143,6 +148,57 @@ export class AuthService {
   constructor(private readonly repo: AuthRepository = authRepository) {}
 
   async register(input: RegisterInput): Promise<RegistrationResult> {
+    const passwordHash = await hashPassword(input.password);
+    return this.createAccount(input, passwordHash);
+  }
+
+  /**
+   * Creates the account after the email verification code has been confirmed.
+   * The caller passes the already-hashed password that travelled in the
+   * short-lived verification cookie.
+   */
+  async registerVerified(
+    input: Omit<RegisterInput, "password">,
+    passwordHash: string,
+  ): Promise<RegistrationResult> {
+    return this.createAccount(input, passwordHash);
+  }
+
+  async isEmailTaken(email: string): Promise<boolean> {
+    return (await this.repo.findByEmail(email)) !== null;
+  }
+
+  /** Minimal account info for sending a password-reset code. */
+  async findPasswordResetTarget(
+    email: string,
+  ): Promise<{ id: string; email: string; firstName: string } | null> {
+    const user = await this.repo.findByEmail(email);
+    if (!user || user.deletedAt) return null;
+    return { id: user.id, email: user.email, firstName: user.firstName };
+  }
+
+  /** Replaces the password after the emailed reset code was confirmed. */
+  async resetPassword(userId: string, newPassword: string): Promise<void> {
+    const user = await this.repo.findById(userId);
+    if (!user) throw new NotFoundError("Account");
+
+    const passwordHash = await hashPassword(newPassword);
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({ where: { id: userId }, data: { passwordHash } });
+      await writeAuditLog(tx, {
+        userId,
+        action: "reset_password",
+        entityType: "user",
+        entityId: userId,
+        newValue: { resetAt: new Date().toISOString() },
+      });
+    });
+  }
+
+  private async createAccount(
+    input: Omit<RegisterInput, "password">,
+    passwordHash: string,
+  ): Promise<RegistrationResult> {
     const existing = await this.repo.findByEmail(input.email);
     if (existing) {
       throw new ConflictError("An account with this email already exists");
@@ -153,7 +209,6 @@ export class AuthService {
     if (!role) throw new Error(`Role "${roleName}" is not seeded`);
 
     const accountStatus = initialStatus(roleName);
-    const passwordHash = await hash(input.password, SALT_ROUNDS);
     const user = await this.repo.create({
       roleId: role.id,
       email: input.email,

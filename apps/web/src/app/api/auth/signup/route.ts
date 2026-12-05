@@ -1,13 +1,25 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
-import { authService, isAppError, registerSchema } from "@furescue/core";
+import { authService, hashPassword, isAppError, registerSchema } from "@furescue/core";
 
+import {
+  createSignupVerificationToken,
+  generateVerificationCode,
+  hashVerificationCode,
+  setSignupVerificationCookie,
+  VERIFICATION_CODE_TTL_SECONDS,
+} from "@/lib/auth/email-verification";
 import { setSessionCookie } from "@/lib/auth/session";
+import { sendVerificationCodeEmail } from "@/lib/email/mailer";
 
 const signupSchema = registerSchema.extend({
   role: z.enum(["community_user", "rescuer"]).default("community_user"),
 });
+
+function errorResponse(code: string, message: string, status: number) {
+  return NextResponse.json({ ok: false, error: { code, message } }, { status });
+}
 
 export async function POST(request: NextRequest) {
   const parsed = signupSchema.safeParse(await request.json());
@@ -25,47 +37,59 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  try {
-    const result = await authService.register(parsed.data);
+  const input = parsed.data;
+  const isMobile = request.headers.get("x-client") === "mobile";
 
-    if (result.status === "pending" || !result.session) {
-      return NextResponse.json({
-        ok: true,
-        data: { status: "pending", user: result.user },
-      });
+  try {
+    if (await authService.isEmailTaken(input.email)) {
+      return errorResponse(
+        "CONFLICT",
+        "An account with this email already exists",
+        409,
+      );
     }
 
-    // Only the mobile app gets the raw token; the web keeps the httpOnly cookie.
-    const isMobile = request.headers.get("x-client") === "mobile";
+    const code = generateVerificationCode();
+    const passwordHash = await hashPassword(input.password);
+    const token = createSignupVerificationToken({
+      email: input.email,
+      firstName: input.firstName,
+      middleName: input.middleName,
+      lastName: input.lastName,
+      phoneNumber: input.phoneNumber,
+      barangayId: input.barangayId,
+      role: input.role,
+      passwordHash,
+      codeHash: hashVerificationCode(input.email, code),
+    });
+
+    await sendVerificationCodeEmail({
+      to: input.email,
+      firstName: input.firstName,
+      code,
+    });
+
     const response = NextResponse.json({
       ok: true,
       data: {
-        status: "active",
-        user: result.user,
-        ...(isMobile
-          ? { token: result.session.token, expiresIn: result.session.expiresIn }
-          : {}),
+        status: "verification_required",
+        email: input.email,
+        expiresInSeconds: VERIFICATION_CODE_TTL_SECONDS,
+        // Mobile has no cookie jar, so it carries this opaque token itself.
+        ...(isMobile ? { verificationToken: token } : {}),
       },
     });
-    setSessionCookie(response, result.session.token);
+    setSignupVerificationCookie(response, token);
     return response;
   } catch (error) {
     if (isAppError(error)) {
-      return NextResponse.json(
-        { ok: false, error: { code: error.code, message: error.message } },
-        { status: error.statusCode },
-      );
+      return errorResponse(error.code, error.message, error.statusCode);
     }
     console.error("[auth/signup]", error);
-    return NextResponse.json(
-      {
-        ok: false,
-        error: {
-          code: "INTERNAL_ERROR",
-          message: "Something went wrong while creating your account. Please try again in a moment.",
-        },
-      },
-      { status: 500 },
+    return errorResponse(
+      "INTERNAL_ERROR",
+      "We couldn't send the verification code. Check the email server settings and try again.",
+      500,
     );
   }
 }

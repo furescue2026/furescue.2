@@ -49,6 +49,10 @@ export default function RootLayout() {
       >
         <Stack.Screen name="onboarding" options={{ animation: "fade" }} />
         <Stack.Screen name="login" options={{ animation: "slide_from_right" }} />
+        <Stack.Screen
+          name="forgot-password"
+          options={{ animation: "slide_from_right" }}
+        />
         <Stack.Screen name="signup" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="auth/google" options={{ animation: "fade" }} />
         <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />

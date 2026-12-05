@@ -5,12 +5,17 @@ import type {
   GoogleAuthOutcome,
   GoogleSignupInput,
   LoginInput,
+  PasswordResetTicket,
   ProfilePhotoUpload,
+  ResendSignupCodeResult,
+  ResetPasswordInput,
   RestoreResult,
   Session,
   SignupInput,
   SignupResult,
   UpdateProfileInput,
+  VerifyResetCodeInput,
+  VerifySignupInput,
 } from "@/domain/auth";
 import type {
   AuthGateway,
@@ -47,6 +52,37 @@ export class DefaultAuthRepository implements AuthRepository {
       void registerPushToken(result.session.token);
     }
     return result;
+  }
+
+  async verifySignup(input: VerifySignupInput): Promise<SignupResult> {
+    const result = await this.gateway.verifySignup(input);
+    if (result.status === "active") {
+      await this.storage.save(result.session);
+      void registerPushToken(result.session.token);
+    }
+    return result;
+  }
+
+  resendSignupCode(
+    verificationToken: string,
+  ): Promise<ResendSignupCodeResult> {
+    return this.gateway.resendSignupCode(verificationToken);
+  }
+
+  requestPasswordReset(email: string): Promise<PasswordResetTicket> {
+    return this.gateway.requestPasswordReset(email);
+  }
+
+  verifyResetCode(input: VerifyResetCodeInput): Promise<void> {
+    return this.gateway.verifyResetCode(input);
+  }
+
+  resendResetCode(resetToken: string): Promise<PasswordResetTicket> {
+    return this.gateway.resendResetCode(resetToken);
+  }
+
+  resetPassword(input: ResetPasswordInput): Promise<void> {
+    return this.gateway.resetPassword(input);
   }
 
   async restoreSession(): Promise<RestoreResult> {

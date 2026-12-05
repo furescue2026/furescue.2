@@ -49,6 +49,14 @@ export function useSignupViewModel({
   const [notice, setNotice] = useState("");
   const [awaitingApproval, setAwaitingApproval] = useState(false);
 
+  // Email verification for the email/password path.
+  const [verificationRequired, setVerificationRequired] = useState(false);
+  const [verificationToken, setVerificationToken] = useState("");
+  const [verificationEmail, setVerificationEmail] = useState("");
+  const [verificationCode, setVerificationCode] = useState("");
+  const [verifyPending, setVerifyPending] = useState(false);
+  const [resendPending, setResendPending] = useState(false);
+
   // Google onboarding: only profile fields remain.
   const [googleMode, setGoogleMode] = useState(false);
   const [googleOnboardingToken, setGoogleOnboardingToken] = useState("");
@@ -110,6 +118,14 @@ export function useSignupViewModel({
         barangayId: barangay?.id,
         role,
       });
+
+      if (result.status === "verification_required") {
+        setVerificationToken(result.verificationToken);
+        setVerificationEmail(result.email);
+        setVerificationCode("");
+        setVerificationRequired(true);
+        return;
+      }
 
       if (result.status === "pending") {
         setAwaitingApproval(true);
@@ -209,6 +225,14 @@ export function useSignupViewModel({
         role,
       });
 
+      if (result.status === "verification_required") {
+        setVerificationToken(result.verificationToken);
+        setVerificationEmail(result.email);
+        setVerificationCode("");
+        setVerificationRequired(true);
+        return;
+      }
+
       if (result.status === "pending") {
         setAwaitingApproval(true);
         return;
@@ -224,6 +248,80 @@ export function useSignupViewModel({
     } finally {
       setPending(false);
     }
+  };
+
+  const verifyCode = async () => {
+    if (verifyPending) return;
+
+    if (!/^\d{6}$/.test(verificationCode.trim())) {
+      setFormError("Enter the 6-digit code from your email.");
+      return;
+    }
+
+    setFormError("");
+    setNotice("");
+    setVerifyPending(true);
+
+    try {
+      const result = await repository.verifySignup({
+        verificationToken,
+        code: verificationCode.trim(),
+      });
+
+      if (result.status === "verification_required") return;
+
+      if (result.status === "pending") {
+        setVerificationRequired(false);
+        setAwaitingApproval(true);
+        return;
+      }
+
+      onAuthenticated?.();
+    } catch (error) {
+      setFormError(
+        error instanceof Error
+          ? error.message
+          : "That code isn't correct. Check your email and try again.",
+      );
+    } finally {
+      setVerifyPending(false);
+    }
+  };
+
+  const resendCode = async () => {
+    if (resendPending) return;
+
+    setFormError("");
+    setNotice("");
+    setResendPending(true);
+
+    try {
+      const { verificationToken: nextToken } =
+        await repository.resendSignupCode(verificationToken);
+      setVerificationToken(nextToken);
+      setVerificationCode("");
+      setNotice("A new code is on its way. Check your inbox.");
+    } catch (error) {
+      setFormError(
+        error instanceof Error
+          ? error.message
+          : "We couldn't send a new code. Please try again.",
+      );
+    } finally {
+      setResendPending(false);
+    }
+  };
+
+  /** Leaves the code step and returns to the form (for a wrong email). */
+  const cancelVerification = () => {
+    if (verifyPending) return;
+    setVerificationRequired(false);
+    setVerificationToken("");
+    setVerificationEmail("");
+    setVerificationCode("");
+    setFormError("");
+    setNotice("");
+    setStep(0);
   };
 
   const handleGoogle = async () => {
@@ -326,6 +424,15 @@ export function useSignupViewModel({
     formError,
     notice,
     awaitingApproval,
+    verificationRequired,
+    verificationEmail,
+    verificationCode,
+    setVerificationCode,
+    verifyPending,
+    resendPending,
+    verifyCode,
+    resendCode,
+    cancelVerification,
     googleMode,
     googlePending,
     handleGoogle,

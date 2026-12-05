@@ -3,10 +3,15 @@ import type {
   Barangay,
   GoogleAuthIntent,
   GoogleSignupInput,
+  PasswordResetTicket,
   ProfilePhotoUpload,
+  ResendSignupCodeResult,
+  ResetPasswordInput,
   Session,
   SignupResult,
   UpdateProfileInput,
+  VerifyResetCodeInput,
+  VerifySignupInput,
 } from "@/domain/auth";
 import type { AuthGateway } from "@/domain/ports";
 import { File as ExpoFile, UploadType } from "expo-file-system";
@@ -23,9 +28,17 @@ interface LoginPayload {
 }
 
 interface SignupPayload {
-  status: "active" | "pending";
-  user: AuthUser;
+  status: "active" | "pending" | "verification_required";
+  user?: AuthUser;
   token?: string;
+  email?: string;
+  verificationToken?: string;
+}
+
+interface PasswordResetPayload {
+  status: string;
+  resetToken?: string;
+  expiresInSeconds?: number;
 }
 
 interface BarangaysPayload {
@@ -67,17 +80,107 @@ export class HttpAuthGateway implements AuthGateway {
         "We couldn't create your account. Please review your details and try again.",
     });
 
-    if (data.status === "active") {
-      if (!data.token) {
-        throw new ApiError(
-          "The server did not return a session token.",
-          "INVALID_RESPONSE",
-        );
-      }
-      return { status: "active", session: { token: data.token, user: data.user } };
+    return toSignupResult(data);
+  }
+
+  async verifySignup(input: VerifySignupInput): Promise<SignupResult> {
+    const data = await requestJson<SignupPayload>("/api/auth/signup/verify", {
+      method: "POST",
+      body: { code: input.code, token: input.verificationToken },
+      mobile: true,
+      networkMessage:
+        "Can't reach FuRescue. Check your connection and try again.",
+      fallbackMessage: "We couldn't verify that code. Please try again.",
+    });
+
+    return toSignupResult(data);
+  }
+
+  async resendSignupCode(
+    verificationToken: string,
+  ): Promise<ResendSignupCodeResult> {
+    const data = await requestJson<SignupPayload>("/api/auth/signup/resend", {
+      method: "POST",
+      body: { token: verificationToken },
+      mobile: true,
+      networkMessage:
+        "Can't reach FuRescue. Check your connection and try again.",
+      fallbackMessage: "We couldn't send a new code. Please try again.",
+    });
+
+    if (!data.verificationToken) {
+      throw new ApiError(
+        "The server did not return a verification token.",
+        "INVALID_RESPONSE",
+      );
     }
 
-    return { status: "pending", user: data.user };
+    return { verificationToken: data.verificationToken };
+  }
+
+  async requestPasswordReset(email: string): Promise<PasswordResetTicket> {
+    const data = await requestJson<PasswordResetPayload>(
+      "/api/auth/forgot-password",
+      {
+        method: "POST",
+        body: { email },
+        mobile: true,
+        networkMessage:
+          "Can't reach FuRescue. Check your connection and try again.",
+        fallbackMessage:
+          "We couldn't send the reset code. Please try again.",
+      },
+    );
+    return { resetToken: data.resetToken ?? null };
+  }
+
+  async verifyResetCode(input: VerifyResetCodeInput): Promise<void> {
+    await requestJson<{ status: string }>(
+      "/api/auth/forgot-password/verify",
+      {
+        method: "POST",
+        body: {
+          code: input.code,
+          ...(input.resetToken ? { token: input.resetToken } : {}),
+        },
+        mobile: true,
+        networkMessage:
+          "Can't reach FuRescue. Check your connection and try again.",
+        fallbackMessage:
+          "That code isn't correct. Check your email and try again.",
+      },
+    );
+  }
+
+  async resendResetCode(resetToken: string): Promise<PasswordResetTicket> {
+    const data = await requestJson<PasswordResetPayload>(
+      "/api/auth/forgot-password/resend",
+      {
+        method: "POST",
+        body: resetToken ? { token: resetToken } : {},
+        mobile: true,
+        networkMessage:
+          "Can't reach FuRescue. Check your connection and try again.",
+        fallbackMessage: "We couldn't send a new code. Please try again.",
+      },
+    );
+    return { resetToken: data.resetToken ?? null };
+  }
+
+  async resetPassword(input: ResetPasswordInput): Promise<void> {
+    await requestJson<{ status: string }>("/api/auth/reset-password", {
+      method: "POST",
+      body: {
+        code: input.code,
+        newPassword: input.newPassword,
+        ...(input.resetToken ? { token: input.resetToken } : {}),
+      },
+      mobile: true,
+      networkMessage:
+        "Can't reach FuRescue. Check your connection and try again.",
+      fallbackMessage:
+        "We couldn't reset your password. Please try again.",
+    });
   }
 
   async logout(token: string): Promise<void> {
@@ -233,18 +336,43 @@ export class HttpAuthGateway implements AuthGateway {
         "We couldn't finish creating your account. Please try again.",
     });
 
-    if (data.status === "active") {
-      if (!data.token) {
-        throw new ApiError(
-          "The server did not return a session token.",
-          "INVALID_RESPONSE",
-        );
-      }
-      return { status: "active", session: { token: data.token, user: data.user } };
-    }
-
-    return { status: "pending", user: data.user };
+    return toSignupResult(data);
   }
+}
+
+/** Maps the signup response envelope to the domain result. */
+function toSignupResult(data: SignupPayload): SignupResult {
+  if (data.status === "verification_required") {
+    if (!data.verificationToken || !data.email) {
+      throw new ApiError(
+        "The server did not return a verification token.",
+        "INVALID_RESPONSE",
+      );
+    }
+    return {
+      status: "verification_required",
+      email: data.email,
+      verificationToken: data.verificationToken,
+    };
+  }
+
+  if (data.status === "active") {
+    if (!data.token || !data.user) {
+      throw new ApiError(
+        "The server did not return a session token.",
+        "INVALID_RESPONSE",
+      );
+    }
+    return { status: "active", session: { token: data.token, user: data.user } };
+  }
+
+  if (!data.user) {
+    throw new ApiError(
+      "The server did not return the created account.",
+      "INVALID_RESPONSE",
+    );
+  }
+  return { status: "pending", user: data.user };
 }
 
 interface UploadEnvelope {
