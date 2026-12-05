@@ -1,6 +1,7 @@
 import { useFocusEffect, useRouter, type Href } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  Animated,
   Image,
   Pressable,
   RefreshControl,
@@ -9,9 +10,9 @@ import {
   Text,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { ChatIcon, CheckIcon, PawIcon, BookIcon, ExpandIcon } from "@/components/icons";
+import { BookIcon, ChatIcon, CheckIcon, CloseIcon, ExpandIcon, PawIcon } from "@/components/icons";
 import { ModelViewer } from "@/components/model-viewer";
 import { Skeleton } from "@/components/skeleton";
 import { UserAvatar } from "@/components/user-avatar";
@@ -22,6 +23,7 @@ import {
   ageLabel,
   BREED_LABEL,
   postAuthor,
+  postAuthorFirstName,
   postPhoto,
   postTitle,
   SEX_LABEL,
@@ -87,6 +89,41 @@ export function ResidentAdoptionsView() {
   const [viewer, setViewer] = useState<AdoptableAnimal | null>(null);
   const [detailAnimal, setDetailAnimal] = useState<AdoptableAnimal | null>(null);
   const [detailPost, setDetailPost] = useState<CommunityPost | null>(null);
+  const insets = useSafeAreaInsets();
+
+  const toastMessage = submitError ?? notice;
+  const toastIsError = Boolean(submitError);
+
+  const dismissToast = useCallback(() => {
+    if (submitError) clearSubmitError();
+    else clearNotice();
+  }, [submitError, clearSubmitError, clearNotice]);
+
+  // Same floating confirmation the resident feed uses: fade in, auto-dismiss.
+  const toastOpacity = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (!toastMessage) return;
+
+    toastOpacity.setValue(0);
+    Animated.timing(toastOpacity, {
+      toValue: 1,
+      duration: 180,
+      useNativeDriver: true,
+    }).start();
+
+    const timer = setTimeout(() => {
+      Animated.timing(toastOpacity, {
+        toValue: 0,
+        duration: 500,
+        useNativeDriver: true,
+      }).start(({ finished }) => {
+        if (finished) dismissToast();
+      });
+    }, 4000);
+
+    return () => clearTimeout(timer);
+  }, [toastMessage, dismissToast, toastOpacity]);
 
   useFocusEffect(
     useCallback(() => {
@@ -192,8 +229,6 @@ export function ResidentAdoptionsView() {
               animals={animals}
               loading={loading}
               error={error}
-              notice={notice}
-              submitError={submitError}
               onReload={() => void reload()}
               onApply={openApplication}
               onView3d={setViewer}
@@ -212,18 +247,43 @@ export function ResidentAdoptionsView() {
         </ScrollView>
       </SafeAreaView>
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Open learning modules"
-        onPress={() => router.push("/modules" as Href)}
-        style={({ pressed }) => [
-          styles.modulesFab,
-          pressed && styles.pressed,
-        ]}
-      >
-        <BookIcon size={17} color={Brand.paper} />
-        <Text style={styles.modulesFabText}>Modules</Text>
-      </Pressable>
+      {toastMessage ? (
+        <Animated.View
+          pointerEvents="box-none"
+          style={[
+            styles.noticeLayer,
+            {
+              bottom: insets.bottom + 92,
+              opacity: toastOpacity,
+            },
+          ]}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss message"
+            onPress={dismissToast}
+            style={[styles.notice, toastIsError && styles.noticeError]}
+          >
+            <Text style={styles.noticeText}>{toastMessage}</Text>
+            <CloseIcon size={14} color="rgba(255,255,255,0.7)" />
+          </Pressable>
+        </Animated.View>
+      ) : null}
+
+      {toastMessage ? null : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open learning modules"
+          onPress={() => router.push("/modules" as Href)}
+          style={({ pressed }) => [
+            styles.modulesFab,
+            pressed && styles.pressed,
+          ]}
+        >
+          <BookIcon size={17} color={Brand.paper} />
+          <Text style={styles.modulesFabText}>Modules</Text>
+        </Pressable>
+      )}
 
       <AdoptionApplySheet
         visible={selected !== null}
@@ -272,8 +332,6 @@ function VetSection({
   animals,
   loading,
   error,
-  notice,
-  submitError,
   onReload,
   onApply,
   onView3d,
@@ -282,8 +340,6 @@ function VetSection({
   animals: AdoptableAnimal[];
   loading: boolean;
   error: string | null;
-  notice: string | null;
-  submitError: string | null;
   onReload: () => void;
   onApply: (animal: AdoptableAnimal) => void;
   onView3d: (animal: AdoptableAnimal) => void;
@@ -291,21 +347,6 @@ function VetSection({
 }) {
   return (
     <>
-      {notice ? (
-        <View style={styles.notice}>
-          <CheckIcon size={14} color={Brand.forest} />
-          <Text style={styles.noticeText}>{notice}</Text>
-        </View>
-      ) : null}
-
-      {submitError ? (
-        <View style={[styles.notice, styles.noticeError]}>
-          <Text style={[styles.noticeText, styles.noticeErrorText]}>
-            {submitError}
-          </Text>
-        </View>
-      ) : null}
-
       {error && animals.length === 0 ? (
         <ErrorCard message={error} onRetry={onReload} />
       ) : null}
@@ -544,7 +585,7 @@ function FeedAdoptionCard({
       ) : author ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Chat with ${postAuthor(author)}`}
+          accessibilityLabel={`Chat with ${postAuthorFirstName(author)}`}
           onPress={() =>
             router.push({
               pathname: "/chat/[userId]",
@@ -558,7 +599,9 @@ function FeedAdoptionCard({
           style={({ pressed }) => [styles.apply, pressed && styles.pressed]}
         >
           <ChatIcon size={15} color={Brand.paper} />
-          <Text style={styles.applyText}>Chat with poster</Text>
+          <Text style={styles.applyText}>
+            Chat with {postAuthorFirstName(author)}
+          </Text>
         </Pressable>
       ) : (
         <View style={styles.applied}>
@@ -700,28 +743,38 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     paddingBottom: 140,
   },
+  noticeLayer: {
+    position: "absolute",
+    left: 18,
+    right: 18,
+    zIndex: 30,
+    alignItems: "center",
+  },
   notice: {
+    width: "100%",
+    maxWidth: 560,
     flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 8,
-    marginBottom: 16,
+    alignItems: "center",
+    gap: 10,
     borderRadius: 14,
-    backgroundColor: "rgba(31,122,77,0.10)",
-    paddingHorizontal: 12,
-    paddingVertical: 11,
+    backgroundColor: Brand.forest,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    shadowColor: "#0B2E1C",
+    shadowOpacity: 0.26,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 8,
   },
   noticeText: {
     flex: 1,
-    fontFamily: FontFamily.medium,
-    fontSize: 11.5,
+    fontFamily: FontFamily.sans,
+    fontSize: 12,
     lineHeight: 17,
-    color: Brand.forest,
+    color: Brand.paper,
   },
   noticeError: {
-    backgroundColor: "rgba(180,70,47,0.10)",
-  },
-  noticeErrorText: {
-    color: "#B4462F",
+    backgroundColor: "#8E2F1F",
   },
   list: { gap: 14 },
   card: {

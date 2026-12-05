@@ -47,6 +47,12 @@ export function postAuthor(author: CommunityAuthor | null): string {
   return `${author.firstName} ${author.lastName}`.trim() || "Community member";
 }
 
+/** First name only, for short labels like "Chat with Maria". */
+export function postAuthorFirstName(author: CommunityAuthor | null): string {
+  if (!author) return "poster";
+  return author.firstName.trim() || "poster";
+}
+
 export function postTitle(post: CommunityPost): string {
   return post.name?.trim() || `${SPECIES_LABEL[post.species]} looking for a home`;
 }

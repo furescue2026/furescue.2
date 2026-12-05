@@ -31,6 +31,15 @@ export const ADOPTION_STATUS_ORDER: AdoptionStatus[] = [
   "withdrawn",
 ];
 
+/** The happy-path stages shown to residents on the progress track. */
+export const ADOPTION_PROGRESS_STEPS: AdoptionStatus[] = [
+  "submitted",
+  "under_review",
+  "interview_scheduled",
+  "approved",
+  "completed",
+];
+
 export const ADOPTION_STATUS_LABEL: Record<AdoptionStatus, string> = {
   submitted: "Submitted",
   under_review: "Under review",

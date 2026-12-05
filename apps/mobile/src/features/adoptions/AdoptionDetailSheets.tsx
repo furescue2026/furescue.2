@@ -19,6 +19,7 @@ import {
   ageLabel,
   BREED_LABEL,
   postAuthor,
+  postAuthorFirstName,
   postPhotos,
   postTitle,
   SEX_LABEL,
@@ -622,7 +623,9 @@ export function PostDetailSheet({
                     ]}
                   >
                     <ChatIcon size={15} color={Brand.paper} />
-                    <Text style={styles.primaryText}>Chat with poster</Text>
+                    <Text style={styles.primaryText}>
+                      Chat with {postAuthorFirstName(author)}
+                    </Text>
                   </Pressable>
                 ) : null}
               </View>

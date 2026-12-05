@@ -1,5 +1,5 @@
-import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useFocusEffect, useRouter, type Href } from "expo-router";
+import { useCallback } from "react";
 import {
   Image,
   Pressable,
@@ -12,8 +12,8 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
+  ArrowUpRightIcon,
   CheckIcon,
-  ChevronDownIcon,
   PawIcon,
 } from "@/components/icons";
 import { BackButton } from "@/components/back-button";
@@ -22,26 +22,18 @@ import { Brand, FontFamily } from "@/constants/theme";
 import type { AdoptionRequest, AdoptionStatus } from "@/domain/adoptions";
 
 import {
+  ADOPTION_PROGRESS_STEPS,
   ADOPTION_STATUS_LABEL,
   ADOPTION_STATUS_TONE,
   animalName,
   animalPhoto,
-  FOLLOWUP_METHOD_LABEL,
   formatDate,
-  formatDateTime,
   HOUSING_LABEL,
-  INTERVIEW_VENUE,
 } from "./presentation";
 import { useMyAdoptionsViewModel } from "./useMyAdoptionsViewModel";
 
 /** The normal path an application follows before it is finished. */
-const STATUS_STEPS: AdoptionStatus[] = [
-  "submitted",
-  "under_review",
-  "interview_scheduled",
-  "approved",
-  "completed",
-];
+const STATUS_STEPS = ADOPTION_PROGRESS_STEPS;
 
 /**
  * Resident adoption tracking: every application the signed-in resident has
@@ -51,7 +43,6 @@ export function ResidentApplicationsView() {
   const router = useRouter();
   const { adoptions, loading, refreshing, refresh, error, reload } =
     useMyAdoptionsViewModel();
-  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -127,10 +118,9 @@ export function ResidentApplicationsView() {
                 <ApplicationCard
                   key={request.id}
                   request={request}
-                  expanded={expandedId === request.id}
-                  onToggle={() =>
-                    setExpandedId((current) =>
-                      current === request.id ? null : request.id,
+                  onOpen={() =>
+                    router.push(
+                      `/adoption-application?id=${request.id}` as Href,
                     )
                   }
                 />
@@ -145,24 +135,22 @@ export function ResidentApplicationsView() {
 
 function ApplicationCard({
   request,
-  expanded,
-  onToggle,
+  onOpen,
 }: {
   request: AdoptionRequest;
-  expanded: boolean;
-  onToggle: () => void;
+  onOpen: () => void;
 }) {
   const tone = ADOPTION_STATUS_TONE[request.status];
   const photo = animalPhoto(request.animal);
 
   return (
-    <View style={[styles.card, expanded && styles.cardExpanded]}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded }}
-        onPress={onToggle}
-        style={({ pressed }) => [styles.cardHead, pressed && styles.pressed]}
-      >
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Open application ${request.requestCode}`}
+      onPress={onOpen}
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+    >
+      <View style={styles.cardHead}>
         <View style={styles.cardTop}>
           <Text style={styles.requestCode}>{request.requestCode}</Text>
           <View style={[styles.statusChip, { backgroundColor: tone.background }]}>
@@ -198,77 +186,14 @@ function ApplicationCard({
             </Text>
           </View>
 
-          <View style={[styles.chevron, expanded && styles.chevronExpanded]}>
-            <ChevronDownIcon size={16} color={Brand.ink55} />
+          <View style={styles.chevron}>
+            <ArrowUpRightIcon size={16} color={Brand.ink55} />
           </View>
         </View>
 
         <StatusTrack status={request.status} />
-      </Pressable>
-
-      {expanded ? (
-        <View style={styles.detail}>
-          <DetailSection label="Progress">
-            <Fact label="Submitted" value={formatDate(request.createdAt)} />
-            <Fact
-              label="Interview"
-              value={
-                request.interviewSchedule
-                  ? formatDateTime(request.interviewSchedule)
-                  : "Not scheduled"
-              }
-            />
-            <Fact label="Interview venue" value={INTERVIEW_VENUE} />
-            <Fact label="Reviewed" value={formatDate(request.reviewedAt)} />
-            <Fact
-              label="Release date"
-              value={
-                request.releaseDate
-                  ? formatDate(request.releaseDate)
-                  : "Not set"
-              }
-            />
-          </DetailSection>
-
-          {request.decisionRemarks ? (
-            <>
-              <Text style={styles.blockLabel}>Notes from the team</Text>
-              <Text style={styles.blockBody}>{request.decisionRemarks}</Text>
-            </>
-          ) : null}
-
-          <Text style={styles.blockLabel}>Follow-ups</Text>
-          {request.followups.length === 0 ? (
-            <Text style={styles.blockEmpty}>No follow-ups recorded yet.</Text>
-          ) : (
-            <View style={styles.followups}>
-              {request.followups.map((followup) => (
-                <View key={followup.id} style={styles.followup}>
-                  <View style={styles.followupTop}>
-                    <Text style={styles.followupDate}>
-                      {formatDate(followup.followupDate)}
-                    </Text>
-                    {followup.method ? (
-                      <Text style={styles.followupMethod}>
-                        {FOLLOWUP_METHOD_LABEL[followup.method]}
-                      </Text>
-                    ) : null}
-                  </View>
-                  {followup.animalCondition ? (
-                    <Text style={styles.followupCondition}>
-                      Condition: {followup.animalCondition}
-                    </Text>
-                  ) : null}
-                  {followup.remarks ? (
-                    <Text style={styles.followupRemarks}>{followup.remarks}</Text>
-                  ) : null}
-                </View>
-              ))}
-            </View>
-          )}
-        </View>
-      ) : null}
-    </View>
+      </View>
+    </Pressable>
   );
 }
 
@@ -306,32 +231,6 @@ function StatusTrack({ status }: { status: AdoptionStatus }) {
           </View>
         );
       })}
-    </View>
-  );
-}
-
-function DetailSection({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <View style={styles.detailSection}>
-      <Text style={styles.detailSectionLabel}>{label}</Text>
-      <View style={styles.factGrid}>{children}</View>
-    </View>
-  );
-}
-
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.fact}>
-      <Text style={styles.factLabel}>{label}</Text>
-      <Text style={styles.factValue} numberOfLines={3}>
-        {value}
-      </Text>
     </View>
   );
 }
