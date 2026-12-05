@@ -24,6 +24,7 @@ import type {
   SessionStorage,
 } from "@/domain/ports";
 
+import { MATI_BARANGAYS } from "./barangay-fallback";
 import { ApiError } from "./http";
 import { registerPushToken, unregisterPushToken } from "./push-registration";
 
@@ -150,8 +151,15 @@ export class DefaultAuthRepository implements AuthRepository {
     await this.storage.clear();
   }
 
-  loadBarangays(): Promise<Barangay[]> {
-    return this.gateway.fetchBarangays();
+  async loadBarangays(): Promise<Barangay[]> {
+    try {
+      const list = await this.gateway.fetchBarangays();
+      return list.length > 0 ? list : MATI_BARANGAYS;
+    } catch {
+      // Offline or the endpoint is down: keep pickers usable with the
+      // official Mati City list instead of an empty sheet.
+      return MATI_BARANGAYS;
+    }
   }
 
   async startGoogleAuth(intent: GoogleAuthIntent): Promise<GoogleAuthOutcome> {

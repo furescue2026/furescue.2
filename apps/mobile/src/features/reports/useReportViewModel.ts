@@ -144,7 +144,9 @@ export function useReportViewModel(
 
       try {
         if (!online) {
-          return { status: "saved", report: await saveOffline(sync, auth, input, photos) };
+          const queued = await saveOffline(sync, auth, input, photos);
+          setSaved(queued);
+          return { status: "saved", report: queued };
         }
 
         const media: ReportMedia[] = [];
@@ -163,6 +165,7 @@ export function useReportViewModel(
         // A connection that drops mid-submit is still a save, not a failure.
         if (isNetworkError(cause)) {
           const queued = await saveOffline(sync, auth, input, photos);
+          setSaved(queued);
           return { status: "saved", report: queued };
         }
 

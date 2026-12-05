@@ -13,6 +13,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 
+import { OfflineOverlay } from "@/components/offline-notice";
 import { Brand } from "@/constants/theme";
 import { usePushNavigation } from "@/features/notifications/usePushNavigation";
 import { ReportSyncToast } from "@/features/reports/ReportSyncToast";
@@ -75,6 +76,10 @@ export default function RootLayout() {
           options={{ animation: "slide_from_right" }}
         />
         <Stack.Screen
+          name="my-reports"
+          options={{ animation: "slide_from_right" }}
+        />
+        <Stack.Screen
           name="new-report"
           options={{ animation: "slide_from_right" }}
         />
@@ -124,6 +129,7 @@ export default function RootLayout() {
         />
       </Stack>
       <ReportSyncToast />
+      <OfflineOverlay />
     </>
   );
 }

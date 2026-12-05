@@ -1,5 +1,5 @@
-import { MyReportsView } from "@/features/reports/MyReportsView";
+import NewReportScreen from "@/app/new-report";
 
 export default function ReportScreen() {
-  return <MyReportsView showBack={false} />;
+  return <NewReportScreen embedded />;
 }

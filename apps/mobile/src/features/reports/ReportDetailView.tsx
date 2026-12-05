@@ -45,7 +45,7 @@ export function ReportDetailView({ id }: { id: string }) {
       router.back();
       return;
     }
-    router.replace("/report");
+    router.replace("/my-reports");
   };
 
   return (

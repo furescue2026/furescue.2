@@ -1,5 +1,5 @@
 import type { ErrorBoundaryProps } from "expo-router";
-import { useRouter } from "expo-router";
+import { useRouter, type Href } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { useRef, useState } from "react";
 import {
@@ -73,7 +73,12 @@ const MAP_FIT_PADDING = { top: 34, right: 34, bottom: 34, left: 34 };
  * the same keyless Leaflet/Esri map as the Explore screen, so residents can see
  * their point without mounting the native Maps SDK.
  */
-export default function NewReportScreen() {
+export default function NewReportScreen({
+  embedded = false,
+}: {
+  /** Rendered as the Report tab instead of a pushed stack screen. */
+  embedded?: boolean;
+}) {
   const router = useRouter();
   const {
     coordinates,
@@ -146,6 +151,10 @@ export default function NewReportScreen() {
   };
 
   const goBack = () => {
+    if (embedded) {
+      router.push("/my-reports" as Href);
+      return;
+    }
     if (router.canGoBack()) router.back();
     else router.replace("/");
   };
@@ -259,11 +268,16 @@ export default function NewReportScreen() {
           behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
           <ScrollView
-            contentContainerStyle={styles.content}
+            contentContainerStyle={[
+              styles.content,
+              embedded && styles.embeddedContent,
+            ]}
             keyboardShouldPersistTaps="handled"
           >
             <View style={styles.head}>
-              <BackButton onPress={goBack} label="Back to my reports" />
+              {embedded ? null : (
+                <BackButton onPress={goBack} label="Back to my reports" />
+              )}
               <Text style={styles.headLabel}>New report</Text>
             </View>
 
@@ -272,16 +286,6 @@ export default function NewReportScreen() {
               Share what you saw and where. Photos and videos help the City Vet
               team respond faster.
             </Text>
-
-            {!online ? (
-              <View style={styles.offlineBanner}>
-                <Text style={styles.offlineTitle}>You're offline</Text>
-                <Text style={styles.offlineText}>
-                  You can still save this report. It will be sent automatically
-                  when your internet comes back.
-                </Text>
-              </View>
-            ) : null}
 
             <View style={styles.card}>
               <View style={styles.locationHead}>
@@ -714,6 +718,10 @@ const styles = StyleSheet.create({
     paddingTop: 18,
     paddingBottom: 40,
     gap: 10,
+  },
+  embeddedContent: {
+    // Leave room for the floating tab bar so the submit button stays reachable.
+    paddingBottom: 124,
   },
   head: {
     flexDirection: "row",
@@ -1161,27 +1169,6 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.sans,
     fontSize: 13,
     color: "#B4462F",
-  },
-  offlineBanner: {
-    marginBottom: 4,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "rgba(164, 100, 18, 0.28)",
-    backgroundColor: "rgba(164, 100, 18, 0.08)",
-  },
-  offlineTitle: {
-    fontFamily: FontFamily.semibold,
-    fontSize: 13,
-    color: "#8a5410",
-  },
-  offlineText: {
-    marginTop: 3,
-    fontFamily: FontFamily.sans,
-    fontSize: 12,
-    lineHeight: 17,
-    color: "#8a5410",
   },
   errorRoot: {
     flex: 1,

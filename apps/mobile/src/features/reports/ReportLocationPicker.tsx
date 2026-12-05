@@ -5,6 +5,10 @@ import type { WebViewMessageEvent } from "react-native-webview";
 
 import type { Coordinates } from "@/domain/report-submission";
 
+import { LEAFLET_CSS, LEAFLET_JS } from "@/features/explore/leaflet-assets";
+
+import { useNetworkStatus } from "./useNetworkStatus";
+
 interface ReportLocationPickerProps {
   value: Coordinates | null;
   onPick: (coordinates: Coordinates) => void;
@@ -23,6 +27,7 @@ export function ReportLocationPicker({
 }: ReportLocationPickerProps) {
   const webRef = useRef<WebView<{}>>(null);
   const [ready, setReady] = useState(false);
+  const { online } = useNetworkStatus();
 
   const send = (script: string) => {
     webRef.current?.injectJavaScript(`${script}; true;`);
@@ -34,6 +39,13 @@ export function ReportLocationPicker({
       `window.__furescuePicker && window.__furescuePicker.setPoint(${value.latitude}, ${value.longitude})`,
     );
   }, [ready, value]);
+
+  useEffect(() => {
+    if (!ready) return;
+    send(
+      `window.__furescuePicker && window.__furescuePicker.setOffline(${!online})`,
+    );
+  }, [ready, online]);
 
   const handleMessage = (event: WebViewMessageEvent) => {
     let message: {
@@ -81,15 +93,31 @@ const PICKER_HTML = `<!DOCTYPE html>
 <html>
   <head>
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>${LEAFLET_CSS}</style>
     <style>
       html, body, #map { height: 100%; margin: 0; background: #eef6ef; }
       .leaflet-container { font-family: -apple-system, system-ui, sans-serif; }
+      #offline {
+        position: absolute;
+        top: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 1000;
+        display: none;
+        background: rgba(20, 38, 28, 0.82);
+        color: #fff;
+        font-size: 11px;
+        padding: 5px 10px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+      #offline.on { display: block; }
     </style>
   </head>
   <body>
     <div id="map"></div>
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <div id="offline" role="status">Offline map &middot; tiles unavailable</div>
+    <script>${LEAFLET_JS}</script>
     <script>
       (function () {
         var map;
@@ -101,9 +129,22 @@ const PICKER_HTML = `<!DOCTYPE html>
           }
         }
 
+        function setOffline(offline) {
+          var note = document.getElementById("offline");
+          if (note) note.classList.toggle("on", !!offline);
+        }
+
+        var pinIcon = L.divIcon({
+          className: "",
+          html:
+            '<span style="display:block;width:18px;height:18px;border-radius:9999px;background:#c2552f;border:3px solid #fff;box-shadow:0 0 0 3px rgba(194,85,47,0.24),0 4px 10px rgba(6,32,20,0.4)"></span>',
+          iconSize: [18, 18],
+          iconAnchor: [9, 9],
+        });
+
         function pickAt(latlng) {
           if (!marker) {
-            marker = L.marker(latlng, { draggable: true }).addTo(map);
+            marker = L.marker(latlng, { draggable: true, icon: pinIcon }).addTo(map);
             marker.on("dragend", function () {
               var position = marker.getLatLng();
               post({
@@ -139,7 +180,7 @@ const PICKER_HTML = `<!DOCTYPE html>
             });
           });
 
-          window.__furescuePicker = { setPoint: pickAt };
+          window.__furescuePicker = { setPoint: pickAt, setOffline: setOffline };
           post({ type: "ready" });
         }
 

@@ -3,6 +3,10 @@ import type { StyleProp, ViewStyle } from "react-native";
 import { WebView } from "react-native-webview";
 import type { WebViewMessageEvent } from "react-native-webview";
 
+import { useNetworkStatus } from "@/features/reports/useNetworkStatus";
+
+import { LEAFLET_CSS, LEAFLET_JS } from "./leaflet-assets";
+
 export type MapMode = "pins" | "heatmap";
 
 export interface MapMarkerInput {
@@ -88,6 +92,7 @@ export const LeafletReportMap = forwardRef<
   const webRef = useRef<WebView<{}>>(null);
   const [ready, setReady] = useState(false);
   const lastSignature = useRef("");
+  const { online } = useNetworkStatus();
 
   const send = (script: string) => {
     webRef.current?.injectJavaScript(`${script}; true;`);
@@ -135,6 +140,16 @@ export const LeafletReportMap = forwardRef<
     send(`window.__furescue && window.__furescue.setData(${JSON.stringify(payload)})`);
   }, [ready, markers, selectedId, mode, fitPadding, maxFitZoom]);
 
+  // Drive the "tiles unavailable" note from the device's real connectivity,
+  // not per-tile errors, so an aborted/out-of-coverage tile doesn't leave a
+  // false "offline" label while the map is actually online.
+  useEffect(() => {
+    if (!ready) return;
+    webRef.current?.injectJavaScript(
+      `window.__furescue && window.__furescue.setOffline(${!online}); true;`,
+    );
+  }, [ready, online]);
+
   const handleMessage = (event: WebViewMessageEvent) => {
     let message: { type?: string; id?: string };
     try {
@@ -175,10 +190,25 @@ const MAP_HTML = (zoomControls: boolean) => `<!DOCTYPE html>
 <html>
   <head>
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>${LEAFLET_CSS}</style>
     <style>
       html, body { height: 100%; margin: 0; background: #eef6ef; overflow: hidden; }
       #map { position: absolute; inset: 0; }
+      #offline {
+        position: absolute;
+        top: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 1000;
+        display: none;
+        background: rgba(20, 38, 28, 0.82);
+        color: #fff;
+        font-size: 11px;
+        padding: 5px 10px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+      #offline.on { display: block; }
       #heat {
         position: absolute;
         inset: 0;
@@ -197,7 +227,8 @@ const MAP_HTML = (zoomControls: boolean) => `<!DOCTYPE html>
   <body>
     <div id="map"></div>
     <canvas id="heat"></canvas>
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <div id="offline" role="status">Offline map &middot; tiles unavailable</div>
+    <script>${LEAFLET_JS}</script>
     <script>
       (function () {
         var map;
@@ -261,6 +292,11 @@ const MAP_HTML = (zoomControls: boolean) => `<!DOCTYPE html>
           if (window.ReactNativeWebView) {
             window.ReactNativeWebView.postMessage(JSON.stringify(message));
           }
+        }
+
+        function setOffline(offline) {
+          var note = document.getElementById("offline");
+          if (note) note.classList.toggle("on", !!offline);
         }
 
         function fitAll() {
@@ -523,6 +559,7 @@ const MAP_HTML = (zoomControls: boolean) => `<!DOCTYPE html>
 
           window.__furescue = {
             setData: setData,
+            setOffline: setOffline,
             fitAll: fitAll,
             flyTo: flyTo,
             showUserLocation: showUserLocation,

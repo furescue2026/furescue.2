@@ -26,7 +26,7 @@ export function notificationTargetPath(
       // Rescuers don't have the resident's "my reports" screen; send them to
       // their assignment queue instead of a case file that won't load.
       if (viewerRole === "rescuer") return "/queue";
-      return id ? `/report-detail?id=${encodeURIComponent(id)}` : "/report";
+      return id ? `/report-detail?id=${encodeURIComponent(id)}` : "/my-reports";
     case "adoption_request":
       return id
         ? `/adoption-application?id=${encodeURIComponent(id)}`
