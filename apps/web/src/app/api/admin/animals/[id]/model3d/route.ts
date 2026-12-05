@@ -96,7 +96,7 @@ export async function GET(
     const task = await getTripoTask(taskId);
 
     if (task.status === "success" && task.modelUrl) {
-      if (task.modelUrl.length > 255) {
+      if (task.modelUrl.length > 2048) {
         return apiError(
           new Error("The generated model URL is too long to store."),
           "Could not save the 3D model",
@@ -107,7 +107,7 @@ export async function GET(
         id,
         {
           model3dUrl: task.modelUrl,
-          ...(task.thumbnailUrl && task.thumbnailUrl.length <= 255
+          ...(task.thumbnailUrl && task.thumbnailUrl.length <= 2048
             ? { model3dThumbnailUrl: task.thumbnailUrl }
             : {}),
         },

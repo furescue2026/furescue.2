@@ -1,12 +1,14 @@
 /**
  * Minimal Tripo AI client for turning one animal photo into a 3D model.
  *
- * Docs: POST /task starts an `image_to_model` job, GET /task/{id} reports its
- * progress and, on success, the generated model URLs. The key is optional: the
- * admin UI keeps the button disabled until a real `TRIPO_API_KEY` is set.
+ * Docs: POST /generation/image-to-model starts an image-to-3D job and
+ * GET /tasks/{id} reports its progress and, on success, the generated model
+ * URLs. The key is optional: the admin UI keeps the button disabled until a
+ * real `TRIPO_API_KEY` is set.
  */
 
-const DEFAULT_BASE_URL = "https://api.tripo3d.ai/v2/openapi";
+const DEFAULT_BASE_URL = "https://openapi.tripo3d.ai/v3";
+const DEFAULT_MODEL = "v3.1-20260211";
 
 export type TripoTaskStatus =
   | "queued"
@@ -35,10 +37,10 @@ interface TripoTaskPayload {
   status?: string;
   progress?: number;
   output?: {
-    model?: string;
-    pbr_model?: string;
-    base_model?: string;
-    rendered_image?: string;
+    model_url?: string;
+    pbr_model_url?: string;
+    base_model_url?: string;
+    rendered_image_url?: string;
   };
 }
 
@@ -64,6 +66,10 @@ function normalizeStatus(status: string | undefined): TripoTaskStatus {
     case "failed":
     case "cancelled":
       return status;
+    // v3 reports expired/banned tasks as terminal failures.
+    case "banned":
+    case "expired":
+      return "failed";
     default:
       return "unknown";
   }
@@ -75,8 +81,11 @@ function toTask(payload: TripoTaskPayload): TripoTask {
     status: normalizeStatus(payload.status),
     progress: typeof payload.progress === "number" ? payload.progress : 0,
     modelUrl:
-      payload.output?.pbr_model ?? payload.output?.model ?? payload.output?.base_model ?? null,
-    thumbnailUrl: payload.output?.rendered_image ?? null,
+      payload.output?.model_url ??
+      payload.output?.pbr_model_url ??
+      payload.output?.base_model_url ??
+      null,
+    thumbnailUrl: payload.output?.rendered_image_url ?? null,
   };
 }
 
@@ -106,11 +115,13 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 
 /** Starts an image-to-3D job from a publicly reachable photo URL. */
 export async function createImageToModelTask(imageUrl: string): Promise<TripoTask> {
-  const data = await call<TripoTaskPayload>("/task", {
+  const data = await call<TripoTaskPayload>("/generation/image-to-model", {
     method: "POST",
     body: JSON.stringify({
-      type: "image_to_model",
-      file: { type: "url", url: imageUrl },
+      input: imageUrl,
+      model: (process.env.TRIPO_MODEL_VERSION ?? DEFAULT_MODEL).trim(),
+      texture: true,
+      pbr: true,
     }),
   });
   return toTask(data);
@@ -118,7 +129,7 @@ export async function createImageToModelTask(imageUrl: string): Promise<TripoTas
 
 /** Reads one job's status and, once finished, its model URLs. */
 export async function getTripoTask(taskId: string): Promise<TripoTask> {
-  const data = await call<TripoTaskPayload>(`/task/${encodeURIComponent(taskId)}`, {
+  const data = await call<TripoTaskPayload>(`/tasks/${encodeURIComponent(taskId)}`, {
     method: "GET",
   });
   return toTask(data);

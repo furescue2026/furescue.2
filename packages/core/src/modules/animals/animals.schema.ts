@@ -101,8 +101,8 @@ export const updateAnimalSchema = z.object({
   isNeutered: z.coerce.boolean().optional(),
   microchipNo: optionalText(30),
   primaryPhotoUrl: z.string().url().max(255).optional(),
-  model3dUrl: z.string().url().max(255).optional(),
-  model3dThumbnailUrl: z.string().url().max(255).optional(),
+  model3dUrl: z.string().url().max(2048).optional(),
+  model3dThumbnailUrl: z.string().url().max(2048).optional(),
   description: z.string().trim().max(10_000).optional(),
   listingStatus: z.enum(listingStatusValues).optional(),
 });

@@ -446,8 +446,8 @@ model Animal {
   intakeDate          DateTime?       @map("intake_date") @db.Date
   adoptedDate         DateTime?       @map("adopted_date") @db.Date
   primaryPhotoUrl     String?         @map("primary_photo_url") @db.VarChar(255)
-  model3dUrl          String?         @map("model_3d_url") @db.VarChar(255)
-  model3dThumbnailUrl String?         @map("model_3d_thumbnail_url") @db.VarChar(255)
+  model3dUrl          String?         @map("model_3d_url") @db.VarChar(2048)
+  model3dThumbnailUrl String?         @map("model_3d_thumbnail_url") @db.VarChar(2048)
   description         String?
 
   sourceReport Report? @relation("ReportAnimal", fields: [sourceReportId], references: [id], onDelete: SetNull)
