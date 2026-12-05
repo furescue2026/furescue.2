@@ -5,6 +5,12 @@
  * review of the application stays in the admin console.
  */
 
+import type {
+  AnimalHealthRecord,
+  AnimalHeartRate,
+  AnimalVaccination,
+} from "./animals";
+
 export type AdoptionHousingType = "house" | "apartment" | "boarding" | "other";
 
 export type ListingApplicationStatus =
@@ -42,6 +48,9 @@ export interface AdoptableAnimal {
   lifecycleStatus: string;
   listingStatus: string;
   media: Array<{ fileUrl: string }>;
+  healthRecords: AnimalHealthRecord[];
+  vaccinations: AnimalVaccination[];
+  heartRateLogs: AnimalHeartRate[];
   application: OpenAdoptionApplication | null;
 }
 

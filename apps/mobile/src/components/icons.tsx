@@ -1,7 +1,12 @@
 import type { ReactNode } from "react";
-import Svg, { Circle, Path } from "react-native-svg";
+import Svg, { Circle, Line, Path, Rect } from "react-native-svg";
 
 import { Brand } from "@/constants/theme";
+
+/**
+ * Icon shapes mirror lucide-react (the web app's icon set) so both clients
+ * render the same glyphs. Each function keeps the mobile prop API.
+ */
 
 export function GoogleMark({ size = 18 }: { size?: number }) {
   return (
@@ -55,7 +60,7 @@ export function EyeIcon({
         </>
       ) : (
         <>
-          <Path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+          <Path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
           <Circle cx="12" cy="12" r="3" />
         </>
       )}
@@ -106,8 +111,8 @@ export function ArrowUpRightIcon({
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      <Path d="M7 17 17 7" />
       <Path d="M7 7h10v10" />
+      <Path d="M7 17 17 7" />
     </Svg>
   );
 }
@@ -120,19 +125,10 @@ export function BellIcon({
   color?: string;
 }) {
   return (
-    <Svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={1.7}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <Path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-      <Path d="M13.73 21a2 2 0 0 1-3.46 0" />
-    </Svg>
+    <StrokeIcon size={size} color={color}>
+      <Path d="M10.268 21a2 2 0 0 0 3.464 0" />
+      <Path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />
+    </StrokeIcon>
   );
 }
 
@@ -172,9 +168,8 @@ export function HomeIcon({
 }) {
   return (
     <StrokeIcon size={size} color={color}>
-      <Path d="M3 10.5 12 3l9 7.5" />
-      <Path d="M5 9.5V21h14V9.5" />
-      <Path d="M9.5 21v-6h5v6" />
+      <Path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+      <Path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
     </StrokeIcon>
   );
 }
@@ -188,8 +183,8 @@ export function CompassIcon({
 }) {
   return (
     <StrokeIcon size={size} color={color}>
-      <Circle cx="12" cy="12" r="9" />
-      <Path d="m15.5 8.5-2 5-5 2 2-5 5-2Z" />
+      <Circle cx="12" cy="12" r="10" />
+      <Path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" />
     </StrokeIcon>
   );
 }
@@ -203,9 +198,9 @@ export function PlusCircleIcon({
 }) {
   return (
     <StrokeIcon size={size} color={color}>
-      <Circle cx="12" cy="12" r="9" />
-      <Path d="M12 8v8" />
+      <Circle cx="12" cy="12" r="10" />
       <Path d="M8 12h8" />
+      <Path d="M12 8v8" />
     </StrokeIcon>
   );
 }
@@ -219,7 +214,7 @@ export function ChatIcon({
 }) {
   return (
     <StrokeIcon size={size} color={color}>
-      <Path d="M20 14.5a2.5 2.5 0 0 1-2.5 2.5H8l-4 3v-14A2.5 2.5 0 0 1 6.5 3.5h11A2.5 2.5 0 0 1 20 6v8.5Z" />
+      <Path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" />
     </StrokeIcon>
   );
 }
@@ -233,8 +228,8 @@ export function PersonIcon({
 }) {
   return (
     <StrokeIcon size={size} color={color}>
-      <Circle cx="12" cy="8" r="3.6" />
-      <Path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
+      <Circle cx="12" cy="8" r="5" />
+      <Path d="M20 21a8 8 0 0 0-16 0" />
     </StrokeIcon>
   );
 }
@@ -247,18 +242,9 @@ export function ChevronLeftIcon({
   color?: string;
 }) {
   return (
-    <Svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={1.8}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <Path d="m15 6-6 6 6 6" />
-    </Svg>
+    <StrokeIcon size={size} color={color} strokeWidth={1.8}>
+      <Path d="m15 18-6-6 6-6" />
+    </StrokeIcon>
   );
 }
 
@@ -270,18 +256,9 @@ export function ChevronDownIcon({
   color?: string;
 }) {
   return (
-    <Svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={1.8}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
+    <StrokeIcon size={size} color={color} strokeWidth={1.8}>
       <Path d="m6 9 6 6 6-6" />
-    </Svg>
+    </StrokeIcon>
   );
 }
 
@@ -294,7 +271,7 @@ export function MapPinIcon({
 }) {
   return (
     <StrokeIcon size={size} color={color}>
-      <Path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z" />
+      <Path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
       <Circle cx="12" cy="10" r="3" />
     </StrokeIcon>
   );
@@ -309,11 +286,10 @@ export function PawIcon({
 }) {
   return (
     <StrokeIcon size={size} color={color}>
-      <Circle cx="6.5" cy="9.5" r="2" />
-      <Circle cx="11" cy="5.5" r="2" />
-      <Circle cx="15.5" cy="5.5" r="2" />
-      <Circle cx="19" cy="9.5" r="2" />
-      <Path d="M12.8 11.5c-2.3 0-4.6 2-4.6 4.3 0 1.6 1.2 2.7 2.8 2.7.9 0 1.4-.4 1.8-.4s.9.4 1.8.4c1.6 0 2.8-1.1 2.8-2.7 0-2.3-2.3-4.3-4.6-4.3Z" />
+      <Circle cx="11" cy="4" r="2" />
+      <Circle cx="18" cy="8" r="2" />
+      <Circle cx="20" cy="16" r="2" />
+      <Path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z" />
     </StrokeIcon>
   );
 }
@@ -327,7 +303,7 @@ export function PlayIcon({
 }) {
   return (
     <StrokeIcon size={size} color={color}>
-      <Path d="m9 6 9 6-9 6V6Z" />
+      <Path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />
     </StrokeIcon>
   );
 }
@@ -341,8 +317,8 @@ export function DocumentIcon({
 }) {
   return (
     <StrokeIcon size={size} color={color}>
-      <Path d="M6 3h8l4 4v14H6V3Z" />
-      <Path d="M14 3v4h4" />
+      <Path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
+      <Path d="M14 2v5a1 1 0 0 0 1 1h5" />
     </StrokeIcon>
   );
 }
@@ -356,8 +332,8 @@ export function BookIcon({
 }) {
   return (
     <StrokeIcon size={size} color={color}>
-      <Path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5V5.5Z" />
-      <Path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5Z" />
+      <Path d="M12 5v16" />
+      <Path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z" />
     </StrokeIcon>
   );
 }
@@ -371,10 +347,10 @@ export function ExpandIcon({
 }) {
   return (
     <StrokeIcon size={size} color={color}>
-      <Path d="M9 4H4v5" />
-      <Path d="M15 4h5v5" />
-      <Path d="M9 20H4v-5" />
-      <Path d="M15 20h5v-5" />
+      <Path d="M15 3h6v6" />
+      <Path d="m21 3-7 7" />
+      <Path d="m3 21 7-7" />
+      <Path d="M9 21H3v-6" />
     </StrokeIcon>
   );
 }
@@ -388,8 +364,8 @@ export function CloseIcon({
 }) {
   return (
     <StrokeIcon size={size} color={color}>
-      <Path d="m6 6 12 12" />
       <Path d="M18 6 6 18" />
+      <Path d="m6 6 12 12" />
     </StrokeIcon>
   );
 }
@@ -403,12 +379,11 @@ export function LocateIcon({
 }) {
   return (
     <StrokeIcon size={size} color={color}>
-      <Circle cx="12" cy="12" r="6" />
-      <Circle cx="12" cy="12" r="1.6" />
-      <Path d="M12 2v3" />
-      <Path d="M12 19v3" />
-      <Path d="M2 12h3" />
-      <Path d="M19 12h3" />
+      <Line x1="2" x2="5" y1="12" y2="12" />
+      <Line x1="19" x2="22" y1="12" y2="12" />
+      <Line x1="12" x2="12" y1="2" y2="5" />
+      <Line x1="12" x2="12" y1="19" y2="22" />
+      <Circle cx="12" cy="12" r="7" />
     </StrokeIcon>
   );
 }
@@ -422,8 +397,8 @@ export function SearchIcon({
 }) {
   return (
     <StrokeIcon size={size} color={color}>
-      <Circle cx="11" cy="11" r="6.5" />
-      <Path d="m16 16 4.5 4.5" />
+      <Path d="m21 21-4.34-4.34" />
+      <Circle cx="11" cy="11" r="8" />
     </StrokeIcon>
   );
 }
@@ -437,8 +412,8 @@ export function SendIcon({
 }) {
   return (
     <StrokeIcon size={size} color={color}>
-      <Path d="M21 3 10 14" />
-      <Path d="M21 3 14.5 21 10 14 3 9.5 21 3Z" />
+      <Path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" />
+      <Path d="m21.854 2.147-10.94 10.939" />
     </StrokeIcon>
   );
 }
@@ -452,7 +427,7 @@ export function PaperclipIcon({
 }) {
   return (
     <StrokeIcon size={size} color={color}>
-      <Path d="M21 11.5 12.5 20a5 5 0 0 1-7-7l8-8a3.3 3.3 0 0 1 4.7 4.7l-8 8a1.7 1.7 0 0 1-2.4-2.4l7-7" />
+      <Path d="m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551" />
     </StrokeIcon>
   );
 }
@@ -466,8 +441,8 @@ export function PencilIcon({
 }) {
   return (
     <StrokeIcon size={size} color={color}>
-      <Path d="M12 20h9" />
-      <Path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+      <Path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" />
+      <Path d="m15 5 4 4" />
     </StrokeIcon>
   );
 }
@@ -481,10 +456,10 @@ export function ChartIcon({
 }) {
   return (
     <StrokeIcon size={size} color={color}>
-      <Path d="M4 20V10" />
-      <Path d="M10 20V4" />
-      <Path d="M16 20v-6" />
-      <Path d="M22 20H2" />
+      <Path d="M3 3v16a2 2 0 0 0 2 2h16" />
+      <Path d="M18 17V9" />
+      <Path d="M13 17V5" />
+      <Path d="M8 17v-3" />
     </StrokeIcon>
   );
 }
@@ -498,7 +473,7 @@ export function PhoneIcon({
 }) {
   return (
     <StrokeIcon size={size} color={color}>
-      <Path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 10a16 16 0 0 0 6 6l1.4-1.4a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z" />
+      <Path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384" />
     </StrokeIcon>
   );
 }
@@ -512,8 +487,8 @@ export function MailIcon({
 }) {
   return (
     <StrokeIcon size={size} color={color}>
-      <Path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" />
-      <Path d="m3 7 9 6 9-6" />
+      <Rect x="2" y="4" width="20" height="16" rx="2" />
+      <Path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" />
     </StrokeIcon>
   );
 }
@@ -527,8 +502,8 @@ export function LockIcon({
 }) {
   return (
     <StrokeIcon size={size} color={color}>
-      <Path d="M6 10V7a6 6 0 0 1 12 0v3" />
-      <Path d="M5 10h14v10H5Z" />
+      <Rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+      <Path d="M7 11V7a5 5 0 0 1 10 0v4" />
     </StrokeIcon>
   );
 }
@@ -542,8 +517,8 @@ export function ShieldIcon({
 }) {
   return (
     <StrokeIcon size={size} color={color}>
-      <Path d="M12 3 4.5 6v5.5c0 4.6 3.2 8 7.5 9.5 4.3-1.5 7.5-4.9 7.5-9.5V6Z" />
-      <Path d="m8.5 12 2.5 2.5 4.5-4.5" />
+      <Path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+      <Path d="m9 12 2 2 4-4" />
     </StrokeIcon>
   );
 }
@@ -557,10 +532,16 @@ export function CalendarIcon({
 }) {
   return (
     <StrokeIcon size={size} color={color}>
-      <Path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" />
-      <Path d="M8 3v4" />
-      <Path d="M16 3v4" />
-      <Path d="M4 10h16" />
+      <Path d="M8 2v3" />
+      <Path d="M16 2v3" />
+      <Rect x="3" y="3" width="18" height="18" rx="2" />
+      <Path d="M3 9h18" />
+      <Path d="M8 13h.01" />
+      <Path d="M12 13h.01" />
+      <Path d="M16 13h.01" />
+      <Path d="M8 17h.01" />
+      <Path d="M12 17h.01" />
+      <Path d="M16 17h.01" />
     </StrokeIcon>
   );
 }
@@ -574,10 +555,11 @@ export function PaletteIcon({
 }) {
   return (
     <StrokeIcon size={size} color={color}>
-      <Path d="M12 3a9 9 0 1 0 0 18 2 2 0 0 0 1.6-3.2 2 2 0 0 1 1.6-3.2H18a3 3 0 0 0 3-3A9 9 0 0 0 12 3Z" />
-      <Circle cx="7.5" cy="10.5" r="1" />
-      <Circle cx="10.5" cy="7" r="1" />
-      <Circle cx="15" cy="8" r="1" />
+      <Path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z" />
+      <Circle cx="13.5" cy="6.5" r="0.5" fill={color} />
+      <Circle cx="17.5" cy="10.5" r="0.5" fill={color} />
+      <Circle cx="6.5" cy="12.5" r="0.5" fill={color} />
+      <Circle cx="8.5" cy="7.5" r="0.5" fill={color} />
     </StrokeIcon>
   );
 }

@@ -130,6 +130,42 @@ export class AdoptionsService {
           orderBy: { sortOrder: "asc" },
           select: { fileUrl: true },
         },
+        healthRecords: {
+          orderBy: { recordDate: "desc" },
+          select: {
+            id: true,
+            recordType: true,
+            recordDate: true,
+            diagnosis: true,
+            treatment: true,
+            medication: true,
+            weightKg: true,
+            followUpDate: true,
+            remarks: true,
+          },
+        },
+        vaccinations: {
+          orderBy: { dateGiven: "desc" },
+          select: {
+            id: true,
+            vaccineName: true,
+            doseNumber: true,
+            dateGiven: true,
+            nextDueDate: true,
+            status: true,
+          },
+        },
+        heartRateLogs: {
+          orderBy: { measuredAt: "desc" },
+          select: {
+            id: true,
+            heartRateBpm: true,
+            measurementContext: true,
+            measuredAt: true,
+            isFlagged: true,
+            notes: true,
+          },
+        },
       },
     });
 

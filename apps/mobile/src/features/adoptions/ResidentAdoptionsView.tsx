@@ -31,6 +31,10 @@ import { useCommunityViewModel } from "@/features/community/useCommunityViewMode
 
 import { AdoptionApplySheet } from "./AdoptionApplySheet";
 import {
+  AnimalDetailSheet,
+  PostDetailSheet,
+} from "./AdoptionDetailSheets";
+import {
   adoptableAge,
   adoptableName,
   adoptablePhoto,
@@ -80,6 +84,8 @@ export function ResidentAdoptionsView() {
   const [source, setSource] = useState<AdoptionSource>("vet");
   const [selected, setSelected] = useState<AdoptableAnimal | null>(null);
   const [viewer, setViewer] = useState<AdoptableAnimal | null>(null);
+  const [detailAnimal, setDetailAnimal] = useState<AdoptableAnimal | null>(null);
+  const [detailPost, setDetailPost] = useState<CommunityPost | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -188,6 +194,7 @@ export function ResidentAdoptionsView() {
               onReload={() => void reload()}
               onApply={openApplication}
               onView3d={setViewer}
+              onOpen={setDetailAnimal}
             />
           ) : (
             <FeedSection
@@ -196,6 +203,7 @@ export function ResidentAdoptionsView() {
               loading={feedLoading}
               error={feedError}
               onReload={() => void reloadFeed()}
+              onOpen={setDetailPost}
             />
           )}
         </ScrollView>
@@ -230,6 +238,29 @@ export function ResidentAdoptionsView() {
         title={viewer ? adoptableName(viewer) : "3D model"}
         onClose={() => setViewer(null)}
       />
+
+      <AnimalDetailSheet
+        animal={detailAnimal}
+        onClose={() => setDetailAnimal(null)}
+        onApply={(animal) => {
+          setDetailAnimal(null);
+          openApplication(animal);
+        }}
+        onView3d={(animal) => {
+          setDetailAnimal(null);
+          setViewer(animal);
+        }}
+      />
+
+      <PostDetailSheet
+        post={detailPost}
+        isOwn={Boolean(
+          detailPost &&
+            currentUserId &&
+            detailPost.postedBy?.id === currentUserId,
+        )}
+        onClose={() => setDetailPost(null)}
+      />
     </View>
   );
 }
@@ -242,6 +273,7 @@ function VetSection({
   onReload,
   onApply,
   onView3d,
+  onOpen,
 }: {
   animals: AdoptableAnimal[];
   loading: boolean;
@@ -250,6 +282,7 @@ function VetSection({
   onReload: () => void;
   onApply: (animal: AdoptableAnimal) => void;
   onView3d: (animal: AdoptableAnimal) => void;
+  onOpen: (animal: AdoptableAnimal) => void;
 }) {
   return (
     <>
@@ -282,6 +315,7 @@ function VetSection({
               key={animal.id}
               animal={animal}
               onApply={() => onApply(animal)}
+              onOpen={() => onOpen(animal)}
               onView3d={animal.model3dUrl ? () => onView3d(animal) : undefined}
             />
           ))}
@@ -297,12 +331,14 @@ function FeedSection({
   loading,
   error,
   onReload,
+  onOpen,
 }: {
   posts: CommunityPost[];
   currentUserId: string | null;
   loading: boolean;
   error: string | null;
   onReload: () => void;
+  onOpen: (post: CommunityPost) => void;
 }) {
   return (
     <>
@@ -328,6 +364,7 @@ function FeedSection({
               key={post.id}
               post={post}
               isOwn={Boolean(currentUserId && post.postedBy?.id === currentUserId)}
+              onOpen={() => onOpen(post)}
             />
           ))}
         </View>
@@ -339,10 +376,12 @@ function FeedSection({
 function AdoptableCard({
   animal,
   onApply,
+  onOpen,
   onView3d,
 }: {
   animal: AdoptableAnimal;
   onApply: () => void;
+  onOpen: () => void;
   onView3d?: () => void;
 }) {
   const photo = adoptablePhoto(animal);
@@ -355,7 +394,12 @@ function AdoptableCard({
 
   return (
     <View style={styles.card}>
-      <View style={styles.cardTop}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`View full details for ${adoptableName(animal)}`}
+        onPress={onOpen}
+        style={({ pressed }) => [styles.cardTop, pressed && styles.pressed]}
+      >
         {photo ? (
           <Image source={{ uri: photo }} style={styles.photo} resizeMode="cover" />
         ) : (
@@ -378,7 +422,7 @@ function AdoptableCard({
             </Text>
           ) : null}
         </View>
-      </View>
+      </Pressable>
 
       {animal.description ? (
         <Text style={styles.cardDescription} numberOfLines={3}>
@@ -423,9 +467,11 @@ function AdoptableCard({
 function FeedAdoptionCard({
   post,
   isOwn,
+  onOpen,
 }: {
   post: CommunityPost;
   isOwn: boolean;
+  onOpen: () => void;
 }) {
   const router = useRouter();
   const photo = postPhoto(post);
@@ -439,7 +485,12 @@ function FeedAdoptionCard({
 
   return (
     <View style={styles.card}>
-      <View style={styles.cardTop}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`View full details for ${postTitle(post)}`}
+        onPress={onOpen}
+        style={({ pressed }) => [styles.cardTop, pressed && styles.pressed]}
+      >
         {photo ? (
           <Image source={{ uri: photo }} style={styles.photo} resizeMode="cover" />
         ) : (
@@ -465,7 +516,7 @@ function FeedAdoptionCard({
             </Text>
           </View>
         </View>
-      </View>
+      </Pressable>
 
       {post.description ? (
         <Text style={styles.cardDescription} numberOfLines={3}>
