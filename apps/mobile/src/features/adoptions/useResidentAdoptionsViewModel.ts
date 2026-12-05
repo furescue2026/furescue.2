@@ -104,6 +104,7 @@ export function useResidentAdoptionsViewModel(
   );
 
   const clearNotice = useCallback(() => setNotice(null), []);
+  const clearSubmitError = useCallback(() => setSubmitError(null), []);
 
   const { refreshing, refresh } = useLiveRefresh(load, {
     onError: (cause) =>
@@ -121,6 +122,7 @@ export function useResidentAdoptionsViewModel(
     submitError,
     notice,
     clearNotice,
+    clearSubmitError,
     uploadValidId,
     apply,
   };

@@ -69,6 +69,7 @@ export function ResidentAdoptionsView() {
     submitError,
     notice,
     clearNotice,
+    clearSubmitError,
     uploadValidId,
     apply,
   } = useResidentAdoptionsViewModel();
@@ -96,6 +97,7 @@ export function ResidentAdoptionsView() {
 
   const openApplication = (animal: AdoptableAnimal) => {
     clearNotice();
+    clearSubmitError();
     setSelected(animal);
   };
 
@@ -191,6 +193,7 @@ export function ResidentAdoptionsView() {
               loading={loading}
               error={error}
               notice={notice}
+              submitError={submitError}
               onReload={() => void reload()}
               onApply={openApplication}
               onView3d={setViewer}
@@ -270,6 +273,7 @@ function VetSection({
   loading,
   error,
   notice,
+  submitError,
   onReload,
   onApply,
   onView3d,
@@ -279,6 +283,7 @@ function VetSection({
   loading: boolean;
   error: string | null;
   notice: string | null;
+  submitError: string | null;
   onReload: () => void;
   onApply: (animal: AdoptableAnimal) => void;
   onView3d: (animal: AdoptableAnimal) => void;
@@ -290,6 +295,14 @@ function VetSection({
         <View style={styles.notice}>
           <CheckIcon size={14} color={Brand.forest} />
           <Text style={styles.noticeText}>{notice}</Text>
+        </View>
+      ) : null}
+
+      {submitError ? (
+        <View style={[styles.notice, styles.noticeError]}>
+          <Text style={[styles.noticeText, styles.noticeErrorText]}>
+            {submitError}
+          </Text>
         </View>
       ) : null}
 
@@ -703,6 +716,12 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     lineHeight: 17,
     color: Brand.forest,
+  },
+  noticeError: {
+    backgroundColor: "rgba(180,70,47,0.10)",
+  },
+  noticeErrorText: {
+    color: "#B4462F",
   },
   list: { gap: 14 },
   card: {

@@ -127,7 +127,7 @@ export function AdoptionApplySheet({
     }
   };
 
-  const submit = async () => {
+  const submit = () => {
     if (!animal) return;
 
     if (uploading) {
@@ -141,8 +141,10 @@ export function AdoptionApplySheet({
       return;
     }
 
-    const created = await onSubmit(adoptionDraftToInput(animal.id, draft));
-    if (created) onClose();
+    // Close right away so the form never blocks on the network; the result
+    // surfaces as a notice/error banner on the adoption screen.
+    onClose();
+    void onSubmit(adoptionDraftToInput(animal.id, draft));
   };
 
   return (

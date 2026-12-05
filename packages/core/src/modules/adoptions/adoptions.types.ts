@@ -2,7 +2,7 @@ import type { Prisma } from "../../generated/prisma/client.ts";
 import type { AdoptionStatus, HousingType } from "../../generated/prisma/enums.ts";
 
 export const ADOPTION_STATUS_TRANSITIONS: Record<AdoptionStatus, readonly AdoptionStatus[]> = {
-  submitted: ["under_review", "withdrawn"],
+  submitted: ["under_review", "rejected", "withdrawn"],
   under_review: ["interview_scheduled", "approved", "rejected", "withdrawn"],
   interview_scheduled: ["interview_scheduled", "approved", "rejected", "withdrawn"],
   approved: ["completed"],
