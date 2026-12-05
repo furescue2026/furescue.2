@@ -2,8 +2,10 @@ import { NextResponse } from "next/server";
 
 import { readSession } from "@/lib/auth/session";
 import {
-  imageExtension,
+  isVideoType,
   MAX_IMAGE_BYTES,
+  MAX_VIDEO_BYTES,
+  mediaExtension,
   storeImage,
 } from "@/lib/storage/image-upload";
 
@@ -14,7 +16,7 @@ function error(message: string, status: number) {
   );
 }
 
-/** Stores one adoption-post photo for any signed-in user. */
+/** Stores one uploaded photo or video for any signed-in user. */
 export async function POST(request: Request) {
   const session = await readSession();
   if (!session) {
@@ -26,15 +28,24 @@ export async function POST(request: Request) {
 
   const form = await request.formData().catch(() => null);
   const file = form?.get("file");
-  if (!(file instanceof File)) return error("Choose an image to upload", 400);
+  if (!(file instanceof File)) return error("Choose an image or video to upload", 400);
 
-  const extension = imageExtension(file.type);
+  const extension = mediaExtension(file.type);
   if (!extension) {
-    return error("Only JPG, PNG, or WebP images are supported", 400);
+    return error(
+      "Only JPG, PNG, WebP images or MP4, WebM, MOV videos are supported",
+      400,
+    );
   }
-  if (file.size === 0) return error("The selected image is empty", 400);
-  if (file.size > MAX_IMAGE_BYTES) {
-    return error("Images must be 5 MB or smaller", 400);
+  if (file.size === 0) return error("The selected file is empty", 400);
+
+  const video = isVideoType(file.type);
+  const limit = video ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
+  if (file.size > limit) {
+    return error(
+      video ? "Videos must be 50 MB or smaller" : "Images must be 5 MB or smaller",
+      400,
+    );
   }
 
   try {

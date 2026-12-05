@@ -5,7 +5,7 @@ import { authRepository, reportSubmissionDataSource } from "@/data";
 import type { ReportSubmissionDataSource } from "@/data";
 import type { Barangay } from "@/domain/auth";
 import type { AuthRepository } from "@/domain/ports";
-import { MAX_REPORT_PHOTOS } from "@/domain/report-submission";
+import { MAX_REPORT_PHOTOS, reportMediaTypeFromUrl } from "@/domain/report-submission";
 import type {
   Coordinates,
   CreatedReport,
@@ -110,7 +110,7 @@ export function useReportViewModel(
         setPhotoError(
           cause instanceof Error
             ? cause.message
-            : "We couldn't upload that photo.",
+            : "We couldn't upload that file.",
         );
       } finally {
         setUploadingPhotos(false);
@@ -130,7 +130,7 @@ export function useReportViewModel(
         return null;
       }
       if (uploadingPhotos) {
-        setError("Please wait for your photos to finish uploading.");
+        setError("Please wait for your attachments to finish uploading.");
         return null;
       }
 
@@ -142,7 +142,10 @@ export function useReportViewModel(
           ...draft,
           latitude: coordinates.latitude,
           longitude: coordinates.longitude,
-          media: photos.map((url) => ({ mediaType: "photo", fileUrl: url })),
+          media: photos.map((url) => ({
+            mediaType: reportMediaTypeFromUrl(url),
+            fileUrl: url,
+          })),
         });
         setCreated(result);
         return result;

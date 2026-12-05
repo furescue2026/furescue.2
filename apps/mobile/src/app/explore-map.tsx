@@ -1,4 +1,5 @@
 import * as Location from "expo-location";
+import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useMemo, useRef, useState } from "react";
 import {
@@ -18,7 +19,6 @@ import {
 import { Skeleton } from "@/components/skeleton";
 import { Brand, FontFamily } from "@/constants/theme";
 import {
-  buildReportDensity,
   REPORT_STATUS_META,
   REPORT_STATUS_ORDER,
   type ReportMapMarker,
@@ -71,8 +71,6 @@ export default function ExploreMapScreen() {
       })),
     [visible],
   );
-
-  const hotSpots = useMemo(() => buildReportDensity(visible).length, [visible]);
 
   const locateMe = async () => {
     if (locating) return;
@@ -168,12 +166,12 @@ export default function ExploreMapScreen() {
 
           <View style={styles.modeToggle}>
             <ModeOption
-              label="Dots"
+              label="Map"
               active={mode === "pins"}
               onPress={() => setMode("pins")}
             />
             <ModeOption
-              label="Heatmap"
+              label="Heat map"
               active={mode === "heatmap"}
               onPress={() => setMode("heatmap")}
             />
@@ -217,8 +215,7 @@ export default function ExploreMapScreen() {
             <LegendSkeleton bottom={Math.max(insets.bottom, 12)} />
           ) : mode === "heatmap" ? (
             <HeatLegend
-              total={counts.total}
-              spots={hotSpots}
+              total={visible.length}
               bottom={Math.max(insets.bottom, 12)}
             />
           ) : (
@@ -337,38 +334,32 @@ function StatusLegend({
 
 function HeatLegend({
   total,
-  spots,
   bottom,
 }: {
   total: number;
-  spots: number;
   bottom: number;
 }) {
   return (
     <View style={[styles.legend, { bottom }]}>
       <View style={styles.legendHead}>
-        <Text style={styles.legendTitle}>Report density</Text>
-        <Text style={styles.legendTotal}>
-          {spots} {spots === 1 ? "spot" : "spots"} · {total} reports
-        </Text>
+        <Text style={styles.legendTitle}>Case density</Text>
+        <Text style={styles.legendTotal}>{total} geotagged reports</Text>
       </View>
 
-      <View style={styles.heatBar}>
-        <View style={[styles.heatStop, { backgroundColor: "#5B4BC4" }]} />
-        <View style={[styles.heatStop, { backgroundColor: "#2D7FD3" }]} />
-        <View style={[styles.heatStop, { backgroundColor: "#3FBF7F" }]} />
-        <View style={[styles.heatStop, { backgroundColor: "#DDD54A" }]} />
-        <View style={[styles.heatStop, { backgroundColor: "#E23D2B" }]} />
-      </View>
+      <LinearGradient
+        colors={["#5B4BC4", "#2D7FD3", "#3FBF7F", "#C9E04A", "#F5C542", "#E23D2B"]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={styles.heatBar}
+      />
 
       <View style={styles.heatScale}>
-        <Text style={styles.heatScaleLabel}>Few reports</Text>
-        <Text style={styles.heatScaleLabel}>Packed together</Text>
+        <Text style={styles.heatScaleLabel}>Low</Text>
+        <Text style={styles.heatScaleLabel}>High</Text>
       </View>
 
       <Text style={styles.heatHint}>
-        Colour and moving waves show how many reports share one spot — not how
-        severe they are.
+        Heat reflects report density, not rescue severity.
       </Text>
     </View>
   );
@@ -742,14 +733,9 @@ const styles = StyleSheet.create({
     color: Brand.ink55,
   },
   heatBar: {
-    flexDirection: "row",
     height: 8,
     borderRadius: 999,
     overflow: "hidden",
-    gap: 2,
-  },
-  heatStop: {
-    flex: 1,
   },
   heatScale: {
     marginTop: 6,

@@ -1,32 +1,35 @@
 import { useFocusEffect, useRouter, type Href } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
-import Animated, {
-  FadeIn,
-  FadeOut,
-  LinearTransition,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
+import { useCallback, useMemo, useState } from "react";
+import {
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
   ArrowUpRightIcon,
-  ChevronDownIcon,
-  PawIcon,
+  CloseIcon,
   PersonIcon,
+  SearchIcon,
 } from "@/components/icons";
 import { Skeleton } from "@/components/skeleton";
 import { Brand, FontFamily } from "@/constants/theme";
-import type { AssignmentStatus, RescuerAssignment } from "@/domain/rescuer";
+import {
+  withinRescuerRange,
+  type AssignmentStatus,
+  type RescuerAssignment,
+  type RescuerRange,
+} from "@/domain/rescuer";
 import {
   formatShortDate,
-  historyThread,
   speciesLabel,
   STATUS_LABEL,
   URGENCY_LABEL,
-  type HistoryThreadEntry,
 } from "@/features/rescuer/presentation";
 import { useRescuerHistoryViewModel } from "@/features/rescuer/useRescuerHistoryViewModel";
 
@@ -41,11 +44,57 @@ const STATUS_TONE: Record<AssignmentStatus, { background: string; ink: string }>
     failed: { background: "rgba(180,70,47,0.14)", ink: "#B4462F" },
   };
 
+const RANGE_OPTIONS: readonly { id: RescuerRange; label: string }[] = [
+  { id: "today", label: "Today" },
+  { id: "week", label: "Week" },
+  { id: "month", label: "Month" },
+];
+
+const URGENCY_TONE: Record<
+  RescuerAssignment["urgency"],
+  { background: string; ink: string }
+> = {
+  critical: { background: "rgba(194,69,48,0.11)", ink: "#C24530" },
+  high: { background: "rgba(164,100,18,0.13)", ink: "#A46412" },
+  medium: { background: "rgba(47,125,85,0.13)", ink: "#2F7D55" },
+  low: { background: "rgba(76,95,199,0.11)", ink: "#4C5FC7" },
+};
+
 export default function HistoryScreen() {
   const router = useRouter();
   const { history, loading, refreshing, refresh, error, reload } =
     useRescuerHistoryViewModel();
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [range, setRange] = useState<RescuerRange>("today");
+  const [query, setQuery] = useState("");
+
+  const normalizedQuery = query.trim().toLowerCase();
+
+  const entries = useMemo(() => {
+    if (!history) return [];
+
+    return history.groups
+      .flatMap((group) => group.entries)
+      .filter((entry) =>
+        withinRescuerRange(entry.completedAt ?? entry.assignedAt, range),
+      )
+      .filter(
+        (entry) =>
+          !normalizedQuery ||
+          [
+            entry.reportCode,
+            entry.description,
+            entry.barangay ?? "",
+            entry.landmark ?? "",
+            entry.species,
+            entry.reporter ?? "",
+            entry.assignedBy ?? "",
+            STATUS_LABEL[entry.status],
+          ]
+            .join(" ")
+            .toLowerCase()
+            .includes(normalizedQuery),
+      );
+  }, [history, normalizedQuery, range]);
 
   useFocusEffect(
     useCallback(() => {
@@ -76,6 +125,33 @@ export default function HistoryScreen() {
             <Text style={styles.headerTitle}>History</Text>
           </View>
 
+          <RangeTabs range={range} onChange={setRange} />
+
+          <View style={styles.searchBox}>
+            <SearchIcon size={18} color={Brand.ink55} />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search code, animal, barangay, landmark"
+              placeholderTextColor={Brand.ink55}
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="search"
+              style={styles.searchInput}
+            />
+            {query.length > 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Clear search"
+                hitSlop={10}
+                onPress={() => setQuery("")}
+                style={({ pressed }) => pressed && styles.pressed}
+              >
+                <CloseIcon size={14} color={Brand.ink55} />
+              </Pressable>
+            ) : null}
+          </View>
+
           {error ? <Text style={styles.error}>{error}</Text> : null}
 
           {loading ? (
@@ -88,40 +164,27 @@ export default function HistoryScreen() {
                 <HistoryCardSkeleton key={index} />
               ))}
             </View>
-          ) : history && history.total > 0 ? (
-            <>
-              {history.groups.map((group) => (
-                <View key={group.key}>
-                  <View style={styles.groupHeader}>
-                    <Text style={styles.groupLabel}>{group.label}</Text>
-                    <Text style={styles.groupMeta}>
-                      {group.entries.length} reports
-                    </Text>
-                  </View>
-                  <View style={styles.list}>
-                    {group.entries.map((entry) => (
-                      <HistoryCard
-                        key={entry.id}
-                        entry={entry}
-                        expanded={expandedId === entry.id}
-                        onToggle={() =>
-                          setExpandedId((current) =>
-                            current === entry.id ? null : entry.id,
-                          )
-                        }
-                        onOpen={openAssignment}
-                      />
-                    ))}
-                  </View>
-                </View>
+          ) : entries.length > 0 ? (
+            <View style={styles.list}>
+              {entries.map((entry) => (
+                <HistoryCard
+                  key={entry.id}
+                  entry={entry}
+                  onOpen={openAssignment}
+                />
               ))}
-            </>
+            </View>
           ) : (
             <View style={styles.emptyCard}>
-              <Text style={styles.emptyTitle}>No history yet</Text>
+              <Text style={styles.emptyTitle}>
+                {history && history.total > 0
+                  ? "No matching reports"
+                  : "No history yet"}
+              </Text>
               <Text style={styles.emptyBody}>
-                Accepted, in-progress, completed, failed, and declined rescues
-                will appear here as collapsible report records.
+                {history && history.total > 0
+                  ? `Nothing in your history matches "${query.trim()}". Try a code, animal, barangay, or landmark.`
+                  : "Accepted, in-progress, completed, failed, and declined rescues will appear here as report records."}
               </Text>
             </View>
           )}
@@ -131,25 +194,63 @@ export default function HistoryScreen() {
   );
 }
 
+function RangeTabs({
+  range,
+  onChange,
+}: {
+  range: RescuerRange;
+  onChange: (range: RescuerRange) => void;
+}) {
+  return (
+    <View style={styles.rangeTabs}>
+      {RANGE_OPTIONS.map((option) => {
+        const active = option.id === range;
+        return (
+          <Pressable
+            key={option.id}
+            accessibilityRole="button"
+            accessibilityState={{ selected: active }}
+            onPress={() => onChange(option.id)}
+            style={({ pressed }) => [
+              styles.rangeTab,
+              active && styles.rangeTabActive,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text
+              style={[styles.rangeTabText, active && styles.rangeTabTextActive]}
+            >
+              {option.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 function HistoryCardSkeleton() {
   return (
     <View style={styles.card}>
-      <View style={styles.cardHead}>
-        <View style={styles.cardBody}>
-          <View style={styles.cardTop}>
-            <Skeleton width={92} height={10} borderRadius={4} />
-            <Skeleton width={68} height={22} borderRadius={999} />
-          </View>
-          <Skeleton
-            width="94%"
-            height={13}
-            borderRadius={6}
-            style={styles.skeletonDescription}
-          />
-          <Skeleton width="62%" height={11} borderRadius={5} style={styles.skeletonMeta} />
-          <Skeleton width="48%" height={10} borderRadius={4} style={styles.skeletonReporter} />
+      <View style={styles.skeletonBanner}>
+        <View style={styles.skeletonBannerRow}>
+          <Skeleton width={92} height={10} borderRadius={4} />
+          <Skeleton width={68} height={22} borderRadius={999} />
         </View>
-        <Skeleton width={16} height={16} borderRadius={8} />
+        <Skeleton width={104} height={12} borderRadius={5} />
+      </View>
+      <View style={styles.cardBody}>
+        <Skeleton width="94%" height={13} borderRadius={6} />
+        <Skeleton
+          width="62%"
+          height={11}
+          borderRadius={5}
+          style={styles.skeletonMeta}
+        />
+      </View>
+      <View style={styles.cardFooter}>
+        <Skeleton width={78} height={9} borderRadius={4} />
+        <Skeleton width={92} height={28} borderRadius={999} />
       </View>
     </View>
   );
@@ -157,193 +258,86 @@ function HistoryCardSkeleton() {
 
 function HistoryCard({
   entry,
-  expanded,
-  onToggle,
   onOpen,
 }: {
   entry: RescuerAssignment;
-  expanded: boolean;
-  onToggle: () => void;
   onOpen: (id: string) => void;
 }) {
   const tone = STATUS_TONE[entry.status];
-  const rotation = useSharedValue(expanded ? 1 : 0);
-
-  useEffect(() => {
-    rotation.value = withTiming(expanded ? 1 : 0, { duration: 220 });
-  }, [expanded, rotation]);
-
-  const chevronStyle = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${rotation.value * 180}deg` }],
-  }));
+  const urgency = URGENCY_TONE[entry.urgency];
+  const closedAt = entry.completedAt ?? entry.assignedAt;
 
   return (
-    <Animated.View
-      style={[styles.card, expanded && styles.cardExpanded]}
-      layout={LinearTransition.springify().damping(18).stiffness(180)}
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${entry.reportCode}, ${STATUS_LABEL[entry.status]}, ${entry.description}`}
+      onPress={() => onOpen(entry.id)}
+      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded }}
-        onPress={onToggle}
-        style={({ pressed }) => [styles.cardHead, pressed && styles.pressed]}
-      >
-        <View style={styles.cardBody}>
-          <View style={styles.cardTop}>
-            <Text style={styles.code}>{entry.reportCode}</Text>
+      <View style={[styles.cardBanner, { backgroundColor: urgency.background }]}>
+        <View style={styles.bannerRow}>
+          <View style={styles.bannerPriority}>
             <View
-              style={[styles.statusChip, { backgroundColor: tone.background }]}
-            >
-              <View style={[styles.statusDot, { backgroundColor: tone.ink }]} />
-              <Text style={[styles.statusText, { color: tone.ink }]}>
-                {STATUS_LABEL[entry.status]}
-              </Text>
-            </View>
+              style={[styles.urgencyDot, { backgroundColor: urgency.ink }]}
+            />
+            <Text style={[styles.bannerPriorityText, { color: urgency.ink }]}>
+              {URGENCY_LABEL[entry.urgency]} priority
+            </Text>
           </View>
 
-          <Text style={styles.description} numberOfLines={expanded ? 3 : 2}>
-            {entry.description}
-          </Text>
-
-          <Text style={styles.meta} numberOfLines={1}>
-            {speciesLabel(entry)} · {entry.barangay ?? "Unmapped"} ·{" "}
-            {formatShortDate(entry.completedAt ?? entry.assignedAt)}
-          </Text>
-
-          <View style={styles.reporterRow}>
-            <PersonIcon size={12} color={Brand.ink55} />
-            <Text style={styles.reporter} numberOfLines={1}>
-              Reported by {entry.reporter || "Anonymous"}
-              {entry.assignedBy ? ` · Assigned by ${entry.assignedBy}` : ""}
+          <View style={[styles.statusChip, styles.bannerStatusChip]}>
+            <View style={[styles.statusDot, { backgroundColor: tone.ink }]} />
+            <Text style={[styles.statusText, { color: tone.ink }]}>
+              {STATUS_LABEL[entry.status]}
             </Text>
           </View>
         </View>
 
-        <Animated.View style={[styles.chevron, chevronStyle]}>
-          <ChevronDownIcon size={16} color={Brand.ink55} />
-        </Animated.View>
-      </Pressable>
-
-      {expanded ? (
-        <Animated.View
-          entering={FadeIn.duration(220)}
-          exiting={FadeOut.duration(140)}
-        >
-          <ExpandedReport entry={entry} onOpen={onOpen} />
-        </Animated.View>
-      ) : null}
-    </Animated.View>
-  );
-}
-
-function ExpandedReport({
-  entry,
-  onOpen,
-}: {
-  entry: RescuerAssignment;
-  onOpen: (id: string) => void;
-}) {
-  const thread = historyThread(entry);
-
-  return (
-    <View style={styles.detailPanel}>
-      <View style={styles.detailHeader}>
-        <Text style={styles.detailEyebrow}>Report record</Text>
-        <Text style={styles.detailMeta}>{thread.length} events</Text>
+        <Text style={styles.bannerCode}>{entry.reportCode}</Text>
       </View>
 
-      <View style={styles.factGrid}>
-        <Fact label="Urgency" value={URGENCY_LABEL[entry.urgency]} />
-        <Fact label="Species" value={speciesLabel(entry)} />
-        <Fact label="Barangay" value={entry.barangay ?? "Unmapped"} />
-        <Fact
-          label={entry.completedAt ? "Closed" : "Assigned"}
-          value={formatShortDate(entry.completedAt ?? entry.assignedAt)}
-        />
-      </View>
-
-      <View style={styles.messages}>
-        {thread.map((item, index) => (
-          <MessageRow
-            key={`${entry.id}-${index}`}
-            item={item}
-            isLast={index === thread.length - 1}
-          />
-        ))}
-      </View>
-
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => onOpen(entry.id)}
-        style={({ pressed }) => [styles.openButton, pressed && styles.pressed]}
-      >
-        <Text style={styles.openText}>Open full report</Text>
-        <ArrowUpRightIcon size={13} color={Brand.sage} />
-      </Pressable>
-    </View>
-  );
-}
-
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.fact}>
-      <Text style={styles.factLabel}>{label}</Text>
-      <Text style={styles.factValue} numberOfLines={1}>
-        {value}
-      </Text>
-    </View>
-  );
-}
-
-function MessageRow({
-  item,
-  isLast,
-}: {
-  item: HistoryThreadEntry;
-  isLast: boolean;
-}) {
-  const fromRescuer = item.actor === "rescuer";
-
-  return (
-    <View
-      style={[
-        styles.messageRow,
-        fromRescuer ? styles.messageRowRescuer : styles.messageRowSystem,
-        isLast && styles.messageRowLast,
-      ]}
-    >
-      {!fromRescuer ? (
-        <View style={styles.avatarSystem}>
-          <PawIcon size={13} color={Brand.sage} />
-        </View>
-      ) : null}
-
-      <View
-        style={[
-          styles.bubble,
-          fromRescuer ? styles.bubbleRescuer : styles.bubbleSystem,
-        ]}
-      >
-        <Text
-          style={[
-            styles.actorTag,
-            fromRescuer ? styles.actorTagRescuer : styles.actorTagSystem,
-          ]}
-        >
-          {fromRescuer ? "You" : "System"}
+      <View style={styles.cardBody}>
+        <Text style={styles.description} numberOfLines={2}>
+          {entry.description}
         </Text>
-        <Text style={styles.bubbleLabel}>{item.label}</Text>
-        {item.detail ? (
-          <Text style={styles.bubbleDetail}>{item.detail}</Text>
-        ) : null}
+
+        <View style={styles.tagRow}>
+          <View style={styles.tag}>
+            <Text style={styles.tagText}>{speciesLabel(entry)}</Text>
+          </View>
+          <View style={styles.tag}>
+            <Text style={styles.tagText} numberOfLines={1}>
+              {entry.barangay ?? "Unmapped"}
+            </Text>
+          </View>
+          <View style={styles.tag}>
+            <Text style={styles.tagText}>{formatShortDate(closedAt)}</Text>
+          </View>
+        </View>
+
+        <View style={styles.reporterRow}>
+          <PersonIcon size={12} color={Brand.ink55} />
+          <Text style={styles.reporter} numberOfLines={1}>
+            Reported by {entry.reporter || "Anonymous"}
+            {entry.assignedBy
+              ? ` · Assigned by ${entry.assignedBy}`
+              : ""}
+          </Text>
+        </View>
       </View>
 
-      {fromRescuer ? (
-        <View style={styles.avatarRescuer}>
-          <PersonIcon size={13} color={Brand.forest} />
+      <View style={styles.cardFooter}>
+        <Text style={styles.time}>
+          {entry.completedAt ? "Closed" : "Assigned"}{" "}
+          {formatShortDate(closedAt)}
+        </Text>
+
+        <View style={styles.ctaButton}>
+          <Text style={styles.ctaText}>View report</Text>
+          <ArrowUpRightIcon size={13} color={Brand.paper} />
         </View>
-      ) : null}
-    </View>
+      </View>
+    </Pressable>
   );
 }
 
@@ -373,32 +367,64 @@ const styles = StyleSheet.create({
     letterSpacing: -1,
     color: Brand.ink,
   },
+  searchBox: {
+    marginTop: 18,
+    height: 52,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: Brand.line,
+    backgroundColor: Brand.paper,
+    paddingHorizontal: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  searchInput: {
+    flex: 1,
+    paddingVertical: 0,
+    fontFamily: FontFamily.sans,
+    fontSize: 14,
+    color: Brand.ink,
+  },
+  pressed: {
+    opacity: 0.7,
+  },
   error: {
     marginTop: 14,
     fontFamily: FontFamily.medium,
     fontSize: 12,
     color: "#B4462F",
   },
-  groupHeader: {
-    marginTop: 26,
-    marginBottom: 12,
+  rangeTabs: {
+    marginTop: 16,
     flexDirection: "row",
-    alignItems: "baseline",
-    justifyContent: "space-between",
+    gap: 4,
+    padding: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: Brand.line,
+    backgroundColor: Brand.paper,
   },
-  groupLabel: {
-    fontFamily: FontFamily.medium,
-    fontSize: 14,
-    color: Brand.ink,
+  rangeTab: {
+    flex: 1,
+    height: 34,
+    borderRadius: 999,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  groupMeta: {
+  rangeTabActive: {
+    backgroundColor: Brand.forest,
+  },
+  rangeTabText: {
     fontFamily: FontFamily.medium,
-    fontSize: 10,
-    letterSpacing: 1.1,
-    textTransform: "uppercase",
-    color: Brand.ink55,
+    fontSize: 11.5,
+    color: Brand.ink70,
+  },
+  rangeTabTextActive: {
+    color: Brand.paper,
   },
   list: {
+    marginTop: 16,
     gap: 10,
   },
   card: {
@@ -407,43 +433,56 @@ const styles = StyleSheet.create({
     borderColor: Brand.line,
     backgroundColor: Brand.paper,
     overflow: "hidden",
-  },
-  cardExpanded: {
-    borderColor: "rgba(15,58,36,0.28)",
     shadowColor: "#10231A",
-    shadowOpacity: 0.1,
-    shadowRadius: 20,
+    shadowOpacity: 0.07,
+    shadowRadius: 18,
     shadowOffset: { width: 0, height: 10 },
-    elevation: 4,
+    elevation: 3,
   },
-  cardHead: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 10,
-    padding: 15,
+  cardPressed: {
+    transform: [{ scale: 0.995 }],
   },
-  cardBody: {
-    flex: 1,
+  cardBanner: {
+    paddingHorizontal: 16,
+    paddingTop: 13,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(16,36,26,0.06)",
   },
-  cardTop: {
+  bannerRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 8,
+    gap: 10,
   },
-  code: {
-    flexShrink: 1,
+  bannerPriority: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  bannerPriorityText: {
     fontFamily: FontFamily.medium,
-    fontSize: 10.5,
-    letterSpacing: 0.7,
-    color: Brand.ink55,
+    fontSize: 9.5,
+    letterSpacing: 0.9,
+    textTransform: "uppercase",
+  },
+  bannerStatusChip: {
+    backgroundColor: "rgba(255,255,255,0.82)",
+  },
+  bannerCode: {
+    marginTop: 8,
+    fontFamily: FontFamily.medium,
+    fontSize: 12,
+    letterSpacing: 1,
+    color: Brand.ink70,
   },
   statusChip: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    height: 22,
-    paddingHorizontal: 9,
+    height: 24,
+    paddingHorizontal: 10,
     borderRadius: 999,
   },
   statusDot: {
@@ -453,29 +492,44 @@ const styles = StyleSheet.create({
   },
   statusText: {
     fontFamily: FontFamily.medium,
-    fontSize: 9,
-    letterSpacing: 0.7,
+    fontSize: 9.5,
+    letterSpacing: 0.8,
     textTransform: "uppercase",
   },
+  cardBody: {
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 14,
+  },
   description: {
-    marginTop: 8,
-    fontFamily: FontFamily.medium,
-    fontSize: 14.5,
-    lineHeight: 20,
+    fontFamily: FontFamily.semibold,
+    fontSize: 16,
+    lineHeight: 22,
     letterSpacing: -0.2,
     color: Brand.ink,
   },
-  meta: {
-    marginTop: 6,
-    fontFamily: FontFamily.sans,
-    fontSize: 11.5,
-    color: Brand.ink55,
+  tagRow: {
+    marginTop: 10,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+  },
+  tag: {
+    borderRadius: 999,
+    backgroundColor: "rgba(16,36,26,0.05)",
+    paddingVertical: 4,
+    paddingHorizontal: 9,
+  },
+  tagText: {
+    fontFamily: FontFamily.medium,
+    fontSize: 10.5,
+    color: Brand.ink70,
   },
   reporterRow: {
-    marginTop: 7,
+    marginTop: 10,
     flexDirection: "row",
     alignItems: "center",
-    gap: 5,
+    gap: 6,
   },
   reporter: {
     flex: 1,
@@ -483,168 +537,39 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: Brand.ink55,
   },
-  chevron: {
-    marginTop: 3,
+  urgencyDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
-  detailPanel: {
-    marginHorizontal: 10,
-    marginBottom: 10,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.10)",
-    backgroundColor: Brand.forest,
-    padding: 15,
-  },
-  detailHeader: {
+  cardFooter: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: Brand.line,
     flexDirection: "row",
-    alignItems: "baseline",
+    alignItems: "center",
     justifyContent: "space-between",
     gap: 10,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(255,255,255,0.10)",
   },
-  detailEyebrow: {
+  time: {
     fontFamily: FontFamily.medium,
-    fontSize: 10.5,
-    letterSpacing: 1,
-    textTransform: "uppercase",
-    color: Brand.sage,
+    fontSize: 10,
+    color: Brand.ink55,
   },
-  detailMeta: {
-    fontFamily: FontFamily.medium,
-    fontSize: 9.5,
-    letterSpacing: 0.7,
-    textTransform: "uppercase",
-    color: "rgba(255,255,255,0.45)",
-  },
-  factGrid: {
-    marginTop: 12,
+  ctaButton: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    rowGap: 10,
-    columnGap: 10,
-  },
-  fact: {
-    width: "47%",
-    minWidth: 105,
-  },
-  factLabel: {
-    fontFamily: FontFamily.medium,
-    fontSize: 8.5,
-    letterSpacing: 1,
-    textTransform: "uppercase",
-    color: "rgba(255,255,255,0.40)",
-  },
-  factValue: {
-    marginTop: 3,
-    fontFamily: FontFamily.medium,
-    fontSize: 12,
-    color: Brand.paper,
-  },
-  messages: {
-    marginTop: 14,
-    paddingTop: 14,
-    borderTopWidth: 1,
-    borderTopColor: "rgba(255,255,255,0.10)",
-    gap: 9,
-  },
-  messageRow: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    gap: 8,
-    maxWidth: "100%",
-  },
-  messageRowSystem: {
-    justifyContent: "flex-start",
-  },
-  messageRowRescuer: {
-    justifyContent: "flex-end",
-  },
-  messageRowLast: {
-    marginBottom: 0,
-  },
-  avatarSystem: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
     alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(185,220,196,0.12)",
-    borderWidth: 1,
-    borderColor: "rgba(185,220,196,0.20)",
-  },
-  avatarRescuer: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: Brand.sage,
-  },
-  bubble: {
-    maxWidth: "82%",
-    borderRadius: 15,
-    paddingVertical: 9,
-    paddingHorizontal: 11,
-    borderWidth: 1,
-  },
-  bubbleSystem: {
-    backgroundColor: "rgba(255,255,255,0.06)",
-    borderColor: "rgba(255,255,255,0.10)",
-    borderBottomLeftRadius: 5,
-  },
-  bubbleRescuer: {
-    backgroundColor: "rgba(185,220,196,0.13)",
-    borderColor: "rgba(185,220,196,0.26)",
-    borderBottomRightRadius: 5,
-  },
-  actorTag: {
-    fontFamily: FontFamily.medium,
-    fontSize: 8,
-    letterSpacing: 1.1,
-    textTransform: "uppercase",
-    marginBottom: 3,
-  },
-  actorTagSystem: {
-    color: Brand.sage,
-  },
-  actorTagRescuer: {
-    color: "#d8f3e1",
-    textAlign: "right",
-  },
-  bubbleLabel: {
-    fontFamily: FontFamily.medium,
-    fontSize: 12,
-    lineHeight: 17,
-    color: Brand.paper,
-  },
-  bubbleDetail: {
-    marginTop: 3,
-    fontFamily: FontFamily.sans,
-    fontSize: 11,
-    lineHeight: 15,
-    color: "rgba(255,255,255,0.58)",
-  },
-  openButton: {
-    marginTop: 14,
-    height: 40,
+    gap: 5,
+    height: 32,
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "rgba(185,220,196,0.24)",
-    backgroundColor: "rgba(185,220,196,0.10)",
-    paddingHorizontal: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    backgroundColor: Brand.forest,
+    paddingHorizontal: 13,
   },
-  openText: {
+  ctaText: {
     fontFamily: FontFamily.medium,
-    fontSize: 12,
-    color: Brand.sage,
-  },
-  pressed: {
-    opacity: 0.7,
+    fontSize: 11.5,
+    color: Brand.paper,
   },
   emptyCard: {
     marginTop: 18,
@@ -667,7 +592,7 @@ const styles = StyleSheet.create({
     color: Brand.ink55,
   },
   skeletonList: {
-    marginTop: 0,
+    marginTop: 16,
     gap: 10,
   },
   skeletonGroup: {
@@ -677,13 +602,18 @@ const styles = StyleSheet.create({
     alignItems: "baseline",
     justifyContent: "space-between",
   },
-  skeletonDescription: {
-    marginTop: 10,
+  skeletonBanner: {
+    paddingHorizontal: 16,
+    paddingTop: 13,
+    paddingBottom: 14,
+    gap: 10,
+  },
+  skeletonBannerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   skeletonMeta: {
-    marginTop: 8,
-  },
-  skeletonReporter: {
-    marginTop: 8,
+    marginTop: 10,
   },
 });

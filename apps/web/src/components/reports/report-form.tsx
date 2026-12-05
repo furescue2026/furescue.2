@@ -65,7 +65,12 @@ const URGENCY_OPTIONS: Array<{
   },
 ];
 
-const MAX_PHOTOS = 4;
+const MAX_MEDIA = 4;
+
+interface UploadedMedia {
+  url: string;
+  mediaType: "photo" | "video";
+}
 
 interface CreatedReport {
   id: string;
@@ -97,7 +102,7 @@ export function ReportForm({
   const [longitude, setLongitude] = useState("");
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
-  const [photos, setPhotos] = useState<string[]>([]);
+  const [photos, setPhotos] = useState<UploadedMedia[]>([]);
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -168,10 +173,10 @@ export function ReportForm({
     );
   }
 
-  async function addPhotos(fileList: FileList | null) {
+  async function addMedia(fileList: FileList | null) {
     if (!fileList || fileList.length === 0 || uploading) return;
 
-    const remaining = MAX_PHOTOS - photos.length;
+    const remaining = MAX_MEDIA - photos.length;
     if (remaining <= 0) return;
 
     setError(null);
@@ -187,13 +192,17 @@ export function ReportForm({
         });
         const json = await response.json().catch(() => null);
         if (!response.ok || !json?.ok) {
-          throw new Error(json?.error?.message ?? "Could not upload that photo");
+          throw new Error(json?.error?.message ?? "Could not upload that file");
         }
-        setPhotos((current) => [...current, json.data.url as string]);
+        const mediaType = file.type.startsWith("video/") ? "video" : "photo";
+        setPhotos((current) => [
+          ...current,
+          { url: json.data.url as string, mediaType },
+        ]);
       }
     } catch (cause) {
       setError(
-        cause instanceof Error ? cause.message : "Could not upload that photo",
+        cause instanceof Error ? cause.message : "Could not upload that file",
       );
     } finally {
       setUploading(false);
@@ -230,7 +239,10 @@ export function ReportForm({
           barangayId: barangayId ? Number(barangayId) : undefined,
           latitude: Number(latitude),
           longitude: Number(longitude),
-          media: photos.map((url) => ({ mediaType: "photo", fileUrl: url })),
+          media: photos.map((item) => ({
+            mediaType: item.mediaType,
+            fileUrl: item.url,
+          })),
         }),
       });
       const json = await response.json().catch(() => null);
@@ -429,22 +441,37 @@ export function ReportForm({
         </Field>
 
         <Field
-          label="Photos (optional)"
-          hint={`Add up to ${MAX_PHOTOS} photos so responders know what to expect.`}
+          label="Photos & videos (optional)"
+          hint={`Add up to ${MAX_MEDIA} photos or videos so responders know what to expect.`}
         >
           <div className="flex flex-wrap gap-2.5">
-            {photos.map((url) => (
+            {photos.map((item) => (
               <div
-                key={url}
+                key={item.url}
                 className="relative h-20 w-20 overflow-hidden rounded-xl border border-ink/10 bg-ink/[0.04]"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={url} alt="" className="h-full w-full object-cover" />
+                {item.mediaType === "video" ? (
+                  <video
+                    src={item.url}
+                    muted
+                    playsInline
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={item.url}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
+                )}
                 <button
                   type="button"
-                  aria-label="Remove photo"
+                  aria-label="Remove attachment"
                   onClick={() =>
-                    setPhotos((current) => current.filter((item) => item !== url))
+                    setPhotos((current) =>
+                      current.filter((media) => media.url !== item.url),
+                    )
                   }
                   className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-black/65 text-white transition-colors hover:bg-black/80"
                 >
@@ -453,7 +480,7 @@ export function ReportForm({
               </div>
             ))}
 
-            {photos.length < MAX_PHOTOS && (
+            {photos.length < MAX_MEDIA && (
               <label className="grid h-20 w-20 cursor-pointer place-items-center rounded-xl border border-dashed border-ink/20 bg-ink/[0.02] text-ink/45 transition-colors hover:border-moss/40 hover:text-moss">
                 {uploading ? (
                   <Loader2 className="h-5 w-5 animate-spin" strokeWidth={2} />
@@ -465,12 +492,12 @@ export function ReportForm({
                 )}
                 <input
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"
                   multiple
                   className="sr-only"
                   disabled={uploading}
                   onChange={(event) => {
-                    void addPhotos(event.target.files);
+                    void addMedia(event.target.files);
                     event.target.value = "";
                   }}
                 />
@@ -478,7 +505,7 @@ export function ReportForm({
             )}
           </div>
           <p className="mt-1 text-[0.75rem] text-ink/40">
-            {photos.length} of {MAX_PHOTOS} photos
+            {photos.length} of {MAX_MEDIA} attachments
           </p>
         </Field>
 
@@ -586,7 +613,7 @@ export function ReportForm({
           </Button>
           <p className="mt-2 text-center text-[0.75rem] text-ink/40">
             {uploading
-              ? "Uploading photos…"
+              ? "Uploading files…"
               : "The City Vet reviews every report."}
           </p>
         </div>

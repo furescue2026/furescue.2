@@ -31,6 +31,17 @@ export const LIFECYCLE_LABEL: Record<LifecycleStatus, string> = {
   deceased: "Deceased",
 };
 
+/** Community-posted animals read as "Posted" while they await rescue. */
+export function lifecycleLabel(animal: Animal): string {
+  if (
+    animal.originType === "community_post" &&
+    animal.lifecycleStatus === "reported"
+  ) {
+    return "Posted";
+  }
+  return LIFECYCLE_LABEL[animal.lifecycleStatus];
+}
+
 export const LIFECYCLE_TONE: Record<
   LifecycleStatus,
   { background: string; ink: string }

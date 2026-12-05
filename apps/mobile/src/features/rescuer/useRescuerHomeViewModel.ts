@@ -1,17 +1,15 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { authRepository, rescuerHomeDataSource } from "@/data";
 import type { AuthUser } from "@/domain/auth";
 import type { AuthRepository } from "@/domain/ports";
 import {
   selectRescuerHome,
+  selectRescuerRangeStats,
   type RescuerHomeData,
-  type RescuerHomeState,
+  type RescuerRange,
 } from "@/domain/rescuer";
-import {
-  selectRescuerReportSummary,
-  type RescuerReportSummary,
-} from "@/domain/rescuer-reports";
+import { selectRescuerReportSummary } from "@/domain/rescuer-reports";
 
 import type { RescuerHomeDataSource } from "@/data/rescuer-home";
 import { useLiveRefresh } from "@/hooks/use-live-refresh";
@@ -22,16 +20,16 @@ interface RescuerHomeOptions {
 }
 
 /**
- * Presentation state for the rescuer Today screen. All grouping and counts
- * live in the pure `selectRescuerHome` selector, so the view stays dumb.
+ * Presentation state for the rescuer home screen. All grouping, windowing, and
+ * counts live in the pure selectors, so the view stays dumb.
  */
 export function useRescuerHomeViewModel({
   auth = authRepository,
   data = rescuerHomeDataSource,
 }: RescuerHomeOptions = {}) {
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [home, setHome] = useState<RescuerHomeState | null>(null);
-  const [reports, setReports] = useState<RescuerReportSummary | null>(null);
+  const [snapshot, setSnapshot] = useState<RescuerHomeData | null>(null);
+  const [range, setRange] = useState<RescuerRange>("today");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,8 +37,7 @@ export function useRescuerHomeViewModel({
     const [cachedUser, loaded]: [AuthUser | null, RescuerHomeData] =
       await Promise.all([auth.getCachedUser(), data.loadHome()]);
     setUser(cachedUser);
-    setHome(selectRescuerHome(loaded));
-    setReports(selectRescuerReportSummary(loaded.assignments, loaded.asOf));
+    setSnapshot(loaded);
     setError(null);
   }, [auth, data]);
 
@@ -50,8 +47,7 @@ export function useRescuerHomeViewModel({
     load()
       .catch((cause) => {
         if (active) {
-          setHome(null);
-          setReports(null);
+          setSnapshot(null);
           setError(
             cause instanceof Error ? cause.message : "Couldn't load your shift.",
           );
@@ -77,6 +73,27 @@ export function useRescuerHomeViewModel({
     }
   }, [load]);
 
+  const home = useMemo(
+    () => (snapshot ? selectRescuerHome(snapshot) : null),
+    [snapshot],
+  );
+
+  const reports = useMemo(
+    () =>
+      snapshot
+        ? selectRescuerReportSummary(snapshot.assignments, snapshot.asOf)
+        : null,
+    [snapshot],
+  );
+
+  const rangeStats = useMemo(
+    () =>
+      snapshot
+        ? selectRescuerRangeStats(snapshot.assignments, snapshot.asOf, range)
+        : null,
+    [snapshot, range],
+  );
+
   const firstName = user?.firstName?.trim() || "rescuer";
   const signOut = () => auth.signOut();
 
@@ -89,6 +106,9 @@ export function useRescuerHomeViewModel({
     firstName,
     home,
     reports,
+    range,
+    setRange,
+    rangeStats,
     loading,
     refreshing,
     refresh,

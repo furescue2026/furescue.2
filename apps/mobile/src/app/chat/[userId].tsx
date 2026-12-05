@@ -1,3 +1,4 @@
+import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState, type ElementRef } from "react";
 import {
@@ -15,10 +16,18 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { BackButton } from "@/components/back-button";
-import { PawIcon, PersonIcon, SendIcon } from "@/components/icons";
+import { CheckIcon, PaletteIcon, SendIcon } from "@/components/icons";
 import { Skeleton } from "@/components/skeleton";
 import { UserAvatar } from "@/components/user-avatar";
 import { Brand, FontFamily } from "@/constants/theme";
+import { loadChatBackground, saveChatBackground } from "@/data/chat-background-storage";
+import {
+  CHAT_BACKGROUNDS,
+  DEFAULT_CHAT_BACKGROUND_ID,
+  findChatBackground,
+  type ChatBackground,
+  type ChatBackgroundId,
+} from "@/domain/chat-backgrounds";
 import type { ChatMessage } from "@/domain/messaging";
 import { useChatViewModel } from "@/features/messages/useChatViewModel";
 
@@ -26,6 +35,42 @@ function timeLabel(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
   return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+function dayLabel(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+
+  const startOf = (value: Date) =>
+    new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime();
+  const today = startOf(new Date());
+  const day = startOf(date);
+  const diff = Math.round((today - day) / 86_400_000);
+
+  if (diff === 0) return "Today";
+  if (diff === 1) return "Yesterday";
+  return `${MONTHS[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+}
+
+function dayKey(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
 }
 
 export default function ChatScreen() {
@@ -36,13 +81,40 @@ export default function ChatScreen() {
     photo?: string;
     role?: string;
   }>();
-  const { contactName, contactPhotoUrl, messages, loading, ready, refreshing, refresh, error, loadError, send, deleteMessage } =
-    useChatViewModel(userId, name, photo);
+  const {
+    contactName,
+    contactPhotoUrl,
+    messages,
+    loading,
+    ready,
+    refreshing,
+    refresh,
+    error,
+    loadError,
+    send,
+    deleteMessage,
+  } = useChatViewModel(userId, name, photo);
   const [body, setBody] = useState("");
   const [selected, setSelected] = useState<ChatMessage | null>(null);
+  const [backgroundId, setBackgroundId] =
+    useState<ChatBackgroundId>(DEFAULT_CHAT_BACKGROUND_ID);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const scrollRef = useRef<ElementRef<typeof ScrollView>>(null);
 
+  const background = findChatBackground(backgroundId);
+  const palette = background.bubble;
+  const chrome = background.chrome;
   const isAdmin = role === "admin";
+
+  useEffect(() => {
+    let active = true;
+    void loadChatBackground(userId).then((saved) => {
+      if (active && saved) setBackgroundId(saved);
+    });
+    return () => {
+      active = false;
+    };
+  }, [userId]);
 
   useEffect(() => {
     const timer = setTimeout(() => scrollRef.current?.scrollToEnd(), 80);
@@ -56,116 +128,195 @@ export default function ChatScreen() {
     send(text);
   };
 
+  const chooseBackground = (id: ChatBackgroundId) => {
+    setBackgroundId(id);
+    setPickerOpen(false);
+    void saveChatBackground(userId, id);
+  };
+
   const canSend = body.trim().length > 0;
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: background.colors[0] }]}>
       <SafeAreaView style={styles.flex} edges={["top", "bottom"]}>
         <KeyboardAvoidingView
           style={styles.flex}
           behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
-          <View style={styles.header}>
-            <BackButton onPress={() => router.back()} label="Back to messages" />
+          <View style={styles.screen}>
+            <LinearGradient
+              colors={background.colors}
+              style={StyleSheet.absoluteFill}
+            />
+            <View pointerEvents="none" style={styles.threadGlow} />
 
-            <UserAvatar uri={contactPhotoUrl} size={38} />
-
-            <View style={styles.headerBody}>
-              <Text style={styles.headerName} numberOfLines={1}>
-                {contactName}
-              </Text>
-              <Text style={styles.headerMeta}>Direct message</Text>
-            </View>
-          </View>
-
-          <ScrollView
-            ref={scrollRef}
-            style={styles.flex}
-            contentContainerStyle={styles.thread}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={refresh}
-                tintColor={Brand.clay}
-                colors={[Brand.clay]}
-              />
-            }
-          >
-            {!ready && messages.length === 0 ? (
-              loading || !loadError ? (
-                <ChatSkeleton />
-              ) : (
-                <View style={styles.center}>
-                  <Text style={styles.loadError}>{loadError}</Text>
-                </View>
-              )
-            ) : messages.length === 0 ? (
-              <View style={styles.intro}>
-                <View style={styles.introAvatarWrap}>
-                  <UserAvatar uri={contactPhotoUrl} size={64} />
-                </View>
-                <Text style={styles.introTitle}>{contactName}</Text>
-                <Text style={styles.introBody}>
-                  Say hello. Messages update as they reply.
-                </Text>
-              </View>
-            ) : (
-              messages.map((message) => (
-                <Bubble
-                  key={message.id}
-                  message={message}
-                  onLongPress={
-                    message.isDeleted || message.status === "sending"
-                      ? undefined
-                      : () => setSelected(message)
-                  }
-                />
-              ))
-            )}
-          </ScrollView>
-
-          {error ? <Text style={styles.error}>{error}</Text> : null}
-
-          <View style={styles.composer}>
-            {contactName ? (
-              <View style={styles.recipientBar}>
-                <UserAvatar
-                  uri={contactPhotoUrl}
-                  size={36}
-                  backgroundColor="rgba(198,232,123,0.14)"
-                  iconColor="#C6E87B"
-                />
-                <View style={styles.recipientBody}>
-                  <Text style={styles.recipientName} numberOfLines={1}>
-                    {contactName}
-                  </Text>
-                </View>
-                {isAdmin ? (
-                  <PawIcon size={15} color="rgba(255,255,255,0.45)" />
-                ) : (
-                  <PersonIcon size={15} color="rgba(255,255,255,0.45)" />
-                )}
-              </View>
-            ) : null}
-
-            <TextInput
-              value={body}
-              onChangeText={setBody}
-              placeholder="Message"
-              placeholderTextColor="rgba(255,255,255,0.40)"
-              multiline
-              style={styles.input}
+            <View style={[styles.header, { backgroundColor: "transparent" }]}>
+            <BackButton
+              onPress={() => router.back()}
+              label="Back to messages"
+              color={chrome.ink}
+              backgroundColor={chrome.surface}
+              borderColor={chrome.border}
             />
 
-            <View style={styles.composerFooter}>
-              <View style={styles.toPill}>
-                <PersonIcon size={13} color="#C6E87B" />
-                <Text style={styles.toText} numberOfLines={1}>
+            <View style={styles.headerIdentity}>
+              <View style={styles.avatarWrap}>
+                <UserAvatar
+                  uri={contactPhotoUrl}
+                  size={40}
+                  backgroundColor={chrome.accent}
+                  iconColor={chrome.accentInk}
+                />
+                <View
+                  style={[
+                    styles.presenceDot,
+                    { borderColor: background.colors[0] },
+                  ]}
+                />
+              </View>
+
+              <View style={styles.headerBody}>
+                <Text
+                  style={[styles.headerName, { color: chrome.ink }]}
+                  numberOfLines={1}
+                >
                   {contactName}
                 </Text>
+                <Text
+                  style={[styles.headerMeta, { color: chrome.meta }]}
+                  numberOfLines={1}
+                >
+                  {isAdmin ? "City Vet dispatcher" : "Direct message"}
+                </Text>
               </View>
+            </View>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Change chat background"
+              hitSlop={8}
+              onPress={() => setPickerOpen(true)}
+              style={({ pressed }) => [
+                styles.headerAction,
+                {
+                  backgroundColor: `${chrome.accent}1f`,
+                  borderColor: `${chrome.accent}33`,
+                },
+                pressed && styles.pressed,
+              ]}
+            >
+              <PaletteIcon size={18} color={chrome.accent} />
+            </Pressable>
+          </View>
+
+            <ScrollView
+              ref={scrollRef}
+              style={styles.flex}
+              contentContainerStyle={styles.thread}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={refresh}
+                  tintColor={chrome.accent}
+                  colors={[chrome.accent]}
+                  progressBackgroundColor={chrome.surface}
+                />
+              }
+            >
+              {!ready && messages.length === 0 ? (
+                loading || !loadError ? (
+                  <ChatSkeleton />
+                ) : (
+                  <View style={styles.center}>
+                    <Text style={[styles.loadError, { color: chrome.meta }]}>
+                      {loadError}
+                    </Text>
+                  </View>
+                )
+              ) : messages.length === 0 ? (
+                <View style={styles.intro}>
+                  <View style={styles.introAvatarWrap}>
+                    <UserAvatar
+                      uri={contactPhotoUrl}
+                      size={68}
+                      backgroundColor={chrome.accent}
+                      iconColor={chrome.accentInk}
+                    />
+                  </View>
+                  <Text style={[styles.introTitle, { color: chrome.ink }]}>
+                    {contactName}
+                  </Text>
+                  <Text style={[styles.introBody, { color: chrome.meta }]}>
+                    Say hello. Messages update as they reply.
+                  </Text>
+                </View>
+              ) : (
+                messages.map((message, index) => {
+                  const currentDay = dayKey(message.sentAt);
+                  const previousDay =
+                    index > 0 ? dayKey(messages[index - 1].sentAt) : null;
+
+                  return (
+                    <View key={message.id}>
+                      {currentDay !== previousDay ? (
+                        <View style={styles.dayDivider}>
+                          <View
+                            style={[
+                              styles.dayChip,
+                              {
+                                backgroundColor: chrome.dayChip,
+                                borderColor: chrome.border,
+                              },
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.dayChipText,
+                                { color: chrome.dayChipInk },
+                              ]}
+                            >
+                              {dayLabel(message.sentAt)}
+                            </Text>
+                          </View>
+                        </View>
+                      ) : null}
+
+                      <Bubble
+                        message={message}
+                        palette={palette}
+                        onLongPress={
+                          message.isDeleted || message.status === "sending"
+                            ? undefined
+                            : () => setSelected(message)
+                        }
+                      />
+                    </View>
+                  );
+                })
+              )}
+            </ScrollView>
+
+            {error ? <Text style={styles.error}>{error}</Text> : null}
+
+          <View style={styles.composer}>
+            <View style={styles.composeRow}>
+              <TextInput
+                value={body}
+                onChangeText={setBody}
+                placeholder="Write a message…"
+                placeholderTextColor={chrome.placeholder}
+                multiline
+                style={[
+                  styles.input,
+                  {
+                    color: chrome.ink,
+                    backgroundColor: chrome.surface,
+                    borderColor: chrome.border,
+                  },
+                ]}
+              />
 
               <Pressable
                 accessibilityRole="button"
@@ -174,16 +325,107 @@ export default function ChatScreen() {
                 onPress={() => void submit()}
                 style={({ pressed }) => [
                   styles.sendButton,
+                  { backgroundColor: chrome.accent },
                   !canSend && styles.sendDisabled,
                   pressed && canSend && styles.pressed,
                 ]}
               >
-                <SendIcon size={18} color={Brand.forest} />
+                <SendIcon size={17} color={chrome.accentInk} />
               </Pressable>
             </View>
+
+            <View style={styles.composeFooter}>
+              <View
+                style={[styles.deliveryDot, { backgroundColor: chrome.accent }]}
+              />
+              <Text style={[styles.composeHint, { color: chrome.meta }]}>
+                Sending to {contactName}
+              </Text>
+            </View>
+          </View>
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
+
+      <Modal
+        visible={pickerOpen}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setPickerOpen(false)}
+      >
+        <Pressable
+          style={styles.sheetBackdrop}
+          onPress={() => setPickerOpen(false)}
+        >
+          <Pressable
+            onPress={(event) => event.stopPropagation()}
+            style={styles.sheet}
+          >
+            <Text style={styles.sheetTitle}>Chat background</Text>
+            <Text style={styles.sheetSubtitle}>
+              Pick a look for this conversation. It is remembered on this device.
+            </Text>
+
+            <View style={styles.swatchGrid}>
+              {CHAT_BACKGROUNDS.map((option) => {
+                const active = option.id === backgroundId;
+                return (
+                  <Pressable
+                    key={option.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Use ${option.label} background`}
+                    accessibilityState={{ selected: active }}
+                    onPress={() => chooseBackground(option.id)}
+                    style={({ pressed }) => [
+                      styles.swatch,
+                      active && styles.swatchActive,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <LinearGradient
+                      colors={option.colors}
+                      style={styles.swatchPreview}
+                    >
+                      <View
+                        style={[
+                          styles.swatchBubble,
+                          { backgroundColor: option.bubble.incoming },
+                        ]}
+                      />
+                      <View
+                        style={[
+                          styles.swatchBubble,
+                          styles.swatchBubbleMine,
+                          { backgroundColor: option.bubble.outgoing },
+                        ]}
+                      />
+                    </LinearGradient>
+
+                    <View style={styles.swatchLabelRow}>
+                      <Text style={styles.swatchLabel}>{option.label}</Text>
+                      {active ? (
+                        <CheckIcon size={13} color={Brand.moss} />
+                      ) : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setPickerOpen(false)}
+              style={({ pressed }) => [
+                styles.sheetCancel,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={styles.sheetCancelText}>Done</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       <Modal
         visible={selected !== null}
@@ -274,33 +516,45 @@ function ChatSkeleton() {
 
 function Bubble({
   message,
+  palette,
   onLongPress,
 }: {
   message: ChatMessage;
+  palette: ChatBackground["bubble"];
   onLongPress?: () => void;
 }) {
+  const mine = message.mine;
+
   return (
-    <View
-      style={[styles.bubbleRow, message.mine && styles.bubbleRowMine]}
-    >
+    <View style={[styles.bubbleRow, mine && styles.bubbleRowMine]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Message options"
         delayLongPress={350}
         onLongPress={onLongPress}
-        style={[styles.bubble, message.mine && styles.bubbleMine]}
+        style={[
+          styles.bubble,
+          mine ? styles.bubbleMine : styles.bubbleTheirs,
+          {
+            backgroundColor: mine ? palette.outgoing : palette.incoming,
+            borderColor: mine ? palette.outgoing : palette.incomingBorder,
+          },
+        ]}
       >
         <Text
           style={[
             styles.bubbleText,
+            { color: mine ? "#f4fbf5" : palette.text },
             message.isDeleted && styles.bubbleDeleted,
-            message.mine && styles.bubbleTextMine,
           ]}
         >
           {message.isDeleted ? "This message was deleted" : message.body}
         </Text>
         <Text
-          style={[styles.bubbleTime, message.mine && styles.bubbleTimeMine]}
+          style={[
+            styles.bubbleTime,
+            { color: mine ? "rgba(244,251,245,0.72)" : palette.meta },
+          ]}
         >
           {message.status === "sending" ? "Sending…" : timeLabel(message.sentAt)}
         </Text>
@@ -317,33 +571,42 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
+  screen: {
+    flex: 1,
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
     paddingHorizontal: 14,
     paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: Brand.line,
   },
-  headerAvatar: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+  headerIdentity: {
+    flex: 1,
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(31,122,77,0.12)",
+    gap: 10,
   },
-  headerInitial: {
-    fontFamily: FontFamily.display,
-    fontSize: 17,
-    color: Brand.forest,
+  avatarWrap: {
+    width: 40,
+    height: 40,
+  },
+  presenceDot: {
+    position: "absolute",
+    right: -1,
+    bottom: -1,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: "#3fb87a",
+    borderWidth: 2,
+    borderColor: Brand.paper,
   },
   headerBody: {
     flex: 1,
   },
   headerName: {
-    fontFamily: FontFamily.medium,
+    fontFamily: FontFamily.semibold,
     fontSize: 15,
     color: Brand.ink,
   },
@@ -353,13 +616,33 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: Brand.ink55,
   },
+  headerAction: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(22,96,59,0.08)",
+    borderWidth: 1,
+    borderColor: "rgba(22,96,59,0.12)",
+  },
+  threadGlow: {
+    position: "absolute",
+    top: -80,
+    right: -60,
+    width: 240,
+    height: 240,
+    borderRadius: 120,
+    backgroundColor: "rgba(255,255,255,0.35)",
+  },
   thread: {
     flexGrow: 1,
     width: "100%",
     maxWidth: 560,
     alignSelf: "center",
-    paddingHorizontal: 18,
-    paddingVertical: 18,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 20,
     gap: 8,
   },
   center: {
@@ -380,26 +663,15 @@ const styles = StyleSheet.create({
     paddingVertical: 40,
     gap: 6,
   },
-  introAvatar: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(31,122,77,0.12)",
-    marginBottom: 6,
-  },
   introAvatarWrap: {
-    marginBottom: 6,
-  },
-  introInitial: {
-    fontFamily: FontFamily.display,
-    fontSize: 28,
-    color: Brand.forest,
+    marginBottom: 8,
+    padding: 4,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.5)",
   },
   introTitle: {
-    fontFamily: FontFamily.medium,
-    fontSize: 15,
+    fontFamily: FontFamily.semibold,
+    fontSize: 16,
     color: Brand.ink,
   },
   introBody: {
@@ -408,7 +680,25 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.sans,
     fontSize: 12.5,
     lineHeight: 19,
-    color: Brand.ink55,
+    color: Brand.ink70,
+  },
+  dayDivider: {
+    alignItems: "center",
+    marginVertical: 10,
+  },
+  dayChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.72)",
+    borderWidth: 1,
+    borderColor: "rgba(16,36,26,0.06)",
+  },
+  dayChipText: {
+    fontFamily: FontFamily.medium,
+    fontSize: 10.5,
+    letterSpacing: 0.2,
+    color: Brand.ink70,
   },
   bubbleRow: {
     flexDirection: "row",
@@ -418,29 +708,27 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   bubble: {
-    maxWidth: "78%",
-    borderRadius: 18,
-    borderBottomLeftRadius: 6,
-    paddingHorizontal: 13,
+    maxWidth: "80%",
+    paddingHorizontal: 14,
     paddingVertical: 9,
-    backgroundColor: Brand.paper,
     borderWidth: 1,
-    borderColor: Brand.line,
+  },
+  bubbleTheirs: {
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
+    borderBottomRightRadius: 18,
+    borderBottomLeftRadius: 6,
   },
   bubbleMine: {
-    borderBottomLeftRadius: 18,
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
     borderBottomRightRadius: 6,
-    backgroundColor: "#1F7A4D",
-    borderColor: "#1F7A4D",
+    borderBottomLeftRadius: 18,
   },
   bubbleText: {
     fontFamily: FontFamily.sans,
     fontSize: 14,
     lineHeight: 20,
-    color: Brand.ink,
-  },
-  bubbleTextMine: {
-    color: "#F4FBF5",
   },
   bubbleDeleted: {
     fontStyle: "italic",
@@ -451,10 +739,6 @@ const styles = StyleSheet.create({
     alignSelf: "flex-end",
     fontFamily: FontFamily.sans,
     fontSize: 9.5,
-    color: Brand.ink55,
-  },
-  bubbleTimeMine: {
-    color: "rgba(244,251,245,0.65)",
   },
   error: {
     paddingHorizontal: 18,
@@ -464,97 +748,60 @@ const styles = StyleSheet.create({
     color: "#B4462F",
   },
   composer: {
-    marginHorizontal: 14,
-    marginBottom: 6,
-    padding: 14,
-    borderRadius: 26,
-    backgroundColor: "#141815",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.10)",
-    shadowColor: "#0B100D",
-    shadowOpacity: 0.28,
-    shadowRadius: 26,
-    shadowOffset: { width: 0, height: 14 },
-    elevation: 8,
+    paddingHorizontal: 14,
+    paddingTop: 6,
+    paddingBottom: 8,
   },
-  recipientBar: {
+  composeRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-end",
     gap: 10,
-    marginBottom: 12,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(255,255,255,0.08)",
-  },
-  recipientAvatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(198,232,123,0.14)",
-    borderWidth: 1,
-    borderColor: "rgba(198,232,123,0.22)",
-  },
-  recipientInitial: {
-    fontFamily: FontFamily.display,
-    fontSize: 17,
-    color: "#C6E87B",
-  },
-  recipientBody: {
-    flex: 1,
-  },
-  recipientName: {
-    fontFamily: FontFamily.medium,
-    fontSize: 14,
-    color: "#F2F5EF",
   },
   input: {
-    marginTop: 14,
+    flex: 1,
     minHeight: 44,
     maxHeight: 130,
-    padding: 0,
-    fontFamily: FontFamily.medium,
+    paddingTop: 11,
+    paddingBottom: 11,
+    paddingHorizontal: 15,
+    borderRadius: 22,
+    borderWidth: 1,
+    fontFamily: FontFamily.sans,
     fontSize: 15,
-    lineHeight: 21,
-    color: "#F2F5EF",
+    lineHeight: 20,
     textAlignVertical: "top",
   },
-  composerFooter: {
-    marginTop: 14,
-    flexDirection: "row",
+  sendButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: "center",
-    gap: 10,
+    justifyContent: "center",
+    backgroundColor: Brand.moss,
   },
-  toPill: {
+  sendDisabled: {
+    opacity: 0.42,
+  },
+  composeFooter: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    maxWidth: 150,
-    height: 32,
-    paddingHorizontal: 10,
-    borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.06)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.10)",
+    marginTop: 6,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: Brand.line,
   },
-  toText: {
-    flexShrink: 1,
-    fontFamily: FontFamily.medium,
-    fontSize: 11,
-    color: "#DDE6D9",
+  deliveryDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "#3fb87a",
   },
-  sendButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    marginLeft: "auto",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#F2F5EF",
-  },
-  sendDisabled: {
-    opacity: 0.35,
+  composeHint: {
+    flex: 1,
+    fontFamily: FontFamily.sans,
+    fontSize: 10.5,
+    color: Brand.ink55,
   },
   pressed: {
     opacity: 0.7,
@@ -568,7 +815,7 @@ const styles = StyleSheet.create({
   },
   sheet: {
     width: "100%",
-    maxWidth: 380,
+    maxWidth: 400,
     borderRadius: 24,
     backgroundColor: Brand.paper,
     padding: 16,
@@ -577,9 +824,63 @@ const styles = StyleSheet.create({
   sheetTitle: {
     paddingHorizontal: 8,
     paddingTop: 4,
-    paddingBottom: 10,
     fontFamily: FontFamily.semibold,
     fontSize: 16,
+    color: Brand.ink,
+  },
+  sheetSubtitle: {
+    paddingHorizontal: 8,
+    paddingBottom: 8,
+    fontFamily: FontFamily.sans,
+    fontSize: 12,
+    lineHeight: 17,
+    color: Brand.ink55,
+  },
+  swatchGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+    marginTop: 4,
+    marginBottom: 6,
+  },
+  swatch: {
+    width: "48%",
+    borderRadius: 16,
+    padding: 8,
+    borderWidth: 1,
+    borderColor: Brand.line,
+    backgroundColor: Brand.paper2,
+  },
+  swatchActive: {
+    borderColor: Brand.moss,
+    backgroundColor: "rgba(22,96,59,0.06)",
+  },
+  swatchPreview: {
+    height: 74,
+    borderRadius: 11,
+    padding: 8,
+    justifyContent: "flex-end",
+    gap: 4,
+    overflow: "hidden",
+  },
+  swatchBubble: {
+    width: "68%",
+    height: 10,
+    borderRadius: 5,
+  },
+  swatchBubbleMine: {
+    alignSelf: "flex-end",
+  },
+  swatchLabelRow: {
+    marginTop: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 2,
+  },
+  swatchLabel: {
+    fontFamily: FontFamily.medium,
+    fontSize: 12,
     color: Brand.ink,
   },
   sheetOption: {

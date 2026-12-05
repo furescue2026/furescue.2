@@ -94,6 +94,27 @@ export interface RescuerHomeStats {
   completedToday: number;
 }
 
+/** Date window the rescuer home stats can be scoped to. */
+export type RescuerRange = "today" | "week" | "month";
+
+export interface RescuerRangeStats {
+  range: RescuerRange;
+  /** Human label for the filter, e.g. "This week". */
+  label: string;
+  /** Human label for the dates, e.g. "1 – 5 Dec". */
+  rangeLabel: string;
+  /** Assignments completed inside the window. */
+  completed: number;
+  /** Assignments that arrived inside the window. */
+  assigned: number;
+  /** Active assignments right now (not windowed). */
+  active: number;
+  /** Completed share of the assignments that arrived in the window. */
+  completionRate: number;
+  /** All-time completions, for context under the range cards. */
+  totalCompleted: number;
+}
+
 /** One verified, unassigned report shown read-only in the rescuer queue. */
 export interface QueuedReport {
   id: string;
@@ -550,5 +571,104 @@ export function selectRescuerHome(data: RescuerHomeData): RescuerHomeState {
     unreadNotifications: data.unreadNotifications,
     unreadMessages: data.unreadMessages,
     queueCount: data.queueCount,
+  };
+}
+
+const RANGE_LABEL: Record<RescuerRange, string> = {
+  today: "Today",
+  week: "This week",
+  month: "This month",
+};
+
+function startOfRange(reference: Date, range: RescuerRange): Date {
+  const start = new Date(
+    reference.getFullYear(),
+    reference.getMonth(),
+    reference.getDate(),
+  );
+
+  if (range === "week") {
+    // Monday-based week so the range matches the dispatch calendar.
+    start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  } else if (range === "month") {
+    start.setDate(1);
+  }
+
+  start.setHours(0, 0, 0, 0);
+  return start;
+}
+
+/** Whether an ISO timestamp falls inside the current today/week/month window. */
+export function withinRescuerRange(
+  iso: string | null,
+  range: RescuerRange,
+  now: Date = new Date(),
+): boolean {
+  if (!iso) return false;
+  const time = new Date(iso).getTime();
+  if (Number.isNaN(time)) return false;
+  return time >= startOfRange(now, range).getTime() && time <= now.getTime();
+}
+
+function shortDate(date: Date): string {
+  return `${MONTH_NAMES[date.getMonth()].slice(0, 3)} ${date.getDate()}`;
+}
+
+function rangeDateLabel(start: Date, end: Date, range: RescuerRange): string {
+  if (range === "today") return shortDate(end);
+  if (start.getMonth() === end.getMonth()) {
+    return `${start.getDate()} – ${shortDate(end)}`;
+  }
+  return `${shortDate(start)} – ${shortDate(end)}`;
+}
+
+/**
+ * Stats for the selected home window. "Assigned" is scoped to offers that
+ * arrived inside the range while "active" always reflects right now, so the
+ * cards never contradict the live assignment lists.
+ */
+export function selectRescuerRangeStats(
+  assignments: RescuerAssignment[],
+  asOf: string,
+  range: RescuerRange,
+): RescuerRangeStats {
+  const reference = new Date(asOf);
+  const start = startOfRange(reference, range);
+  const startMs = start.getTime();
+  const endMs = reference.getTime();
+
+  const inRange = (iso: string | null): boolean => {
+    if (!iso) return false;
+    const time = new Date(iso).getTime();
+    return !Number.isNaN(time) && time >= startMs && time <= endMs;
+  };
+
+  const assignedInRange = assignments.filter((assignment) =>
+    inRange(assignment.assignedAt),
+  );
+  const completedInRange = assignments.filter(
+    (assignment) =>
+      assignment.status === "completed" && inRange(assignment.completedAt),
+  );
+  const totalCompleted = assignments.filter(
+    (assignment) => assignment.status === "completed",
+  ).length;
+  const completionRate =
+    assignedInRange.length > 0
+      ? Math.min(
+          100,
+          Math.round((completedInRange.length / assignedInRange.length) * 100),
+        )
+      : 0;
+
+  return {
+    range,
+    label: RANGE_LABEL[range],
+    rangeLabel: rangeDateLabel(start, reference, range),
+    completed: completedInRange.length,
+    assigned: assignedInRange.length,
+    active: assignments.filter(isActive).length,
+    completionRate,
+    totalCompleted,
   };
 }

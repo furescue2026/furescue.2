@@ -172,11 +172,17 @@ const NEXT_ACTION_LABEL: Record<string, string> = {
   complete: "Complete the rescue",
 };
 
-/** Once a rescuer accepts, they can open a chat dock with the reporter. */
+/**
+ * Once a rescuer accepts, they can open a chat dock with the reporter. Closed
+ * cases keep the thread available so history overlays have the same action bar
+ * as the queue.
+ */
 const MESSAGEABLE_STATUSES: readonly AssignmentStatus[] = [
   "accepted",
   "en_route",
   "on_site",
+  "completed",
+  "failed",
 ];
 
 function canMessageReporter(

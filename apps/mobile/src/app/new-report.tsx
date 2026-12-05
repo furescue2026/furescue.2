@@ -26,6 +26,7 @@ import {
   CloseIcon,
   ExpandIcon,
   PawIcon,
+  PlayIcon,
 } from "@/components/icons";
 import { Brand, FontFamily } from "@/constants/theme";
 import type {
@@ -34,7 +35,7 @@ import type {
   ReportType,
   UrgencyLevel,
 } from "@/domain/report-submission";
-import { MAX_REPORT_PHOTOS } from "@/domain/report-submission";
+import { MAX_REPORT_PHOTOS, reportMediaTypeFromUrl } from "@/domain/report-submission";
 import {
   LeafletReportMap,
   type LeafletReportMapHandle,
@@ -171,7 +172,7 @@ export default function NewReportScreen() {
     if (!permission.granted) return;
 
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"],
+      mediaTypes: ["images", "videos"],
       allowsMultipleSelection: true,
       selectionLimit: remainingPhotos,
       quality: 0.8,
@@ -263,8 +264,8 @@ export default function NewReportScreen() {
 
             <Text style={styles.title}>Report an animal</Text>
             <Text style={styles.intro}>
-              Share what you saw and where. Photos help the City Vet team
-              respond faster.
+              Share what you saw and where. Photos and videos help the City Vet
+              team respond faster.
             </Text>
 
             <View style={styles.card}>
@@ -416,33 +417,42 @@ export default function NewReportScreen() {
               style={styles.input}
             />
 
-            <Text style={styles.label}>Photos (optional)</Text>
+            <Text style={styles.label}>Photos & videos (optional)</Text>
             <Text style={styles.photoHint}>
-              Add up to {MAX_REPORT_PHOTOS} photos so responders know what to
-              expect.
+              Add up to {MAX_REPORT_PHOTOS} photos or videos so responders know
+              what to expect.
             </Text>
             <View style={styles.photoGrid}>
-              {photos.map((url) => (
-                <View key={url} style={styles.photoTile}>
-                  <Image source={{ uri: url }} style={styles.photoImage} />
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Remove photo"
-                    onPress={() => removePhoto(url)}
-                    style={({ pressed }) => [
-                      styles.photoRemove,
-                      pressed && styles.pressed,
-                    ]}
-                  >
-                    <Text style={styles.photoRemoveGlyph}>×</Text>
-                  </Pressable>
-                </View>
-              ))}
+              {photos.map((url) => {
+                const isVideo = reportMediaTypeFromUrl(url) === "video";
+                return (
+                  <View key={url} style={styles.photoTile}>
+                    {isVideo ? (
+                      <View style={styles.videoTile}>
+                        <PlayIcon size={22} color={Brand.paper} />
+                      </View>
+                    ) : (
+                      <Image source={{ uri: url }} style={styles.photoImage} />
+                    )}
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Remove attachment"
+                      onPress={() => removePhoto(url)}
+                      style={({ pressed }) => [
+                        styles.photoRemove,
+                        pressed && styles.pressed,
+                      ]}
+                    >
+                      <Text style={styles.photoRemoveGlyph}>×</Text>
+                    </Pressable>
+                  </View>
+                );
+              })}
 
               {remainingPhotos > 0 ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Add photos"
+                  accessibilityLabel="Add photos or videos"
                   accessibilityState={{ disabled: uploadingPhotos }}
                   disabled={uploadingPhotos}
                   onPress={() => void handlePickPhotos()}
@@ -463,7 +473,7 @@ export default function NewReportScreen() {
               ) : null}
             </View>
             <Text style={styles.helper}>
-              {photos.length} of {MAX_REPORT_PHOTOS} photos
+              {photos.length} of {MAX_REPORT_PHOTOS} attachments
             </Text>
             {photoError ? <Text style={styles.errorText}>{photoError}</Text> : null}
 
@@ -920,6 +930,13 @@ const styles = StyleSheet.create({
     backgroundColor: Brand.paper,
   },
   photoImage: { width: "100%", height: "100%" },
+  videoTile: {
+    width: "100%",
+    height: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(16,36,26,0.82)",
+  },
   photoRemove: {
     position: "absolute",
     top: 4,

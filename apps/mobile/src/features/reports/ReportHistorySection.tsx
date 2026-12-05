@@ -1,6 +1,5 @@
 import { useState } from "react";
 import {
-  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -8,10 +7,13 @@ import {
 } from "react-native";
 
 import { Skeleton } from "@/components/skeleton";
-import { ArrowUpRightIcon } from "@/components/icons";
+import { ArrowUpRightIcon, PersonIcon } from "@/components/icons";
 import { Brand, FontFamily } from "@/constants/theme";
 import { REPORT_STATUS_META } from "@/domain/report-map";
-import type { MyReport } from "@/domain/report-submission";
+import type {
+  MyReport,
+  UrgencyLevel,
+} from "@/domain/report-submission";
 
 import {
   formatReportDate,
@@ -21,6 +23,17 @@ import {
 } from "./presentation";
 
 const COLLAPSED_COUNT = 3;
+
+/** Readable urgency colors on the light banner surface. */
+const URGENCY_TONE: Record<
+  UrgencyLevel,
+  { background: string; ink: string }
+> = {
+  critical: { background: "rgba(194,69,48,0.11)", ink: "#C24530" },
+  high: { background: "rgba(164,100,18,0.13)", ink: "#A46412" },
+  medium: { background: "rgba(47,125,85,0.13)", ink: "#2F7D55" },
+  low: { background: "rgba(76,95,199,0.11)", ink: "#4C5FC7" },
+};
 
 interface ReportHistorySectionProps {
   reports: MyReport[];
@@ -33,6 +46,8 @@ interface ReportHistorySectionProps {
   showHeading?: boolean;
   /** Start with every report visible instead of the three most recent. */
   defaultExpanded?: boolean;
+  /** True when a search/status filter is narrowing the list. */
+  isFiltered?: boolean;
 }
 
 /**
@@ -47,6 +62,7 @@ export function ReportHistorySection({
   onOpen,
   showHeading = true,
   defaultExpanded = false,
+  isFiltered = false,
 }: ReportHistorySectionProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
   const visible = expanded ? reports : reports.slice(0, COLLAPSED_COUNT);
@@ -84,10 +100,13 @@ export function ReportHistorySection({
 
       {!loading && !error && reports.length === 0 ? (
         <View style={styles.statusCard}>
-          <Text style={styles.emptyTitle}>No reports yet</Text>
+          <Text style={styles.emptyTitle}>
+            {isFiltered ? "No matching reports" : "No reports yet"}
+          </Text>
           <Text style={styles.statusText}>
-            Reports you send will appear here with their status, from submission
-            to rescue.
+            {isFiltered
+              ? "Try a different status, report code, animal, or place."
+              : "Reports you send will appear here with their status, from submission to rescue."}
           </Text>
         </View>
       ) : null}
@@ -116,31 +135,26 @@ export function ReportHistorySection({
 function ReportCardSkeleton() {
   return (
     <View style={styles.card}>
-      <View style={styles.cardTop}>
-        <Skeleton width={42} height={42} borderRadius={11} />
-        <View style={styles.cardIdentity}>
-          <Skeleton width="52%" height={12} borderRadius={6} />
-          <Skeleton
-            width="74%"
-            height={9}
-            borderRadius={4}
-            style={styles.skeletonGap}
-          />
+      <View style={styles.skeletonBanner}>
+        <View style={styles.skeletonBannerRow}>
+          <Skeleton width={92} height={10} borderRadius={4} />
+          <Skeleton width={68} height={22} borderRadius={999} />
         </View>
-        <Skeleton width={72} height={22} borderRadius={999} />
+        <Skeleton width={104} height={12} borderRadius={5} />
       </View>
-      <Skeleton
-        width="56%"
-        height={9}
-        borderRadius={4}
-        style={styles.skeletonDate}
-      />
-      <Skeleton
-        width="40%"
-        height={9}
-        borderRadius={4}
-        style={styles.skeletonGap}
-      />
+      <View style={styles.cardBody}>
+        <Skeleton width="94%" height={13} borderRadius={6} />
+        <Skeleton
+          width="62%"
+          height={11}
+          borderRadius={5}
+          style={styles.skeletonMeta}
+        />
+      </View>
+      <View style={styles.cardFooter}>
+        <Skeleton width={78} height={9} borderRadius={4} />
+        <Skeleton width={92} height={28} borderRadius={999} />
+      </View>
     </View>
   );
 }
@@ -153,7 +167,7 @@ function ReportCard({
   onOpen?: (id: string) => void;
 }) {
   const status = REPORT_STATUS_META[report.status];
-  const thumbnail = report.media[0]?.fileUrl ?? null;
+  const urgency = URGENCY_TONE[report.urgencyLevel];
   const place = report.barangay ?? report.locationLandmark;
 
   return (
@@ -162,55 +176,82 @@ function ReportCard({
       accessibilityLabel={`Open case ${report.reportCode}`}
       disabled={!onOpen}
       onPress={() => onOpen?.(report.id)}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
     >
-      <View style={styles.cardTop}>
-        {thumbnail ? (
-          <Image source={{ uri: thumbnail }} style={styles.thumbnail} />
-        ) : null}
-        <View style={styles.cardIdentity}>
-          <Text style={styles.cardCode}>{report.reportCode}</Text>
-          <Text style={styles.cardMeta}>
-            {REPORT_TYPE_LABEL[report.reportType]},{" "}
-            {SPECIES_LABEL[report.species]},{" "}
-            {URGENCY_LABEL[report.urgencyLevel]} urgency
-          </Text>
+      <View style={[styles.cardBanner, { backgroundColor: urgency.background }]}>
+        <View style={styles.bannerRow}>
+          <View style={styles.bannerPriority}>
+            <View
+              style={[styles.urgencyDot, { backgroundColor: urgency.ink }]}
+            />
+            <Text style={[styles.bannerPriorityText, { color: urgency.ink }]}>
+              {URGENCY_LABEL[report.urgencyLevel]} priority
+            </Text>
+          </View>
+
+          <View style={[styles.statusChip, styles.bannerStatusChip]}>
+            <View style={[styles.statusDot, { backgroundColor: status.pin }]} />
+            <Text style={[styles.chipText, { color: status.pin }]}>
+              {status.label}
+            </Text>
+          </View>
         </View>
-        <View
-          style={[styles.pill, { backgroundColor: `${status.pin}1A` }]}
-        >
-          <View style={[styles.dot, { backgroundColor: status.pin }]} />
-          <Text style={[styles.pillText, { color: status.pin }]}>
-            {status.label}
-          </Text>
-        </View>
+
+        <Text style={styles.bannerCode}>{report.reportCode}</Text>
       </View>
 
-      <Text style={styles.cardDate}>
-        Submitted {formatReportDate(report.submittedAt)}
-      </Text>
+      <View style={styles.cardBody}>
+        <Text style={styles.description} numberOfLines={2}>
+          {report.description}
+        </Text>
 
-      {place ? <Text style={styles.cardPlace}>{place}</Text> : null}
-
-      {report.latestUpdate ? (
-        <View style={styles.update}>
-          <Text style={styles.updateTitle}>
-            {`Latest update: ${REPORT_STATUS_META[report.latestUpdate.status].label}, ${formatReportDate(report.latestUpdate.changedAt)}`}
-          </Text>
-          {report.latestUpdate.remarks ? (
-            <Text style={styles.updateBody}>
-              {report.latestUpdate.remarks}
+        <View style={styles.tagRow}>
+          <View style={styles.tag}>
+            <Text style={styles.tagText}>{SPECIES_LABEL[report.species]}</Text>
+          </View>
+          <View style={styles.tag}>
+            <Text style={styles.tagText} numberOfLines={1}>
+              {place ?? "Unmapped"}
             </Text>
-          ) : null}
+          </View>
+          <View style={styles.tag}>
+            <Text style={styles.tagText}>
+              {REPORT_TYPE_LABEL[report.reportType]}
+            </Text>
+          </View>
         </View>
-      ) : null}
 
-      {onOpen ? (
-        <View style={styles.openRow}>
-          <Text style={styles.openText}>View full case</Text>
-          <ArrowUpRightIcon size={12} color={Brand.forest} />
+        <View style={styles.updateRow}>
+          <View style={[styles.statusDot, { backgroundColor: status.pin }]} />
+          <Text style={styles.updateText} numberOfLines={1}>
+            {report.latestUpdate
+              ? `Latest update: ${REPORT_STATUS_META[report.latestUpdate.status].label}, ${formatReportDate(report.latestUpdate.changedAt)}`
+              : `Submitted ${formatReportDate(report.submittedAt)}`}
+          </Text>
         </View>
-      ) : null}
+
+        {report.assignment?.rescuer ? (
+          <View style={styles.rescuerRow}>
+            <PersonIcon size={12} color={Brand.ink55} />
+            <Text style={styles.rescuerText} numberOfLines={1}>
+              Rescuer: {report.assignment.rescuer.name}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+
+      <View style={styles.cardFooter}>
+        <Text style={styles.time}>
+          Submitted {formatReportDate(report.submittedAt)}
+        </Text>
+
+        {onOpen ? (
+          <View style={styles.ctaButton}>
+            <Text style={styles.ctaText}>View report</Text>
+            <ArrowUpRightIcon size={13} color={Brand.paper} />
+          </View>
+        ) : null}
+      </View>
     </Pressable>
   );
 }
@@ -286,87 +327,174 @@ const styles = StyleSheet.create({
   },
   card: {
     marginTop: 8,
-    borderRadius: 16,
+    borderRadius: 22,
     borderWidth: 1,
     borderColor: Brand.line,
     backgroundColor: Brand.paper,
-    padding: 13,
+    overflow: "hidden",
+    shadowColor: "#10231A",
+    shadowOpacity: 0.07,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 3,
   },
-  skeletonGap: { marginTop: 6 },
-  skeletonDate: { marginTop: 10 },
-  cardTop: { flexDirection: "row", alignItems: "center", gap: 10 },
-  thumbnail: {
-    width: 42,
-    height: 42,
-    borderRadius: 11,
-    backgroundColor: Brand.sand,
+  cardPressed: {
+    transform: [{ scale: 0.995 }],
   },
-  cardIdentity: { flex: 1 },
-  cardCode: {
-    fontFamily: FontFamily.medium,
-    fontSize: 13.5,
-    color: Brand.ink,
+  cardBanner: {
+    paddingHorizontal: 16,
+    paddingTop: 13,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(16,36,26,0.06)",
   },
-  cardMeta: {
-    marginTop: 2,
-    fontFamily: FontFamily.sans,
-    fontSize: 11.5,
-    color: Brand.ink55,
-  },
-  pill: {
+  bannerRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 999,
+    justifyContent: "space-between",
+    gap: 10,
   },
-  dot: { width: 5, height: 5, borderRadius: 3 },
-  pillText: {
+  bannerPriority: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  bannerPriorityText: {
     fontFamily: FontFamily.medium,
-    fontSize: 10.5,
+    fontSize: 9.5,
+    letterSpacing: 0.9,
+    textTransform: "uppercase",
   },
-  cardDate: {
-    marginTop: 9,
-    fontFamily: FontFamily.sans,
-    fontSize: 11,
-    color: Brand.ink55,
+  bannerStatusChip: {
+    backgroundColor: "rgba(255,255,255,0.82)",
   },
-  cardPlace: {
-    marginTop: 3,
-    fontFamily: FontFamily.sans,
-    fontSize: 11.5,
+  bannerCode: {
+    marginTop: 8,
+    fontFamily: FontFamily.medium,
+    fontSize: 12,
+    letterSpacing: 1,
     color: Brand.ink70,
   },
-  openRow: {
+  statusChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    height: 24,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+  },
+  statusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  chipText: {
+    fontFamily: FontFamily.medium,
+    fontSize: 9.5,
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
+  },
+  cardBody: {
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 14,
+  },
+  description: {
+    fontFamily: FontFamily.semibold,
+    fontSize: 16,
+    lineHeight: 22,
+    letterSpacing: -0.2,
+    color: Brand.ink,
+  },
+  tagRow: {
+    marginTop: 10,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+  },
+  tag: {
+    borderRadius: 999,
+    backgroundColor: "rgba(16,36,26,0.05)",
+    paddingVertical: 4,
+    paddingHorizontal: 9,
+  },
+  tagText: {
+    fontFamily: FontFamily.medium,
+    fontSize: 10.5,
+    color: Brand.ink70,
+  },
+  updateRow: {
     marginTop: 10,
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: 6,
   },
-  openText: {
+  updateText: {
+    flex: 1,
     fontFamily: FontFamily.medium,
-    fontSize: 10.5,
-    color: Brand.forest,
+    fontSize: 11,
+    color: Brand.ink55,
   },
-  update: {
-    marginTop: 9,
-    borderRadius: 11,
-    backgroundColor: Brand.paper2,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+  rescuerRow: {
+    marginTop: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
   },
-  updateTitle: {
+  rescuerText: {
+    flex: 1,
     fontFamily: FontFamily.medium,
-    fontSize: 10.5,
+    fontSize: 11,
     color: Brand.ink70,
   },
-  updateBody: {
-    marginTop: 3,
-    fontFamily: FontFamily.sans,
-    fontSize: 11.5,
-    lineHeight: 16,
+  urgencyDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  cardFooter: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: Brand.line,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+  },
+  time: {
+    fontFamily: FontFamily.medium,
+    fontSize: 10,
     color: Brand.ink55,
+  },
+  ctaButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    height: 32,
+    borderRadius: 999,
+    backgroundColor: Brand.forest,
+    paddingHorizontal: 13,
+  },
+  ctaText: {
+    fontFamily: FontFamily.medium,
+    fontSize: 11.5,
+    color: Brand.paper,
+  },
+  skeletonBanner: {
+    paddingHorizontal: 16,
+    paddingTop: 13,
+    paddingBottom: 14,
+    gap: 10,
+  },
+  skeletonBannerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  skeletonMeta: {
+    marginTop: 10,
   },
   toggle: {
     alignSelf: "flex-start",

@@ -86,7 +86,7 @@ const EMPTY_FORM: PostForm = {
 };
 
 const SPECIES_OPTIONS: CommunitySpecies[] = ["dog", "cat"];
-const BREED_OPTIONS: CommunityBreed[] = ["aspin", "puspin", "mixed", "other"];
+const BREED_OPTIONS: CommunityBreed[] = ["aspin", "puspin"];
 const SEX_OPTIONS: CommunitySex[] = ["male", "female", "unknown"];
 const SIZE_OPTIONS: CommunitySize[] = ["small", "medium", "large"];
 
@@ -258,18 +258,6 @@ export function CommunityFeedView({
 
             <View style={styles.headerText}>
               <Text style={styles.headerTitle}>Feed</Text>
-              {loading ? (
-                <Skeleton
-                  width={112}
-                  height={9}
-                  borderRadius={4}
-                  style={styles.headerMetaSkeleton}
-                />
-              ) : (
-                <Text style={styles.headerMeta}>
-                  {`${publishedPosts.length} adoption post${publishedPosts.length === 1 ? "" : "s"}`}
-                </Text>
-              )}
             </View>
 
             <Pressable
@@ -664,7 +652,7 @@ function formFromPost(post: CommunityPost): PostForm {
   return {
     name: post.name ?? "",
     species: post.species === "cat" ? "cat" : "dog",
-    breedType: (post.breedType as CommunityBreed) ?? "other",
+    breedType: (post.breedType as CommunityBreed) ?? "aspin",
     sex: (post.sex as CommunitySex) ?? "unknown",
     age:
       typeof post.estimatedAgeMonths === "number"
@@ -1550,17 +1538,6 @@ const styles = StyleSheet.create({
     letterSpacing: -0.6,
     color: Brand.ink,
   },
-  headerMeta: {
-    marginTop: 2,
-    fontFamily: FontFamily.medium,
-    fontSize: 9.5,
-    letterSpacing: 1.1,
-    textTransform: "uppercase",
-    color: Brand.ink55,
-  },
-  headerMetaSkeleton: {
-    marginTop: 5,
-  },
   postButton: {
     flexDirection: "row",
     alignItems: "center",
@@ -1626,6 +1603,7 @@ const styles = StyleSheet.create({
   },
   scopeRow: {
     marginTop: 14,
+    marginBottom: 16,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,

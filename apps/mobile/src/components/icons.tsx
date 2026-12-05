@@ -564,3 +564,20 @@ export function CalendarIcon({
     </StrokeIcon>
   );
 }
+
+export function PaletteIcon({
+  size = 18,
+  color = Brand.ink55,
+}: {
+  size?: number;
+  color?: string;
+}) {
+  return (
+    <StrokeIcon size={size} color={color}>
+      <Path d="M12 3a9 9 0 1 0 0 18 2 2 0 0 0 1.6-3.2 2 2 0 0 1 1.6-3.2H18a3 3 0 0 0 3-3A9 9 0 0 0 12 3Z" />
+      <Circle cx="7.5" cy="10.5" r="1" />
+      <Circle cx="10.5" cy="7" r="1" />
+      <Circle cx="15" cy="8" r="1" />
+    </StrokeIcon>
+  );
+}

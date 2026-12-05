@@ -4,13 +4,20 @@ import path from "node:path";
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-const ALLOWED_TYPES: Record<string, string> = {
+const ALLOWED_IMAGE_TYPES: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
   "image/webp": "webp",
 };
 
+const ALLOWED_VIDEO_TYPES: Record<string, string> = {
+  "video/mp4": "mp4",
+  "video/webm": "webm",
+  "video/quicktime": "mov",
+};
+
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 
 let storageClient: SupabaseClient | null | undefined;
 let bucketReady: Promise<void> | null = null;
@@ -51,7 +58,22 @@ async function ensureBucket(client: SupabaseClient, bucket: string) {
 
 /** Maps an uploaded image's MIME type to its file extension. */
 export function imageExtension(type: string): string | null {
-  return ALLOWED_TYPES[type] ?? null;
+  return ALLOWED_IMAGE_TYPES[type] ?? null;
+}
+
+/** Maps an uploaded video's MIME type to its file extension. */
+export function videoExtension(type: string): string | null {
+  return ALLOWED_VIDEO_TYPES[type] ?? null;
+}
+
+/** Maps any supported image/video MIME type to its stored file extension. */
+export function mediaExtension(type: string): string | null {
+  return imageExtension(type) ?? videoExtension(type);
+}
+
+/** True when the MIME type is a supported video format. */
+export function isVideoType(type: string): boolean {
+  return Boolean(videoExtension(type));
 }
 
 /**

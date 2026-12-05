@@ -25,11 +25,15 @@ import {
   HomeIcon,
   PawIcon,
 } from "@/components/icons";
+import { NotificationBell } from "@/components/notification-bell";
 import { Skeleton } from "@/components/skeleton";
 import { Brand, FontFamily } from "@/constants/theme";
+import { useNotificationBadge } from "@/features/notifications/useNotificationBadge";
 import type {
   RescuerAssignment,
   RescuerHomeState,
+  RescuerRange,
+  RescuerRangeStats,
   UrgencyLevel,
 } from "@/domain/rescuer";
 import type { RescuerReportSummary } from "@/domain/rescuer-reports";
@@ -55,8 +59,20 @@ const WEB_BLUR =
 
 export function RescuerHomeView() {
   const router = useRouter();
-  const { home, reports, loading, refreshing, refresh, error, reload } =
-    useRescuerHomeViewModel();
+  const {
+    firstName,
+    home,
+    reports,
+    range,
+    setRange,
+    rangeStats,
+    loading,
+    refreshing,
+    refresh,
+    error,
+    reload,
+  } = useRescuerHomeViewModel();
+  const notificationCount = useNotificationBadge();
 
   useFocusEffect(
     useCallback(() => {
@@ -84,15 +100,27 @@ export function RescuerHomeView() {
           }
         >
           <View style={styles.header}>
-            <View>
-              <Text style={styles.headerLabel}>Today</Text>
+            <View style={styles.headerText}>
+              <Text style={styles.headerLabel} numberOfLines={1}>
+                Good {greeting()}, {firstName}
+              </Text>
               <Text style={styles.headerDate}>{formatToday()}</Text>
             </View>
+            <NotificationBell
+              count={notificationCount}
+              onPress={() => router.push("/notifications" as Href)}
+            />
           </View>
+
+          <RangeTabs range={range} onChange={setRange} />
 
           {home ? (
             <>
-              <ShiftBanner home={home} onOpen={openAssignment} />
+              <ShiftBanner
+                home={home}
+                stats={rangeStats}
+                onOpen={openAssignment}
+              />
 
               {home.pendingOffers.length > 0 ? (
                 <DecisionBanner
@@ -188,31 +216,105 @@ export function RescuerHomeView() {
   );
 }
 
+function greeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return "morning";
+  if (hour < 18) return "afternoon";
+  return "evening";
+}
+
+const RANGE_OPTIONS: readonly { id: RescuerRange; label: string }[] = [
+  { id: "today", label: "Today" },
+  { id: "week", label: "Week" },
+  { id: "month", label: "Month" },
+];
+
+function RangeTabs({
+  range,
+  onChange,
+}: {
+  range: RescuerRange;
+  onChange: (range: RescuerRange) => void;
+}) {
+  return (
+    <View style={styles.rangeTabs}>
+      {RANGE_OPTIONS.map((option) => {
+        const active = option.id === range;
+        return (
+          <Pressable
+            key={option.id}
+            accessibilityRole="button"
+            accessibilityState={{ selected: active }}
+            onPress={() => onChange(option.id)}
+            style={({ pressed }) => [
+              styles.rangeTab,
+              active && styles.rangeTabActive,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text
+              style={[styles.rangeTabText, active && styles.rangeTabTextActive]}
+            >
+              {option.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 function ShiftBanner({
   home,
+  stats,
   onOpen,
 }: {
   home: RescuerHomeState;
+  stats: RescuerRangeStats | null;
   onOpen: (id: string) => void;
 }) {
   return (
     <View style={styles.banner}>
+      <View style={styles.bannerHead}>
+        <Text style={styles.bannerEyebrow}>
+          {stats ? `${stats.label} · ${stats.rangeLabel}` : "Your shift"}
+        </Text>
+        <Text style={styles.bannerHeadMeta}>
+          {stats ? `${stats.totalCompleted} completed all-time` : ""}
+        </Text>
+      </View>
+
       <View style={styles.statsRow}>
         <StatCard
+          label="Completed"
+          value={stats?.completed ?? home.stats.completedToday}
+          gradient={["rgba(233,176,64,0.34)", "rgba(180,120,40,0.10)", "rgba(233,176,64,0.58)"]}
+        />
+        <StatCard
           label="Assigned"
-          value={home.stats.assigned}
+          value={stats?.assigned ?? home.stats.assigned}
           gradient={["rgba(96,124,255,0.38)", "rgba(64,86,180,0.12)", "rgba(96,124,255,0.62)"]}
         />
         <StatCard
-          label="In progress"
-          value={home.stats.inProgress}
+          label="Active now"
+          value={stats?.active ?? home.stats.inProgress}
           gradient={["rgba(232,120,96,0.36)", "rgba(190,70,110,0.12)", "rgba(232,120,96,0.60)"]}
         />
-        <StatCard
-          label="Completed"
-          value={home.stats.completedToday}
-          gradient={["rgba(233,176,64,0.34)", "rgba(180,120,40,0.10)", "rgba(233,176,64,0.58)"]}
-        />
+      </View>
+
+      <View style={styles.rateBlock}>
+        <View style={styles.rateHead}>
+          <Text style={styles.rateLabel}>Completion rate</Text>
+          <Text style={styles.rateValue}>{stats?.completionRate ?? 0}%</Text>
+        </View>
+        <View style={styles.rateTrack}>
+          <View
+            style={[
+              styles.rateFill,
+              { width: `${Math.min(100, Math.max(0, stats?.completionRate ?? 0))}%` },
+            ]}
+          />
+        </View>
       </View>
 
       {home.activeAssignment ? (
@@ -783,7 +885,7 @@ const styles = StyleSheet.create({
   headerLabel: {
     fontFamily: FontFamily.display,
     fontSize: 26,
-    lineHeight: 28,
+    lineHeight: 29,
     letterSpacing: -0.6,
     color: Brand.ink,
   },
@@ -794,6 +896,96 @@ const styles = StyleSheet.create({
     letterSpacing: 1.2,
     textTransform: "uppercase",
     color: Brand.ink55,
+  },
+  headerText: {
+    flex: 1,
+    paddingRight: 12,
+  },
+  rangeTabs: {
+    flexDirection: "row",
+    gap: 6,
+    marginTop: 12,
+    padding: 4,
+    borderRadius: 999,
+    backgroundColor: "rgba(16,36,26,0.05)",
+    borderWidth: 1,
+    borderColor: Brand.line,
+  },
+  rangeTab: {
+    flex: 1,
+    height: 36,
+    borderRadius: 999,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  rangeTabActive: {
+    backgroundColor: Brand.forest,
+    shadowColor: "#10231A",
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 3,
+  },
+  rangeTabText: {
+    fontFamily: FontFamily.medium,
+    fontSize: 12.5,
+    color: Brand.ink70,
+  },
+  rangeTabTextActive: {
+    color: Brand.paper,
+  },
+  bannerHead: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    marginBottom: 12,
+  },
+  bannerEyebrow: {
+    flexShrink: 1,
+    fontFamily: FontFamily.medium,
+    fontSize: 9.5,
+    letterSpacing: 1.1,
+    textTransform: "uppercase",
+    color: Brand.sage,
+  },
+  bannerHeadMeta: {
+    fontFamily: FontFamily.sans,
+    fontSize: 10,
+    color: "rgba(255,255,255,0.55)",
+  },
+  rateBlock: {
+    marginTop: 14,
+    paddingHorizontal: 2,
+  },
+  rateHead: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+  },
+  rateLabel: {
+    fontFamily: FontFamily.medium,
+    fontSize: 9.5,
+    letterSpacing: 0.9,
+    textTransform: "uppercase",
+    color: "rgba(255,255,255,0.6)",
+  },
+  rateValue: {
+    fontFamily: FontFamily.display,
+    fontSize: 16,
+    color: Brand.paper,
+  },
+  rateTrack: {
+    marginTop: 7,
+    height: 6,
+    borderRadius: 3,
+    overflow: "hidden",
+    backgroundColor: "rgba(255,255,255,0.12)",
+  },
+  rateFill: {
+    height: "100%",
+    borderRadius: 3,
+    backgroundColor: Brand.sage,
   },
   pressed: {
     opacity: 0.6,

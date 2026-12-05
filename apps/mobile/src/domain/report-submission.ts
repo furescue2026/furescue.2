@@ -19,12 +19,22 @@ export type UrgencyLevel = (typeof URGENCY_LEVELS)[number];
 
 export const MAX_REPORT_PHOTOS = 4;
 
+/** A report attachment is either a still image or a short video. */
+export type ReportMediaType = "photo" | "video";
+
+const VIDEO_URL_PATTERN = /\.(mp4|m4v|mov|webm)(?:[?#]|$)/i;
+
+/** Classifies an uploaded media URL by its stored file extension. */
+export function reportMediaTypeFromUrl(url: string): ReportMediaType {
+  return VIDEO_URL_PATTERN.test(url) ? "video" : "photo";
+}
+
 export interface Coordinates {
   latitude: number;
   longitude: number;
 }
 
-/** A local photo selected on the device, before it is uploaded. */
+/** A local photo or video selected on the device, before it is uploaded. */
 export interface ReportPhotoUpload {
   uri: string;
   fileName?: string | null;
@@ -33,7 +43,7 @@ export interface ReportPhotoUpload {
 
 /** One uploaded photo attached to a report. */
 export interface ReportMedia {
-  mediaType: "photo";
+  mediaType: ReportMediaType;
   fileUrl: string;
   fileSizeKb?: number;
 }

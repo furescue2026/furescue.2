@@ -15,16 +15,22 @@ import type {
   ReportSubmissionDataSource,
 } from "./reports";
 
-function photoFile(photo: ReportPhotoUpload): { name: string; type: string } {
-  const supported = ["image/jpeg", "image/png", "image/webp"] as const;
-  const type = supported.includes(photo.mimeType as (typeof supported)[number])
-    ? (photo.mimeType as string)
-    : "image/jpeg";
-  const extension =
-    type === "image/png" ? "png" : type === "image/webp" ? "webp" : "jpg";
+const MEDIA_EXTENSIONS: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "video/mp4": "mp4",
+  "video/webm": "webm",
+  "video/quicktime": "mov",
+};
+
+function mediaFile(photo: ReportPhotoUpload): { name: string; type: string } {
+  const type = MEDIA_EXTENSIONS[photo.mimeType ?? ""] ? photo.mimeType! : "image/jpeg";
+  const extension = MEDIA_EXTENSIONS[type];
 
   const base =
-    photo.fileName?.replace(/[^a-zA-Z0-9._-]/g, "_") || `photo.${extension}`;
+    photo.fileName?.replace(/[^a-zA-Z0-9._-]/g, "_") ||
+    `media.${extension}`;
   const name = /\.[a-z0-9]+$/i.test(base) ? base : `${base}.${extension}`;
   return { name, type };
 }
@@ -59,7 +65,7 @@ export class HttpReportsGateway
 
   async uploadPhoto(photo: ReportPhotoUpload): Promise<string> {
     const token = (await this.session.read())?.token;
-    const file = photoFile(photo);
+    const file = mediaFile(photo);
     const endpoint = `${API_BASE_URL}/api/community/uploads`;
     const headers = token ? { authorization: `Bearer ${token}` } : undefined;
 
@@ -68,7 +74,7 @@ export class HttpReportsGateway
         const nativeFile = new ExpoFile(photo.uri);
         if (!nativeFile.exists) {
           throw new ApiError(
-            "That photo is no longer available. Please choose it again.",
+            "That file is no longer available. Please choose it again.",
             "UPLOAD_FAILED",
           );
         }
@@ -102,7 +108,7 @@ export class HttpReportsGateway
       } catch (cause) {
         if (cause instanceof ApiError) throw cause;
         throw new ApiError(
-          "We couldn't upload that photo. Check your connection and try again.",
+          "We couldn't upload that file. Check your connection and try again.",
           "UPLOAD_FAILED",
         );
       }
@@ -111,12 +117,12 @@ export class HttpReportsGateway
     const form = new FormData();
     const blob = await fetch(photo.uri)
       .then((response) => {
-        if (!response.ok) throw new Error("Could not read the selected photo.");
+        if (!response.ok) throw new Error("Could not read the selected file.");
         return response.blob();
       })
       .catch(() => {
         throw new ApiError(
-          "We couldn't read that photo. Try choosing it again.",
+          "We couldn't read that file. Try choosing it again.",
           "UPLOAD_FAILED",
         );
       });
@@ -156,7 +162,7 @@ interface UploadEnvelope {
 
 function uploadError(envelope: UploadEnvelope | null, status: number) {
   return new ApiError(
-    envelope?.error?.message ?? "We couldn't upload that photo.",
+    envelope?.error?.message ?? "We couldn't upload that file.",
     "UPLOAD_FAILED",
     status,
   );

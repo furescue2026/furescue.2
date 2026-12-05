@@ -1,6 +1,6 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   Image,
   Modal,
@@ -18,7 +18,7 @@ import { CalendarIcon, CloseIcon, PawIcon } from "@/components/icons";
 import { BackButton } from "@/components/back-button";
 import { Skeleton } from "@/components/skeleton";
 import { Brand, FontFamily } from "@/constants/theme";
-import type { Animal } from "@/domain/animals";
+import type { Animal, OriginType } from "@/domain/animals";
 
 import {
   ageLabel,
@@ -28,8 +28,8 @@ import {
   formatMonthDay,
   HEALTH_RECORD_LABEL,
   humanize,
-  LIFECYCLE_LABEL,
   LIFECYCLE_TONE,
+  lifecycleLabel,
   ORIGIN_LABEL,
   photoUrl,
   sexLabel,
@@ -40,6 +40,22 @@ import { useAnimalsViewModel } from "./useAnimalsViewModel";
 
 const GUTTER = 16;
 
+type OriginFilter = "all" | OriginType;
+
+const ORIGIN_ORDER: OriginType[] = [
+  "rescue_report",
+  "community_post",
+  "surrender",
+  "born_in_care",
+];
+
+const ORIGIN_FILTER_LABEL: Record<OriginType, string> = {
+  rescue_report: "Rescue report",
+  community_post: "Community post",
+  surrender: "Surrender",
+  born_in_care: "Born in care",
+};
+
 export function AnimalsView({
   showBack = true,
 }: {
@@ -49,6 +65,7 @@ export function AnimalsView({
   const { animals, loading, refreshing, refresh, error, reload } =
     useAnimalsViewModel();
   const [selected, setSelected] = useState<Animal | null>(null);
+  const [originFilter, setOriginFilter] = useState<OriginFilter>("all");
   const { width } = useWindowDimensions();
 
   useFocusEffect(
@@ -59,6 +76,24 @@ export function AnimalsView({
 
   const contentWidth = Math.min(width, 560) - 44;
   const cardWidth = Math.max(120, Math.floor((contentWidth - GUTTER) / 2));
+
+  const counts = useMemo(() => {
+    const base = { all: animals.length } as Record<OriginFilter, number>;
+    for (const origin of ORIGIN_ORDER) {
+      base[origin] = animals.filter(
+        (animal) => animal.originType === origin,
+      ).length;
+    }
+    return base;
+  }, [animals]);
+
+  const visible = useMemo(
+    () =>
+      originFilter === "all"
+        ? animals
+        : animals.filter((animal) => animal.originType === originFilter),
+    [animals, originFilter],
+  );
 
   return (
     <View style={styles.root}>
@@ -71,22 +106,6 @@ export function AnimalsView({
 
             <View style={styles.headerText}>
               <Text style={styles.headerTitle}>Animals</Text>
-              {loading ? (
-                <Skeleton
-                  width={112}
-                  height={9}
-                  borderRadius={4}
-                  style={styles.headerMetaSkeleton}
-                />
-              ) : (
-                <Text style={styles.headerMeta}>
-                  {`${animals.length} animal${animals.length === 1 ? "" : "s"} in care`}
-                </Text>
-              )}
-            </View>
-
-            <View style={styles.headerBadge}>
-              <PawIcon size={17} color="#6B4FC2" />
             </View>
           </View>
         </View>
@@ -103,6 +122,41 @@ export function AnimalsView({
             />
           }
         >
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filters}
+          >
+            {loading ? (
+              Array.from({ length: 5 }).map((_, index) => (
+                <Skeleton
+                  key={index}
+                  width={index === 0 ? 62 : 102}
+                  height={34}
+                  borderRadius={999}
+                />
+              ))
+            ) : (
+              <>
+                <FilterChip
+                  label="All"
+                  count={counts.all}
+                  active={originFilter === "all"}
+                  onPress={() => setOriginFilter("all")}
+                />
+                {ORIGIN_ORDER.map((origin) => (
+                  <FilterChip
+                    key={origin}
+                    label={ORIGIN_FILTER_LABEL[origin]}
+                    count={counts[origin]}
+                    active={originFilter === origin}
+                    onPress={() => setOriginFilter(origin)}
+                  />
+                ))}
+              </>
+            )}
+          </ScrollView>
+
           {error && animals.length === 0 ? (
             <Text style={styles.error}>{error}</Text>
           ) : null}
@@ -124,22 +178,29 @@ export function AnimalsView({
                 ))}
               </View>
             </>
-          ) : animals.length === 0 ? (
+          ) : visible.length === 0 ? (
             <View style={styles.emptyCard}>
-              <Text style={styles.emptyTitle}>No animals yet</Text>
+              <Text style={styles.emptyTitle}>
+                {animals.length === 0
+                  ? "No animals yet"
+                  : "No animals from this source"}
+              </Text>
               <Text style={styles.emptyBody}>
-                Rescued animals will appear here once the City Vet team adds
-                them to the registry.
+                {animals.length === 0
+                  ? "Rescued animals will appear here once the City Vet team adds them to the registry."
+                  : "Choose another source filter to see the rest of the list."}
               </Text>
             </View>
           ) : (
             <>
               <View style={styles.gridHeader}>
                 <Text style={styles.gridLabel}>Rescued animals</Text>
-                <Text style={styles.gridMeta}>{animals.length} records</Text>
+                <Text style={styles.gridMeta}>
+                  {visible.length} records
+                </Text>
               </View>
               <View style={styles.grid}>
-                {animals.map((animal) => (
+                {visible.map((animal) => (
                   <AnimalCard
                     key={animal.id}
                     animal={animal}
@@ -161,6 +222,38 @@ export function AnimalsView({
   );
 }
 
+function FilterChip({
+  label,
+  count,
+  active,
+  onPress,
+}: {
+  label: string;
+  count: number;
+  active: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.chip,
+        active && styles.chipActive,
+        pressed && styles.pressed,
+      ]}
+    >
+      <Text style={[styles.chipText, active && styles.chipTextActive]}>
+        {label}
+      </Text>
+      <Text style={[styles.chipCount, active && styles.chipCountActive]}>
+        {count}
+      </Text>
+    </Pressable>
+  );
+}
+
 function AnimalCard({
   animal,
   width,
@@ -176,7 +269,7 @@ function AnimalCard({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${animalName(animal)}, ${LIFECYCLE_LABEL[animal.lifecycleStatus]}. View records.`}
+      accessibilityLabel={`${animalName(animal)}, ${lifecycleLabel(animal)}. View records.`}
       onPress={onOpen}
       style={({ pressed }) => [styles.cardWrap, { width }, pressed && styles.pressed]}
     >
@@ -208,7 +301,7 @@ function AnimalCard({
           <View style={styles.statusChip}>
             <View style={[styles.statusDot, { backgroundColor: tone.ink }]} />
             <Text style={styles.statusText} numberOfLines={1}>
-              {LIFECYCLE_LABEL[animal.lifecycleStatus]}
+              {lifecycleLabel(animal)}
             </Text>
           </View>
         </View>
@@ -314,7 +407,7 @@ function AnimalHero({ animal, onClose }: { animal: Animal; onClose: () => void }
         <View style={styles.statusChip}>
           <View style={[styles.statusDot, { backgroundColor: tone.ink }]} />
           <Text style={styles.statusText}>
-            {LIFECYCLE_LABEL[animal.lifecycleStatus]}
+            {lifecycleLabel(animal)}
           </Text>
         </View>
 
@@ -622,32 +715,48 @@ const styles = StyleSheet.create({
     letterSpacing: -0.6,
     color: Brand.ink,
   },
-  headerMeta: {
-    marginTop: 2,
-    fontFamily: FontFamily.medium,
-    fontSize: 9.5,
-    letterSpacing: 1.1,
-    textTransform: "uppercase",
-    color: Brand.ink55,
-  },
-  headerMetaSkeleton: {
-    marginTop: 5,
-  },
-  headerBadge: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 1,
-    borderColor: Brand.line,
-    backgroundColor: "rgba(255,255,255,0.72)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
   error: {
     marginBottom: 14,
     fontFamily: FontFamily.medium,
     fontSize: 12,
     color: "#B4462F",
+  },
+  filters: {
+    gap: 8,
+    paddingRight: 22,
+    paddingTop: 6,
+    paddingBottom: 16,
+  },
+  chip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    height: 34,
+    paddingHorizontal: 13,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: Brand.line,
+    backgroundColor: Brand.paper,
+  },
+  chipActive: {
+    backgroundColor: Brand.forest,
+    borderColor: Brand.forest,
+  },
+  chipText: {
+    fontFamily: FontFamily.medium,
+    fontSize: 11.5,
+    color: Brand.ink70,
+  },
+  chipTextActive: {
+    color: Brand.paper,
+  },
+  chipCount: {
+    fontFamily: FontFamily.medium,
+    fontSize: 9.5,
+    color: Brand.ink55,
+  },
+  chipCountActive: {
+    color: "rgba(255,255,255,0.6)",
   },
   gridHeader: {
     marginBottom: 12,

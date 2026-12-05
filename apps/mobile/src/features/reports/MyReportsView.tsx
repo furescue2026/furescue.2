@@ -6,16 +6,34 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { BackButton } from "@/components/back-button";
-import { PlusCircleIcon } from "@/components/icons";
+import {
+  CloseIcon,
+  PlusCircleIcon,
+  SearchIcon,
+} from "@/components/icons";
 import { Brand, FontFamily } from "@/constants/theme";
+import { REPORT_STATUS_META } from "@/domain/report-map";
+import type { ReportStatus } from "@/domain/rescuer";
 
 import { ReportHistorySection } from "./ReportHistorySection";
-import { useReportHistoryViewModel } from "./useReportHistoryViewModel";
+import {
+  useReportHistoryViewModel,
+  type ReportStatusFilter,
+} from "./useReportHistoryViewModel";
+
+const STATUS_FILTERS: readonly { key: ReportStatusFilter; label: string }[] = [
+  { key: "all", label: "All" },
+  ...(Object.keys(REPORT_STATUS_META) as ReportStatus[]).map((status) => ({
+    key: status,
+    label: REPORT_STATUS_META[status].label,
+  })),
+];
 
 /**
  * Dedicated screen for the resident's report history. Kept separate from the
@@ -23,17 +41,26 @@ import { useReportHistoryViewModel } from "./useReportHistoryViewModel";
  */
 export function MyReportsView({ showBack = true }: { showBack?: boolean }) {
   const router = useRouter();
-  const { reports, loading, refreshing, error, reload, refresh } =
-    useReportHistoryViewModel();
+  const {
+    filteredReports,
+    isFiltered,
+    query,
+    setQuery,
+    statusFilter,
+    setStatusFilter,
+    statusCounts,
+    loading,
+    refreshing,
+    error,
+    reload,
+    refresh,
+  } = useReportHistoryViewModel();
 
   useFocusEffect(
     useCallback(() => {
       void reload();
     }, [reload]),
   );
-
-  const subtitle =
-    reports.length === 1 ? "1 report" : `${reports.length} reports`;
 
   const openReportForm = () => router.push("/new-report" as Href);
   const openReport = (id: string) =>
@@ -77,12 +104,82 @@ export function MyReportsView({ showBack = true }: { showBack?: boolean }) {
             Follow every case you submitted, from verification to rescue.
           </Text>
 
-          {reports.length > 0 ? (
-            <Text style={styles.listMeta}>{subtitle}</Text>
-          ) : null}
+          <View style={styles.searchBox}>
+            <SearchIcon size={18} color={Brand.ink55} />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search code, animal, place, rescuer"
+              placeholderTextColor={Brand.ink55}
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="search"
+              style={styles.searchInput}
+            />
+            {query.length > 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Clear search"
+                hitSlop={10}
+                onPress={() => setQuery("")}
+                style={({ pressed }) => pressed && styles.pressed}
+              >
+                <CloseIcon size={14} color={Brand.ink55} />
+              </Pressable>
+            ) : null}
+          </View>
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.filtersScroll}
+            contentContainerStyle={styles.filters}
+          >
+            {STATUS_FILTERS.map((option) => {
+              const active = option.key === statusFilter;
+              return (
+                <Pressable
+                  key={option.key}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  onPress={() => setStatusFilter(option.key)}
+                  style={({ pressed }) => [
+                    styles.filterChip,
+                    active && styles.filterChipActive,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.filterLabel,
+                      active && styles.filterLabelActive,
+                    ]}
+                  >
+                    {option.label}
+                  </Text>
+                  <View
+                    style={[
+                      styles.filterCount,
+                      active && styles.filterCountActive,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.filterCountText,
+                        active && styles.filterCountTextActive,
+                      ]}
+                    >
+                      {statusCounts[option.key] ?? 0}
+                    </Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
 
           <ReportHistorySection
-            reports={reports}
+            reports={filteredReports}
+            isFiltered={isFiltered}
             loading={loading}
             error={error}
             onRetry={() => void reload()}
@@ -146,13 +243,76 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     color: Brand.ink70,
   },
-  listMeta: {
-    marginTop: 12,
+  searchBox: {
+    marginTop: 16,
+    height: 52,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: Brand.line,
+    backgroundColor: Brand.paper,
+    paddingHorizontal: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  searchInput: {
+    flex: 1,
+    paddingVertical: 0,
+    fontFamily: FontFamily.sans,
+    fontSize: 14,
+    color: Brand.ink,
+  },
+  filtersScroll: {
+    marginTop: 16,
+    marginHorizontal: -22,
+  },
+  filters: {
+    paddingHorizontal: 22,
+    gap: 8,
+  },
+  filterChip: {
+    height: 34,
+    flexDirection: "row",
+    gap: 6,
+    paddingHorizontal: 14,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: Brand.line,
+    backgroundColor: Brand.paper,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  filterChipActive: {
+    borderColor: Brand.forest,
+    backgroundColor: Brand.forest,
+  },
+  filterLabel: {
     fontFamily: FontFamily.medium,
-    fontSize: 10.5,
-    letterSpacing: 0.6,
-    textTransform: "uppercase",
-    color: Brand.ink55,
+    fontSize: 12,
+    color: Brand.ink70,
+  },
+  filterLabelActive: {
+    color: Brand.paper,
+  },
+  filterCount: {
+    minWidth: 18,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 999,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(16,36,26,0.06)",
+  },
+  filterCountActive: {
+    backgroundColor: "rgba(255,255,255,0.22)",
+  },
+  filterCountText: {
+    fontFamily: FontFamily.medium,
+    fontSize: 10,
+    color: Brand.ink70,
+  },
+  filterCountTextActive: {
+    color: Brand.paper,
   },
   pressed: { opacity: 0.7 },
 });

@@ -1,17 +1,24 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
 
 import { reportHistoryDataSource } from "@/data";
 import type { ReportHistoryDataSource } from "@/data";
+import { REPORT_STATUS_META } from "@/domain/report-map";
+import type { ReportStatus } from "@/domain/rescuer";
 import type { MyReport } from "@/domain/report-submission";
+
+import { REPORT_TYPE_LABEL, SPECIES_LABEL } from "./presentation";
 
 const LOAD_ERROR = "We couldn't load your reports.";
 /** How often the list silently re-syncs while the app is in the foreground. */
 const SYNC_INTERVAL_MS = 15_000;
 
+/** `all` shows every report; any other value narrows to one lifecycle status. */
+export type ReportStatusFilter = ReportStatus | "all";
+
 /**
- * Owns the resident's report history: loading, errors, and refresh. The Report
- * screen only renders this state through `ReportHistorySection`.
+ * Owns the resident's report history: loading, errors, refresh, and the
+ * search/status filtering applied over the list.
  */
 export function useReportHistoryViewModel(
   data: ReportHistoryDataSource = reportHistoryDataSource,
@@ -20,6 +27,8 @@ export function useReportHistoryViewModel(
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<ReportStatusFilter>("all");
   const inFlight = useRef(false);
 
   const load = useCallback(
@@ -85,5 +94,66 @@ export function useReportHistoryViewModel(
     };
   }, [sync]);
 
-  return { reports, loading, refreshing, error, reload, refresh, sync };
+  const normalizedQuery = query.trim().toLowerCase();
+
+  const filteredReports = useMemo(() => {
+    return reports.filter((report) => {
+      if (statusFilter !== "all" && report.status !== statusFilter) {
+        return false;
+      }
+      if (!normalizedQuery) return true;
+
+      return [
+        report.reportCode,
+        report.description,
+        report.barangay ?? "",
+        report.locationLandmark ?? "",
+        SPECIES_LABEL[report.species],
+        REPORT_TYPE_LABEL[report.reportType],
+        REPORT_STATUS_META[report.status].label,
+        report.assignment?.rescuer?.name ?? "",
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(normalizedQuery);
+    });
+  }, [reports, statusFilter, normalizedQuery]);
+
+  const isFiltered = statusFilter !== "all" || normalizedQuery.length > 0;
+
+  /** How many reports sit in each status, for the filter chip badges. */
+  const statusCounts = useMemo(() => {
+    const counts = Object.fromEntries(
+      (Object.keys(REPORT_STATUS_META) as ReportStatus[]).map((status) => [
+        status,
+        0,
+      ]),
+    ) as Record<ReportStatus, number>;
+
+    for (const report of reports) {
+      counts[report.status] = (counts[report.status] ?? 0) + 1;
+    }
+
+    return { all: reports.length, ...counts } as Record<
+      ReportStatusFilter,
+      number
+    >;
+  }, [reports]);
+
+  return {
+    reports,
+    filteredReports,
+    isFiltered,
+    query,
+    setQuery,
+    statusFilter,
+    setStatusFilter,
+    statusCounts,
+    loading,
+    refreshing,
+    error,
+    reload,
+    refresh,
+    sync,
+  };
 }

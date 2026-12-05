@@ -3,8 +3,6 @@ import type { StyleProp, ViewStyle } from "react-native";
 import { WebView } from "react-native-webview";
 import type { WebViewMessageEvent } from "react-native-webview";
 
-import { buildReportDensity } from "@/domain/report-map";
-
 export type MapMode = "pins" | "heatmap";
 
 export interface MapMarkerInput {
@@ -65,6 +63,10 @@ interface LeafletReportMapProps {
  * Leaflet inside a WebView. Keeps every mobile map fully keyless so Android
  * release builds never mount the Google Maps SDK (which crashes without an
  * API key). Data is pushed in through `injectJavaScript`.
+ *
+ * The pin icons and heat canvas mirror the web admin report map
+ * (`apps/web/src/components/admin/rescues/rescues-map.tsx`) so both platforms
+ * render the same dots, glow, density ramp, and travelling wave.
  */
 export const LeafletReportMap = forwardRef<
   LeafletReportMapHandle,
@@ -128,7 +130,6 @@ export const LeafletReportMap = forwardRef<
         label: marker.label ?? "",
         permanentLabel: marker.permanentLabel ?? false,
       })),
-      cells: mode === "heatmap" ? buildReportDensity(markers) : [],
     };
 
     send(`window.__furescue && window.__furescue.setData(${JSON.stringify(payload)})`);
@@ -176,15 +177,27 @@ const MAP_HTML = (zoomControls: boolean) => `<!DOCTYPE html>
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
-      html, body, #map { height: 100%; margin: 0; background: #eef6ef; }
-      .leaflet-container { font-family: -apple-system, system-ui, sans-serif; }
+      html, body { height: 100%; margin: 0; background: #eef6ef; overflow: hidden; }
+      #map { position: absolute; inset: 0; }
+      #heat {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 450;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 300ms ease;
+      }
+      #heat.on { opacity: 1; }
+      .leaflet-container { font-family: -apple-system, system-ui, sans-serif; background: #eef6ef; }
       .leaflet-tooltip { font-size: 11px; border: 0; border-radius: 8px; padding: 4px 8px; }
     </style>
   </head>
   <body>
     <div id="map"></div>
+    <canvas id="heat"></canvas>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
     <script>
       (function () {
         var map;
@@ -192,21 +205,57 @@ const MAP_HTML = (zoomControls: boolean) => `<!DOCTYPE html>
         var userLayer;
         var userDot = null;
         var last = null;
-        var heatLayer = null;
-        var heatFrame = null;
-        var heatPoints = [];
-        var heatPeriod = 3800;
-        var HEAT_FRAME_MS = 90;
-        var heatPaused = false;
 
-        var HEAT_GRADIENT = {
-          0.0: "rgba(91,75,196,0.35)",
-          0.22: "rgba(45,127,211,0.6)",
-          0.42: "rgba(63,191,127,0.8)",
-          0.58: "rgba(201,224,74,0.9)",
-          0.76: "rgba(245,197,66,0.95)",
-          1.0: "rgba(226,61,43,1)",
-        };
+        var heatCanvas = document.getElementById("heat");
+        var heatCtx = heatCanvas.getContext("2d");
+        var densityCanvas = document.createElement("canvas");
+        var colorCanvas = document.createElement("canvas");
+        var heatRaf = 0;
+        var heatLastDraw = 0;
+        var heatPaused = false;
+        var heatPoints = [];
+
+        // Same constants as the web admin map.
+        var SCALE = 2;
+        var HOT = 0.6;
+        var BLOB_RADIUS = 32;
+        var WAVE_PERIOD_MS = 3800;
+        var FRAME_MS = 90;
+
+        // Same density ramp as the web admin map.
+        var HEAT_STOPS = [
+          { at: 0, color: [91, 75, 196], alpha: 0.35 },
+          { at: 0.22, color: [45, 127, 211], alpha: 0.6 },
+          { at: 0.42, color: [63, 191, 127], alpha: 0.8 },
+          { at: 0.58, color: [201, 224, 74], alpha: 0.9 },
+          { at: 0.76, color: [245, 197, 66], alpha: 0.95 },
+          { at: 1, color: [226, 61, 43], alpha: 1 },
+        ];
+
+        function heatColor(intensity) {
+          var value = Math.min(1, Math.max(0, intensity));
+          for (var index = 1; index < HEAT_STOPS.length; index += 1) {
+            var previous = HEAT_STOPS[index - 1];
+            var next = HEAT_STOPS[index];
+            if (value <= next.at) {
+              var span = next.at - previous.at || 1;
+              var mix = (value - previous.at) / span;
+              return [
+                Math.round(previous.color[0] + (next.color[0] - previous.color[0]) * mix),
+                Math.round(previous.color[1] + (next.color[1] - previous.color[1]) * mix),
+                Math.round(previous.color[2] + (next.color[2] - previous.color[2]) * mix),
+                previous.alpha + (next.alpha - previous.alpha) * mix,
+              ];
+            }
+          }
+          var lastStop = HEAT_STOPS[HEAT_STOPS.length - 1];
+          return [
+            lastStop.color[0],
+            lastStop.color[1],
+            lastStop.color[2],
+            lastStop.alpha,
+          ];
+        }
 
         function post(message) {
           if (window.ReactNativeWebView) {
@@ -261,136 +310,162 @@ const MAP_HTML = (zoomControls: boolean) => `<!DOCTYPE html>
           map.flyTo([latitude, longitude], 16, { duration: 0.45 });
         }
 
+        /** Web-parity pin: status dot with a white ring and soft glow. */
         function addPin(marker, selected) {
-          var pin = L.circleMarker([marker.lat, marker.lng], {
-            radius: selected ? 11 : 7,
-            color: "#ffffff",
-            weight: selected ? 3 : 2.5,
-            fillColor: marker.color,
-            fillOpacity: 1,
+          var size = selected ? 20 : 13;
+          var icon = L.divIcon({
+            className: "",
+            html:
+              '<span style="display:block;width:' +
+              size +
+              "px;height:" +
+              size +
+              "px;border-radius:9999px;background:" +
+              marker.color +
+              ";border:2.5px solid #fff;box-shadow:0 0 0 " +
+              (selected ? 7 : 3) +
+              "px " +
+              marker.color +
+              (selected ? "3d" : "26") +
+              ',0 4px 10px rgba(6,32,20,0.4)"></span>',
+            iconSize: [size, size],
+            iconAnchor: [size / 2, size / 2],
           });
+
+          var pin = L.marker([marker.lat, marker.lng], {
+            icon: icon,
+            zIndexOffset: selected ? 1000 : 0,
+            alt: marker.label || "",
+          }).addTo(layer);
+
           if (marker.label) {
             pin.bindTooltip(marker.label, {
               direction: "top",
-              offset: [0, -8],
+              offset: [0, -10],
               permanent: !!marker.permanentLabel,
             });
           }
+
           pin.on("click", function () {
             post({ type: "select", id: marker.id });
           });
-          pin.addTo(layer);
+        }
+
+        /** Half-resolution additive blobs colourised through the heat ramp. */
+        function renderHeat(timestamp) {
+          var size = map.getSize();
+          if (size.x === 0 || size.y === 0) return;
+
+          var width = Math.max(1, Math.ceil(size.x / SCALE));
+          var height = Math.max(1, Math.ceil(size.y / SCALE));
+
+          if (densityCanvas.width !== width || densityCanvas.height !== height) {
+            densityCanvas.width = width;
+            densityCanvas.height = height;
+          }
+          var octx = densityCanvas.getContext("2d");
+          octx.clearRect(0, 0, width, height);
+          octx.globalCompositeOperation = "lighter";
+
+          var radius = BLOB_RADIUS / SCALE;
+          var cycles = timestamp / WAVE_PERIOD_MS;
+
+          for (var index = 0; index < heatPoints.length; index += 1) {
+            var point = heatPoints[index];
+            // Phase by position so the wave rolls across the city.
+            var phase = ((point.lat + point.lng) * 6) % 1;
+            var wave = Math.sin((cycles - phase) * Math.PI * 2);
+            var weight = 0.45 + 0.55 * (0.5 + 0.5 * wave);
+
+            var container = map.latLngToContainerPoint([point.lat, point.lng]);
+            var x = container.x / SCALE;
+            var y = container.y / SCALE;
+
+            var gradient = octx.createRadialGradient(x, y, 0, x, y, radius);
+            gradient.addColorStop(0, "rgba(0,0,0," + (0.34 * weight).toFixed(3) + ")");
+            gradient.addColorStop(0.45, "rgba(0,0,0," + (0.16 * weight).toFixed(3) + ")");
+            gradient.addColorStop(0.75, "rgba(0,0,0," + (0.05 * weight).toFixed(3) + ")");
+            gradient.addColorStop(1, "rgba(0,0,0,0)");
+            octx.fillStyle = gradient;
+            octx.beginPath();
+            octx.arc(x, y, radius, 0, Math.PI * 2);
+            octx.fill();
+          }
+
+          octx.globalCompositeOperation = "source-over";
+
+          var image = octx.getImageData(0, 0, width, height);
+          var data = image.data;
+          for (var pixel = 0; pixel < data.length; pixel += 4) {
+            var density = data[pixel + 3] / 255;
+            if (density <= 0.004) {
+              data[pixel + 3] = 0;
+              continue;
+            }
+            var color = heatColor(density / HOT);
+            data[pixel] = color[0];
+            data[pixel + 1] = color[1];
+            data[pixel + 2] = color[2];
+            data[pixel + 3] = Math.round(color[3] * 255);
+          }
+
+          if (colorCanvas.width !== width || colorCanvas.height !== height) {
+            colorCanvas.width = width;
+            colorCanvas.height = height;
+          }
+          var cctx = colorCanvas.getContext("2d");
+          cctx.clearRect(0, 0, width, height);
+          cctx.putImageData(image, 0, 0);
+
+          if (heatCanvas.width !== size.x || heatCanvas.height !== size.y) {
+            heatCanvas.width = size.x;
+            heatCanvas.height = size.y;
+          }
+          heatCtx.clearRect(0, 0, size.x, size.y);
+          heatCtx.imageSmoothingEnabled = true;
+          heatCtx.imageSmoothingQuality = "high";
+          heatCtx.drawImage(colorCanvas, 0, 0, size.x, size.y);
+        }
+
+        function drawHeat() {
+          renderHeat(performance.now());
+        }
+
+        function heatTick(timestamp) {
+          heatRaf = requestAnimationFrame(heatTick);
+          if (heatPaused || timestamp - heatLastDraw < FRAME_MS) return;
+          heatLastDraw = timestamp;
+          renderHeat(timestamp);
+        }
+
+        function startHeat() {
+          cancelAnimationFrame(heatRaf);
+          heatCanvas.classList.add("on");
+          drawHeat();
+          heatRaf = requestAnimationFrame(heatTick);
+          map.on("move zoom resize", drawHeat);
         }
 
         function stopHeat() {
-          if (heatFrame) {
-            cancelAnimationFrame(heatFrame);
-            heatFrame = null;
-          }
-          heatLayer = null;
+          cancelAnimationFrame(heatRaf);
+          heatRaf = 0;
+          heatCanvas.classList.remove("on");
+          heatCtx.clearRect(0, 0, heatCanvas.width, heatCanvas.height);
+          map.off("move zoom resize", drawHeat);
           heatPoints = [];
-        }
-
-        /**
-         * Weather-radar style wave: each spot's weight rides a travelling sine
-         * (phased by position), so hot areas swell and recede in sequence
-         * instead of blinking in place.
-         */
-        function startHeatWave() {
-          var lastDraw = 0;
-
-          function frame(timestamp) {
-            if (!heatLayer) {
-              heatFrame = null;
-              return;
-            }
-
-            if (!heatPaused && timestamp - lastDraw >= HEAT_FRAME_MS) {
-              lastDraw = timestamp;
-              var cycles = timestamp / heatPeriod;
-
-              heatLayer.setLatLngs(
-                heatPoints.map(function (point) {
-                  var wave = Math.sin((cycles - point.phase) * Math.PI * 2);
-                  return [
-                    point.lat,
-                    point.lng,
-                    point.weight * (0.45 + 0.55 * (0.5 + 0.5 * wave)),
-                  ];
-                }),
-              );
-            }
-
-            heatFrame = requestAnimationFrame(frame);
-          }
-
-          heatFrame = requestAnimationFrame(frame);
-        }
-
-        function renderHeat(cells) {
-          stopHeat();
-          layer.clearLayers();
-          if (!cells.length) return;
-
-          var busiest = 1;
-          cells.forEach(function (cell) {
-            busiest = Math.max(busiest, cell.count);
-          });
-
-          if (window.L && L.heatLayer) {
-            heatPoints = cells.map(function (cell) {
-              var phase = (cell.latitude + cell.longitude) * 6;
-              return {
-                lat: cell.latitude,
-                lng: cell.longitude,
-                weight: cell.count / busiest,
-                phase: phase - Math.floor(phase),
-              };
-            });
-
-            heatLayer = L.heatLayer(
-              heatPoints.map(function (point) {
-                return [point.lat, point.lng, point.weight];
-              }),
-              {
-                radius: 30,
-                blur: 22,
-                max: 1,
-                maxZoom: 17,
-                minOpacity: 0.25,
-                gradient: HEAT_GRADIENT,
-              },
-            ).addTo(layer);
-
-            startHeatWave();
-            return;
-          }
-
-          // Fallback if the heat plugin cannot load: stacked soft rings.
-          cells.forEach(function (cell) {
-            var weight = cell.count / busiest;
-            [[0.3, 1.05], [0.55, 0.78], [0.8, 0.55], [1, 0.36]].forEach(
-              function (stop) {
-                L.circle([cell.latitude, cell.longitude], {
-                  radius: 220 + 260 * weight * stop[1],
-                  stroke: false,
-                  fillColor: stop[0] <= 0.35 ? "#3f7fd3" : stop[0] <= 0.65 ? "#5cc383" : "#f2c53d",
-                  fillOpacity: 0.12 * weight,
-                  interactive: false,
-                }).addTo(layer);
-              },
-            );
-          });
         }
 
         function setData(data) {
           last = data;
-          stopHeat();
           layer.clearLayers();
 
           if (data.mode === "heatmap") {
-            renderHeat(data.cells || []);
+            heatPoints = data.markers.map(function (marker) {
+              return { lat: marker.lat, lng: marker.lng };
+            });
+            startHeat();
           } else {
+            stopHeat();
             data.markers.forEach(function (marker) {
               addPin(marker, marker.id === data.selectedId);
             });
@@ -424,6 +499,26 @@ const MAP_HTML = (zoomControls: boolean) => `<!DOCTYPE html>
           });
           map.on("moveend zoomend", function () {
             heatPaused = false;
+          });
+
+          // Heat mode has no pins, so a tap selects the nearest case.
+          map.on("click", function (event) {
+            if (!last || last.mode !== "heatmap") return;
+            var nearestId = null;
+            var nearestDistance = 30;
+            for (var index = 0; index < last.markers.length; index += 1) {
+              var marker = last.markers[index];
+              var point = map.latLngToContainerPoint([marker.lat, marker.lng]);
+              var distance = Math.hypot(
+                point.x - event.containerPoint.x,
+                point.y - event.containerPoint.y,
+              );
+              if (distance < nearestDistance) {
+                nearestDistance = distance;
+                nearestId = marker.id;
+              }
+            }
+            if (nearestId) post({ type: "select", id: nearestId });
           });
 
           window.__furescue = {
