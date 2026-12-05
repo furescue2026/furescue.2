@@ -165,7 +165,7 @@ export function RescuesConsole({ data }: RescuesConsoleProps) {
             </span>
           </div>
 
-          <div className="relative min-h-[420px] flex-1 overflow-hidden">
+          <div className="relative isolate min-h-[420px] flex-1 overflow-hidden">
             <RescuesMap
               reports={visibleReports}
               counts={counts}
