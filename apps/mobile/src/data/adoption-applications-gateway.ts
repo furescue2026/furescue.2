@@ -21,7 +21,9 @@ function normalize(animal: AdoptableAnimal): AdoptableAnimal {
   return {
     ...animal,
     primaryPhotoUrl: absoluteUrl(animal.primaryPhotoUrl),
-    model3dUrl: absoluteUrl(animal.model3dUrl),
+    model3dUrl: animal.model3dUrl
+      ? webUrl(`/api/animals/${animal.id}/model3d`)
+      : null,
     model3dThumbnailUrl: absoluteUrl(animal.model3dThumbnailUrl),
     media: animal.media.map((item) => ({
       ...item,

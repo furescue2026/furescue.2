@@ -86,6 +86,27 @@ export async function storeFile(
   extension: string,
   origin: string,
 ): Promise<string> {
+  return storeBytes(
+    new Uint8Array(await file.arrayBuffer()),
+    folder,
+    extension,
+    file.type,
+    origin,
+  );
+}
+
+/**
+ * Stores raw bytes (for example a downloaded 3D model) and returns the public
+ * URL. Same storage backend as {@link storeFile}, but accepts bytes so a
+ * remote file can be re-hosted without wrapping it in a `File`.
+ */
+export async function storeBytes(
+  bytes: Uint8Array,
+  folder: string,
+  extension: string,
+  contentType: string,
+  origin: string,
+): Promise<string> {
   const client = getStorageClient();
 
   if (client) {
@@ -93,9 +114,8 @@ export async function storeFile(
     await ensureBucket(client, bucket);
 
     const fileName = `${folder}/${randomUUID()}.${extension}`;
-    const bytes = Buffer.from(await file.arrayBuffer());
     const { error } = await client.storage.from(bucket).upload(fileName, bytes, {
-      contentType: file.type,
+      contentType,
       cacheControl: "31536000",
       upsert: false,
     });
@@ -108,10 +128,7 @@ export async function storeFile(
   const fileName = `${randomUUID()}.${extension}`;
   const directory = path.join(process.cwd(), "public", "uploads", folder);
   await mkdir(directory, { recursive: true });
-  await writeFile(
-    path.join(directory, fileName),
-    Buffer.from(await file.arrayBuffer()),
-  );
+  await writeFile(path.join(directory, fileName), bytes);
 
   return `${origin}/uploads/${folder}/${fileName}`;
 }

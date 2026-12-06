@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { animalsService } from "@furescue/core";
 
 import { apiError, requireAdminActor, validationError } from "@/lib/admin/api";
+import { rehostRemoteFile } from "@/lib/storage/model-upload";
 import {
   createImageToModelTask,
   getTripoTask,
@@ -105,7 +106,39 @@ export async function GET(
     const task = await getTripoTask(taskId);
 
     if (task.status === "success" && task.modelUrl) {
-      if (task.modelUrl.length > 2048) {
+      const origin = new URL(request.url).origin;
+
+      // Tripo's CDN links are signed and expire, so download the generated
+      // files into our own bucket. Keep the remote URL as a fallback if the
+      // upload fails.
+      let modelUrl = task.modelUrl;
+      let thumbnailUrl = task.thumbnailUrl;
+
+      try {
+        modelUrl = await rehostRemoteFile(
+          task.modelUrl,
+          "animal-models",
+          "glb",
+          origin,
+        );
+      } catch (error) {
+        console.error("[animals:model3d] could not store model", error);
+      }
+
+      if (thumbnailUrl) {
+        try {
+          thumbnailUrl = await rehostRemoteFile(
+            thumbnailUrl,
+            "animal-models",
+            "jpg",
+            origin,
+          );
+        } catch (error) {
+          console.error("[animals:model3d] could not store thumbnail", error);
+        }
+      }
+
+      if (modelUrl.length > 2048) {
         return apiError(
           new Error("The generated model URL is too long to store."),
           "Could not save the 3D model",
@@ -115,9 +148,9 @@ export async function GET(
       await animalsService.update(
         id,
         {
-          model3dUrl: task.modelUrl,
-          ...(task.thumbnailUrl && task.thumbnailUrl.length <= 2048
-            ? { model3dThumbnailUrl: task.thumbnailUrl }
+          model3dUrl: modelUrl,
+          ...(thumbnailUrl && thumbnailUrl.length <= 2048
+            ? { model3dThumbnailUrl: thumbnailUrl }
             : {}),
         },
         auth.actor,
@@ -128,8 +161,8 @@ export async function GET(
         data: {
           status: task.status,
           progress: task.progress,
-          modelUrl: task.modelUrl,
-          thumbnailUrl: task.thumbnailUrl,
+          modelUrl,
+          thumbnailUrl,
           saved: true,
         },
       });
