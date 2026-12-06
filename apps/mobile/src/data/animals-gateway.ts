@@ -11,12 +11,26 @@ function absoluteUrl(url: string | null): string | null {
   return url.startsWith("/") ? webUrl(url) : url;
 }
 
+/** Uses the Supabase CDN for re-hosted models, the API proxy for old links. */
+function modelUrl(animal: Animal): string | null {
+  if (!animal.model3dUrl) return null;
+  if (animal.model3dUrl.includes("/storage/v1/object/public/")) {
+    return animal.model3dUrl;
+  }
+  return webUrl(`/api/animals/${animal.id}/model3d`);
+}
+
 function normalize(animal: Animal): Animal {
   return {
     ...animal,
     primaryPhotoUrl: absoluteUrl(animal.primaryPhotoUrl),
-    model3dUrl: absoluteUrl(animal.model3dUrl),
-    model3dThumbnailUrl: absoluteUrl(animal.model3dThumbnailUrl),
+    model3dUrl: modelUrl(animal),
+    // Expired Tripo thumbnails would leave the viewer blank while loading.
+    model3dThumbnailUrl: animal.model3dThumbnailUrl?.includes(
+      "/storage/v1/object/public/",
+    )
+      ? animal.model3dThumbnailUrl
+      : absoluteUrl(animal.primaryPhotoUrl),
     media: animal.media.map((item) => ({
       ...item,
       fileUrl: absoluteUrl(item.fileUrl) ?? item.fileUrl,

@@ -79,6 +79,10 @@ export function ModelViewer({
               domStorageEnabled
               allowsInlineMediaPlayback
               cacheEnabled
+              androidLayerType="hardware"
+              scrollEnabled={false}
+              overScrollMode="never"
+              bounces={false}
               onMessage={(event) => {
                 try {
                   const message = JSON.parse(event.nativeEvent.data) as {
@@ -133,10 +137,26 @@ function viewerHtml(modelUrl: string, posterUrl: string | null): string {
   <head>
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
     <style>
-      html, body { margin: 0; height: 100%; background: #f4f1e8; }
-      #model { width: 100%; height: 100%; background: #f4f1e8; }
+      html, body {
+        margin: 0;
+        height: 100%;
+        background: #f4f1e8;
+        overflow: hidden;
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      #model { width: 100%; height: 100%; background: #f4f1e8; touch-action: none; }
     </style>
     <link rel="preload" href="${modelUrl}" as="fetch" crossorigin />
+    <script>
+      // High-DPI phones render the canvas at 3x, which makes orbiting choppy.
+      // Cap the pixel ratio before model-viewer reads it.
+      try {
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        Object.defineProperty(window, "devicePixelRatio", { get: () => dpr });
+      } catch {}
+    </script>
     <script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js"></script>
   </head>
   <body>
@@ -147,9 +167,9 @@ function viewerHtml(modelUrl: string, posterUrl: string | null): string {
       loading="eager"
       reveal="auto"
       interaction-prompt="none"
-      touch-action="pan-y"
+      touch-action="none"
       environment-image="neutral"
-      shadow-intensity="1"
+      shadow-intensity="0.35"
       exposure="1"
       alt="3D model of the animal"
     ></model-viewer>
@@ -173,6 +193,11 @@ function viewerHtml(modelUrl: string, posterUrl: string | null): string {
       view.addEventListener("error", () => {
         if (!loaded) send({ type: "error" });
       });
+      // Stop the idle spin as soon as the user grabs the model so the drag is
+      // purely theirs (no auto-rotate fighting the gesture).
+      view.addEventListener("pointerdown", () => {
+        view.removeAttribute("auto-rotate");
+      }, { once: true });
       if (poster) view.setAttribute("poster", poster);
       view.src = ${JSON.stringify(modelUrl)};
     </script>

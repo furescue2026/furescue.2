@@ -14,8 +14,9 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { CalendarIcon, CloseIcon, PawIcon } from "@/components/icons";
+import { CalendarIcon, CloseIcon, ExpandIcon, PawIcon } from "@/components/icons";
 import { BackButton } from "@/components/back-button";
+import { ModelViewer } from "@/components/model-viewer";
 import { Skeleton } from "@/components/skeleton";
 import { Brand, FontFamily } from "@/constants/theme";
 import type { Animal, OriginType } from "@/domain/animals";
@@ -65,6 +66,7 @@ export function AnimalsView({
   const { animals, loading, refreshing, refresh, error, reload } =
     useAnimalsViewModel();
   const [selected, setSelected] = useState<Animal | null>(null);
+  const [viewer, setViewer] = useState<Animal | null>(null);
   const [originFilter, setOriginFilter] = useState<OriginFilter>("all");
   const { width } = useWindowDimensions();
 
@@ -217,6 +219,18 @@ export function AnimalsView({
       <AnimalDetailsOverlay
         animal={selected}
         onClose={() => setSelected(null)}
+        onView3d={(animal) => {
+          setSelected(null);
+          setViewer(animal);
+        }}
+      />
+
+      <ModelViewer
+        visible={viewer !== null}
+        modelUrl={viewer?.model3dUrl ?? null}
+        posterUrl={viewer?.model3dThumbnailUrl ?? null}
+        title={viewer ? animalName(viewer) : "3D model"}
+        onClose={() => setViewer(null)}
       />
     </View>
   );
@@ -323,9 +337,11 @@ function AnimalCard({
 function AnimalDetailsOverlay({
   animal,
   onClose,
+  onView3d,
 }: {
   animal: Animal | null;
   onClose: () => void;
+  onView3d: (animal: Animal) => void;
 }) {
   return (
     <Modal
@@ -353,6 +369,21 @@ function AnimalDetailsOverlay({
 
               <View style={styles.sheetBody}>
                 <AnimalFacts animal={animal} />
+
+                {animal.model3dUrl ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`View ${animalName(animal)} in 3D`}
+                    onPress={() => onView3d(animal)}
+                    style={({ pressed }) => [
+                      styles.view3d,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <ExpandIcon size={15} color={Brand.clay} />
+                    <Text style={styles.view3dText}>View in 3D</Text>
+                  </Pressable>
+                ) : null}
 
                 {animal.description ? (
                   <Text style={styles.description}>{animal.description}</Text>
@@ -954,6 +985,23 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 22,
     color: Brand.ink70,
+  },
+  view3d: {
+    marginTop: 16,
+    height: 42,
+    flexDirection: "row",
+    gap: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "rgba(31,122,77,0.28)",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(31,122,77,0.07)",
+  },
+  view3dText: {
+    fontFamily: FontFamily.medium,
+    fontSize: 13,
+    color: Brand.clay,
   },
   section: {
     marginTop: 22,
