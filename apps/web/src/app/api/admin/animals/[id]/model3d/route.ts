@@ -52,10 +52,19 @@ export async function POST(
       );
     }
 
-    const photo =
-      animal.primaryPhotoUrl ??
-      animal.media.find((item) => item.mediaType === "photo")?.fileUrl ??
-      null;
+    const body = (await request.json().catch(() => null)) as { photoUrl?: unknown } | null;
+    const requestedPhoto = typeof body?.photoUrl === "string" ? body.photoUrl : null;
+
+    const photoUrls = [
+      animal.primaryPhotoUrl,
+      ...animal.media.filter((item) => item.mediaType === "photo").map((item) => item.fileUrl),
+    ].filter((value): value is string => Boolean(value));
+
+    if (requestedPhoto && !photoUrls.includes(requestedPhoto)) {
+      return validationError("Choose one of this animal's photos for the 3D model.");
+    }
+
+    const photo = requestedPhoto ?? photoUrls[0] ?? null;
 
     if (!photo) {
       return validationError("Add a photo of this animal before generating a 3D model.");

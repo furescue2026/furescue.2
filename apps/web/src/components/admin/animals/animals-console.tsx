@@ -29,6 +29,8 @@ import { useToast } from "@/components/ui/toast";
 
 import { AnimalDetailsDialog } from "./animal-details-dialog";
 import { AnimalHealthPanel } from "./animal-health-panel";
+import { AnimalModelPhotoPicker } from "./animal-model-photo-picker";
+import { AnimalModelViewer } from "./animal-model-viewer";
 import { AnimalIntakeDialog } from "./animal-intake-dialog";
 import {
   HealthEntryDialog,
@@ -102,6 +104,7 @@ export function AnimalsConsole({
   } | null>(null);
   const [initialTab, setInitialTab] = useState<"profile" | "health">("profile");
   const [modelJobs, setModelJobs] = useState<Record<string, ModelJob>>({});
+  const [modelPhotoPick, setModelPhotoPick] = useState<AnimalRow | null>(null);
   const [busyIds, setBusyIds] = useState<Record<string, boolean>>({});
   const [healthVersion, setHealthVersion] = useState(0);
 
@@ -217,14 +220,16 @@ export function AnimalsConsole({
    * the background until the model is saved on the record. Confirm closes the
    * overlay first, so the list stays usable while the job runs.
    */
-  async function runGenerateModel(animal: AnimalRow) {
+  async function runGenerateModel(animal: AnimalRow, photoUrl?: string) {
     setModelJobs((current) => ({
       ...current,
       [animal.id]: { status: "starting", progress: 0 },
     }));
 
     try {
-      const started = await post(`/api/admin/animals/${animal.id}/model3d`, {});
+      const started = await post(`/api/admin/animals/${animal.id}/model3d`, {
+        ...(photoUrl ? { photoUrl } : {}),
+      });
       const taskId: string | undefined = started?.data?.taskId;
       if (!taskId) throw new Error("The 3D service did not return a task.");
 
@@ -502,9 +507,19 @@ export function AnimalsConsole({
       case "archive":
         void runArchive(animal);
         break;
-      case "model3d":
-        void runGenerateModel(animal);
+      case "model3d": {
+        const photos = new Set<string>();
+        if (animal.primaryPhotoUrl) photos.add(animal.primaryPhotoUrl);
+        for (const item of animal.media) {
+          if (item.mediaType === "photo") photos.add(item.fileUrl);
+        }
+        if (photos.size > 1) {
+          setModelPhotoPick(animal);
+        } else {
+          void runGenerateModel(animal);
+        }
         break;
+      }
       case "status":
         void runLifecycle(animal, action.status, remarks);
         break;
@@ -638,6 +653,18 @@ export function AnimalsConsole({
           </label>
         )}
       </ConfirmDialog>
+
+      {modelPhotoPick && (
+        <AnimalModelPhotoPicker
+          animal={modelPhotoPick}
+          onClose={() => setModelPhotoPick(null)}
+          onGenerate={(photoUrl) => {
+            const animal = modelPhotoPick;
+            setModelPhotoPick(null);
+            void runGenerateModel(animal, photoUrl);
+          }}
+        />
+      )}
     </>
   );
 }
@@ -873,6 +900,7 @@ function AnimalDrawer({
 }) {
   const [tab, setTab] = useState<"profile" | "health">(initialTab);
   const [editing, setEditing] = useState(false);
+  const [viewingModel, setViewingModel] = useState(false);
   const lifecycle = LIFECYCLE_META[animal.lifecycleStatus];
   const listing = LISTING_META[animal.listingStatus];
   const workflow = primaryWorkflow(animal);
@@ -977,15 +1005,14 @@ function AnimalDrawer({
                         <p className="mt-1 text-[0.75rem] text-ink/60">
                           A 3D model is ready. Residents can view it in the mobile app.
                         </p>
-                        <a
-                          href={animal.model3dUrl}
-                          target="_blank"
-                          rel="noreferrer"
+                        <button
+                          type="button"
+                          onClick={() => setViewingModel(true)}
                           className="mt-2 inline-flex items-center gap-1 text-[0.75rem] font-semibold text-clay underline-offset-2 hover:underline"
                         >
-                          Open the 3D model
+                          View in 3D
                           <ExternalLink className="h-2.5 w-2.5" strokeWidth={2} />
-                        </a>
+                        </button>
                       </>
                     ) : (
                       <p className="mt-1 text-[0.75rem] leading-[1.5] text-ink/55">
@@ -1194,6 +1221,13 @@ function AnimalDrawer({
           }}
         />
       )}
+      {viewingModel && animal.model3dUrl && (
+        <AnimalModelViewer
+          animalId={animal.id}
+          title={animal.name ?? animal.animalCode}
+          onClose={() => setViewingModel(false)}
+        />
+      )}
     </OverlayCard>
   );
 }
@@ -1330,7 +1364,7 @@ function actionDescription(action: AnimalAction | null): string {
     case "archive":
       return `${code} will be removed from the active lists. Its medical notes and history are kept.`;
     case "model3d":
-      return `${code}'s primary photo will be the basis of the 3D model.`;
+      return `${code}'s photo is picked next, then that one image becomes the 3D model. Each generation uses Tripo credits.`;
     case "status":
       return `${code} will move from ${MOVE_LABELS[action.animal.lifecycleStatus].toLowerCase()} to ${MOVE_LABELS[action.status].toLowerCase()}.`;
   }

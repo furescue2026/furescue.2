@@ -58,6 +58,13 @@ function baseUrl(): string {
   return (process.env.TRIPO_API_BASE_URL ?? DEFAULT_BASE_URL).replace(/\/$/, "");
 }
 
+/** Reads a boolean env flag. Textures cost extra credits, so they are configurable. */
+function envFlag(name: string, fallback: boolean): boolean {
+  const raw = (process.env[name] ?? "").trim().toLowerCase();
+  if (!raw) return fallback;
+  return raw !== "false" && raw !== "0" && raw !== "no";
+}
+
 function normalizeStatus(status: string | undefined): TripoTaskStatus {
   switch (status) {
     case "queued":
@@ -115,13 +122,15 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 
 /** Starts an image-to-3D job from a publicly reachable photo URL. */
 export async function createImageToModelTask(imageUrl: string): Promise<TripoTask> {
+  const texture = envFlag("TRIPO_TEXTURE", true);
   const data = await call<TripoTaskPayload>("/generation/image-to-model", {
     method: "POST",
     body: JSON.stringify({
       input: imageUrl,
       model: (process.env.TRIPO_MODEL_VERSION ?? DEFAULT_MODEL).trim(),
-      texture: true,
-      pbr: true,
+      texture,
+      // PBR forces texture on, so it follows the texture flag to keep the 20-credit tier.
+      pbr: texture && envFlag("TRIPO_PBR", true),
     }),
   });
   return toTask(data);

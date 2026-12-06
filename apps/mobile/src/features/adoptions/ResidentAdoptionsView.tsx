@@ -298,6 +298,7 @@ export function ResidentAdoptionsView() {
       <ModelViewer
         visible={viewer !== null}
         modelUrl={viewer?.model3dUrl ?? null}
+        posterUrl={viewer?.model3dThumbnailUrl ?? null}
         title={viewer ? adoptableName(viewer) : "3D model"}
         onClose={() => setViewer(null)}
       />
