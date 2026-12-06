@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Modal,
@@ -36,9 +36,13 @@ export function ModelViewer({
 }) {
   const [status, setStatus] = useState<ViewerStatus>("loading");
   const [progress, setProgress] = useState(0);
+  // model-viewer can emit a late "error" (for example a stale poster image)
+  // after the model itself rendered. Once loaded, keep showing the model.
+  const loadedRef = useRef(false);
 
   useEffect(() => {
     if (!visible) return;
+    loadedRef.current = false;
     setStatus("loading");
     setProgress(0);
   }, [visible, modelUrl]);
@@ -84,15 +88,18 @@ export function ModelViewer({
                   if (message.type === "progress") {
                     setProgress(Math.round(message.progress ?? 0));
                   } else if (message.type === "load") {
+                    loadedRef.current = true;
                     setStatus("ready");
-                  } else if (message.type === "error") {
+                  } else if (message.type === "error" && !loadedRef.current) {
                     setStatus("error");
                   }
                 } catch {
                   // Ignore messages that are not ours.
                 }
               }}
-              onError={() => setStatus("error")}
+              onError={() => {
+                if (!loadedRef.current) setStatus("error");
+              }}
             />
 
             {status === "loading" ? (
@@ -129,6 +136,7 @@ function viewerHtml(modelUrl: string, posterUrl: string | null): string {
       html, body { margin: 0; height: 100%; background: #f4f1e8; }
       #model { width: 100%; height: 100%; background: #f4f1e8; }
     </style>
+    <link rel="preload" href="${modelUrl}" as="fetch" crossorigin />
     <script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js"></script>
   </head>
   <body>
@@ -136,9 +144,11 @@ function viewerHtml(modelUrl: string, posterUrl: string | null): string {
       id="model"
       camera-controls
       auto-rotate
+      loading="eager"
       reveal="auto"
       interaction-prompt="none"
       touch-action="pan-y"
+      environment-image="neutral"
       shadow-intensity="1"
       exposure="1"
       alt="3D model of the animal"
@@ -146,6 +156,7 @@ function viewerHtml(modelUrl: string, posterUrl: string | null): string {
     <script>
       const view = document.getElementById("model");
       const poster = ${JSON.stringify(posterUrl)};
+      let loaded = false;
       const send = (message) => {
         if (window.ReactNativeWebView) {
           window.ReactNativeWebView.postMessage(JSON.stringify(message));
@@ -154,8 +165,14 @@ function viewerHtml(modelUrl: string, posterUrl: string | null): string {
       view.addEventListener("progress", (event) => {
         send({ type: "progress", progress: event.detail.totalProgress });
       });
-      view.addEventListener("load", () => send({ type: "load" }));
-      view.addEventListener("error", () => send({ type: "error" }));
+      view.addEventListener("load", () => {
+        loaded = true;
+        send({ type: "load" });
+      });
+      // Ignore late errors once the model is on screen (stale poster/texture).
+      view.addEventListener("error", () => {
+        if (!loaded) send({ type: "error" });
+      });
       if (poster) view.setAttribute("poster", poster);
       view.src = ${JSON.stringify(modelUrl)};
     </script>

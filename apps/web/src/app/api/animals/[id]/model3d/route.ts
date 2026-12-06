@@ -11,7 +11,7 @@ import { animalsService, isAppError } from "@furescue/core";
  * enabled so the resident viewer works.
  */
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
   const { id } = await context.params;
@@ -28,7 +28,13 @@ export async function GET(
       );
     }
 
-    const upstream = await fetch(animal.model3dUrl, { cache: "no-store" });
+    // Forward range requests so the WebView can cache and resume the large
+    // `.glb` instead of re-downloading all of it.
+    const range = request.headers.get("range");
+    const upstream = await fetch(animal.model3dUrl, {
+      cache: "no-store",
+      headers: range ? { Range: range } : undefined,
+    });
 
     if (!upstream.ok || !upstream.body) {
       return NextResponse.json(
@@ -45,13 +51,19 @@ export async function GET(
 
     const headers = new Headers({
       "Content-Type": "model/gltf-binary",
-      "Cache-Control": "public, max-age=3600",
+      "Cache-Control": "public, max-age=86400",
+      "Accept-Ranges": "bytes",
       "Access-Control-Allow-Origin": "*",
     });
     const length = upstream.headers.get("content-length");
     if (length) headers.set("Content-Length", length);
+    const contentRange = upstream.headers.get("content-range");
+    if (contentRange) headers.set("Content-Range", contentRange);
 
-    return new Response(upstream.body, { headers });
+    return new Response(upstream.body, {
+      status: upstream.status === 206 ? 206 : 200,
+      headers,
+    });
   } catch (error) {
     if (isAppError(error)) {
       return NextResponse.json(
