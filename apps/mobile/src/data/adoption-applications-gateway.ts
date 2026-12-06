@@ -17,14 +17,31 @@ function absoluteUrl(url: string | null): string | null {
   return url.startsWith("/") ? webUrl(url) : url;
 }
 
+/**
+ * Models we re-hosted live in public Supabase storage, which serves them from
+ * its CDN with far less latency than our proxy. Older Tripo links (signed and
+ * cross-origin) still go through the API proxy.
+ */
+function modelUrl(animal: AdoptableAnimal): string | null {
+  if (!animal.model3dUrl) return null;
+  if (animal.model3dUrl.includes("/storage/v1/object/public/")) {
+    return animal.model3dUrl;
+  }
+  return webUrl(`/api/animals/${animal.id}/model3d`);
+}
+
 function normalize(animal: AdoptableAnimal): AdoptableAnimal {
   return {
     ...animal,
     primaryPhotoUrl: absoluteUrl(animal.primaryPhotoUrl),
-    model3dUrl: animal.model3dUrl
-      ? webUrl(`/api/animals/${animal.id}/model3d`)
-      : null,
-    model3dThumbnailUrl: absoluteUrl(animal.model3dThumbnailUrl),
+    model3dUrl: modelUrl(animal),
+    // Expired Tripo thumbnails would leave the viewer blank while the model
+    // streams; fall back to the animal photo so something shows immediately.
+    model3dThumbnailUrl: animal.model3dThumbnailUrl?.includes(
+      "/storage/v1/object/public/",
+    )
+      ? animal.model3dThumbnailUrl
+      : absoluteUrl(animal.primaryPhotoUrl),
     media: animal.media.map((item) => ({
       ...item,
       fileUrl: absoluteUrl(item.fileUrl) ?? item.fileUrl,

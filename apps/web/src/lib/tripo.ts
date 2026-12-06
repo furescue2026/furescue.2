@@ -120,6 +120,16 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   return json.data;
 }
 
+/**
+ * Face cap for the generated mesh. Tripo adaptively produces ~1.4M faces,
+ * which makes a ~40 MB `.glb` that takes too long to download on a phone.
+ * A mobile viewer needs far fewer; configurable via `TRIPO_FACE_LIMIT`.
+ */
+function faceLimit(): number {
+  const value = Number(process.env.TRIPO_FACE_LIMIT ?? "");
+  return Number.isFinite(value) && value >= 500 ? Math.round(value) : 40000;
+}
+
 /** Starts an image-to-3D job from a publicly reachable photo URL. */
 export async function createImageToModelTask(imageUrl: string): Promise<TripoTask> {
   const texture = envFlag("TRIPO_TEXTURE", true);
@@ -131,6 +141,7 @@ export async function createImageToModelTask(imageUrl: string): Promise<TripoTas
       texture,
       // PBR forces texture on, so it follows the texture flag to keep the 20-credit tier.
       pbr: texture && envFlag("TRIPO_PBR", true),
+      face_limit: faceLimit(),
     }),
   });
   return toTask(data);
