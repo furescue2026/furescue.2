@@ -359,6 +359,7 @@ export class MessagingService {
   async getRescuerDirect(
     userId: string,
     actor?: Actor,
+    options: { markRead?: boolean } = {},
   ): Promise<ConversationDetailRow | null> {
     const current = requireRole(actor, "rescuer");
     if (userId === current.userId) {
@@ -367,17 +368,18 @@ export class MessagingService {
     // An existing thread stays reachable even after the assignment or listing
     // that first connected the two people is gone.
     if (await this.repo.findDirectConversation(current.userId, userId)) {
-      return this.getDirectThread(current, userId);
+      return this.getDirectThread(current, userId, options.markRead !== false);
     }
     await this.assertRescuerCanMessage(current, userId);
 
-    return this.getDirectThread(current, userId);
+    return this.getDirectThread(current, userId, options.markRead !== false);
   }
 
   /** Resident: existing direct thread with an admin or an assigned rescuer. */
   async getResidentDirect(
     userId: string,
     actor?: Actor,
+    options: { markRead?: boolean } = {},
   ): Promise<ConversationDetailRow | null> {
     const current = requireRole(actor, "community_user");
     if (userId === current.userId) {
@@ -386,16 +388,17 @@ export class MessagingService {
     // A thread started from the community feed must stay readable on the
     // resident's side, even if no report links the two people yet.
     if (await this.repo.findDirectConversation(current.userId, userId)) {
-      return this.getDirectThread(current, userId);
+      return this.getDirectThread(current, userId, options.markRead !== false);
     }
     await this.assertResidentCanMessage(current, userId);
 
-    return this.getDirectThread(current, userId);
+    return this.getDirectThread(current, userId, options.markRead !== false);
   }
 
   private async getDirectThread(
     current: Actor,
     userId: string,
+    markRead = true,
   ): Promise<ConversationDetailRow | null> {
     const existing = await this.repo.findDirectConversation(
       current.userId,
@@ -409,11 +412,16 @@ export class MessagingService {
     );
     const latest = conversation.messages[conversation.messages.length - 1];
     if (
+      markRead &&
       latest &&
       latest.senderUserId !== current.userId &&
       (!mine?.lastReadAt || latest.sentAt > mine.lastReadAt)
     ) {
-      await this.repo.upsertParticipantRead(conversation.id, current.userId);
+      await this.repo.upsertParticipantRead(
+        conversation.id,
+        current.userId,
+        latest.sentAt,
+      );
     }
 
     const [row] = await this.decorate([conversation], current);
@@ -781,8 +789,13 @@ export class MessagingService {
 
   async markRead(id: string, actor?: Actor) {
     const current = requireRole(actor, "admin");
-    if (!(await this.repo.findStateById(id))) throw new NotFoundError("Conversation");
-    await this.repo.upsertParticipantRead(id, current.userId);
+    const conversation = await this.repo.getById(id);
+    const latest = conversation.messages[conversation.messages.length - 1];
+    await this.repo.upsertParticipantRead(
+      id,
+      current.userId,
+      latest?.sentAt,
+    );
     return { id };
   }
 

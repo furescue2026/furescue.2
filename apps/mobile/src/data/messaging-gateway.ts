@@ -81,6 +81,11 @@ export interface MessagingDataSource {
     contactUserId: string,
     handlers: ThreadStreamHandlers,
   ): () => void;
+  /**
+   * Marks the thread read while its screen is actually open. The live stream
+   * never marks reads on its own, since it can outlive the chat screen.
+   */
+  markThreadRead?(contactUserId: string): Promise<void>;
 }
 
 /** Port for the resident's chat contacts (City Vet team + assigned rescuers). */
@@ -167,6 +172,19 @@ export class HttpMessagingGateway
       throw error;
     }
     return conversation ? this.toThread(conversation, contactUserId, userId) : null;
+  }
+
+  /** Marks the thread read; the focused chat calls this on live updates. */
+  async markThreadRead(contactUserId: string): Promise<void> {
+    const { token } = await this.context();
+    await requestJson<unknown>(
+      `/api/messages/direct?userId=${encodeURIComponent(contactUserId)}`,
+      {
+        token,
+        networkMessage: "Can't reach FuRescue. Check your connection.",
+        fallbackMessage: "We couldn't load this chat.",
+      },
+    );
   }
 
   /** People a resident may message: the City Vet team and assigned rescuers. */

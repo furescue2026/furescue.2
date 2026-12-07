@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   authRepository,
@@ -73,6 +73,9 @@ export function useChatContactsViewModel({
   const [viewerRole, setViewerRole] = useState<ViewerRole>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Like the web chat list, keep the last successful previews so a failed
+  // background refresh never clears an unread badge that is already shown.
+  const lastPreviews = useRef<Awaited<ReturnType<ChatPreviewDataSource["loadPreviews"]>> | null>(null);
 
   const load = useCallback(async () => {
     const user = await auth.getCachedUser();
@@ -101,8 +104,17 @@ export function useChatContactsViewModel({
             .loadContacts()
             .then((items) => items.map((item) => ({ ...item })));
 
-    // Previews are an enhancement: the list still renders without them.
-    const latest = await previews.loadPreviews().catch(() => []);
+    // Previews are an enhancement: the list still renders without them, and a
+    // transient failure reuses the last known previews (and unread badges)
+    // instead of blanking them.
+    let latest = lastPreviews.current;
+    try {
+      latest = await previews.loadPreviews();
+      lastPreviews.current = latest;
+    } catch {
+      // Keep the last successful previews.
+    }
+    latest ??= [];
 
     // A person can own more than one direct thread (for example an older
     // duplicate created before the thread was reused). Keep only the newest

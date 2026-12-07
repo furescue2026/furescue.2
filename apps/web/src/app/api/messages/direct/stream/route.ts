@@ -84,6 +84,8 @@ export async function GET(request: Request) {
       let lastMarker: string | undefined;
       const tick = async () => {
         if (closed) return;
+        // A stream can outlive the chat screen it was opened for, so it must
+        // never mark messages read on the viewer's behalf.
         try {
           // One cheap query per tick; fetch the full thread only when it changed.
           const marker = await messagingService.getDirectMarker(userId, actor);
@@ -93,8 +95,12 @@ export async function GET(request: Request) {
 
           const conversation =
             session.role === "rescuer"
-              ? await messagingService.getRescuerDirect(userId, actor)
-              : await messagingService.getResidentDirect(userId, actor);
+              ? await messagingService.getRescuerDirect(userId, actor, {
+                  markRead: false,
+                })
+              : await messagingService.getResidentDirect(userId, actor, {
+                  markRead: false,
+                });
           const next = JSON.stringify(conversation);
           if (next === last) return;
           last = next;

@@ -1,5 +1,6 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
 
 import { messagingDataSource } from "@/data";
 import type { MessagingDataSource } from "@/data/messaging-gateway";
@@ -102,6 +103,11 @@ export function useChatViewModel(
           setReady(true);
           setLoading(false);
           setLoadError(null);
+          // Only mark read while the app is actually in front of the person.
+          // A focused chat can still be backgrounded or locked.
+          if (AppState.currentState === "active") {
+            void messages.markThreadRead?.(contactUserId).catch(() => {});
+          }
         },
         onDisconnect: () => {
           streamLive.current = false;
@@ -112,11 +118,19 @@ export function useChatViewModel(
         if (!streamLive.current) void tick();
       }, STREAM_GRACE_MS);
       const timer = setInterval(() => void tick(), POLL_MS);
+      // Returning to the app makes the open chat visible again, so the
+      // messages that arrived while it was backgrounded are now read.
+      const appState = AppState.addEventListener("change", (state) => {
+        if (state === "active" && active) {
+          void messages.markThreadRead?.(contactUserId).catch(() => {});
+        }
+      });
 
       return () => {
         active = false;
         clearTimeout(fallback);
         clearInterval(timer);
+        appState.remove();
         streamLive.current = false;
         unsubscribe?.();
       };

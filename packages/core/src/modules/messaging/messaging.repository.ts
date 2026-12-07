@@ -205,11 +205,11 @@ export class MessagingRepository {
     });
   }
 
-  upsertParticipantRead(conversationId: string, userId: string) {
+  upsertParticipantRead(conversationId: string, userId: string, at?: Date) {
     return this.db.conversationParticipant.upsert({
       where: { conversationId_userId: { conversationId, userId } },
-      update: { lastReadAt: new Date() },
-      create: { conversationId, userId, lastReadAt: new Date() },
+      update: { lastReadAt: at ?? new Date() },
+      create: { conversationId, userId, lastReadAt: at ?? new Date() },
     });
   }
 
@@ -426,10 +426,29 @@ export class MessagingRepository {
   }
 
   markAllConversationsRead(userId: string) {
-    return this.db.conversationParticipant.updateMany({
-      where: { userId },
-      data: { lastReadAt: new Date() },
-    });
+    // Stamp the newest message's DB timestamp instead of the app host clock so
+    // unread comparisons never depend on clock skew between this server and
+    // Postgres. GREATEST keeps an existing later read marker intact.
+    return this.db.$executeRaw`
+      UPDATE conversation_participants AS p
+      SET last_read_at = COALESCE(
+            GREATEST(
+              p.last_read_at,
+              (SELECT MAX(m.sent_at)
+               FROM messages AS m
+               WHERE m.conversation_id = p.conversation_id
+                 AND m.is_deleted = false)
+            ),
+            now()
+          ),
+          updated_at = now()
+      WHERE p.user_id = ${userId}
+        AND EXISTS (
+          SELECT 1 FROM messages AS m
+          WHERE m.conversation_id = p.conversation_id
+            AND m.is_deleted = false
+        )
+    `;
   }
 
   markAllNotificationsRead(recipientUserId: string) {
