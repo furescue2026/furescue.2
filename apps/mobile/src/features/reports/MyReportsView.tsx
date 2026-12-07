@@ -86,7 +86,7 @@ export function MyReportsView({ showBack = true }: { showBack?: boolean }) {
             ]}
           >
             <PlusCircleIcon size={15} color={Brand.paper} />
-            <Text style={styles.newReportText}>New</Text>
+            <Text style={styles.newReportText}>Report</Text>
           </Pressable>
         </View>
 
