@@ -37,12 +37,15 @@ export function AnimalModelViewer({
   animalId,
   title,
   onClose,
+  src,
 }: {
   animalId: string;
   title: string;
   onClose: () => void;
+  /** Override the model endpoint (residents use the public proxy). */
+  src?: string;
 }) {
-  const modelUrl = `/api/admin/animals/${animalId}/model3d/file`;
+  const modelUrl = src ?? `/api/admin/animals/${animalId}/model3d/file`;
   const hostRef = useRef<HTMLDivElement>(null);
   const [progress, setProgress] = useState(0);
   const [loaded, setLoaded] = useState(false);

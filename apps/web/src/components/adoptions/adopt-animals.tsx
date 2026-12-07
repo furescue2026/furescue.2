@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Box,
   CalendarDays,
   ChevronDown,
   HeartHandshake,
@@ -11,6 +12,7 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { AnimalModelViewer } from "@/components/admin/animals/animal-model-viewer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { OverlayCard } from "@/components/ui/overlay-card";
@@ -56,6 +58,7 @@ export interface AdoptableAnimalRow {
   temperament: string | null;
   description: string | null;
   primaryPhotoUrl: string | null;
+  model3dUrl: string | null;
   intakeDate: string | null;
   createdAt: string;
   lifecycleStatus: string;
@@ -139,9 +142,14 @@ export function AdoptAnimals({
   const [applications, setApplications] = useState(initialApplications);
   const [selected, setSelected] = useState<AdoptableAnimalRow | null>(null);
   const [openHealthId, setOpenHealthId] = useState<string | null>(null);
+  const [modelAnimalId, setModelAnimalId] = useState<string | null>(null);
 
   const healthAnimal = openHealthId
     ? animals.find((animal) => animal.id === openHealthId) ?? null
+    : null;
+
+  const modelAnimal = modelAnimalId
+    ? animals.find((animal) => animal.id === modelAnimalId) ?? null
     : null;
 
   function handleApplied(
@@ -185,7 +193,7 @@ export function AdoptAnimals({
               key={animal.id}
               className="flex flex-col overflow-hidden rounded-2xl border border-ink/[0.07] bg-white shadow-[0_1px_2px_rgba(20,30,25,0.04)]"
             >
-              <div className="h-44 w-full overflow-hidden border-b border-ink/[0.06] bg-ink/[0.04]">
+              <div className="relative h-44 w-full overflow-hidden border-b border-ink/[0.06] bg-ink/[0.04]">
                 {image ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -198,6 +206,17 @@ export function AdoptAnimals({
                   <span className="grid h-full w-full place-items-center text-ink/25">
                     <PawPrint className="h-8 w-8" strokeWidth={1.6} />
                   </span>
+                )}
+                {animal.model3dUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setModelAnimalId(animal.id)}
+                    className="absolute bottom-2 right-2 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[0.75rem] font-semibold text-moss shadow-sm backdrop-blur transition-colors hover:bg-white"
+                    aria-label={`See ${name} in 3D`}
+                  >
+                    <Box className="h-3.5 w-3.5" strokeWidth={2} />
+                    See 3D
+                  </button>
                 )}
               </div>
 
@@ -315,6 +334,15 @@ export function AdoptAnimals({
             <HealthRecordPanel health={healthAnimal.health} />
           </div>
         </OverlayCard>
+      )}
+
+      {modelAnimal && (
+        <AnimalModelViewer
+          animalId={modelAnimal.id}
+          title={modelAnimal.name?.trim() || modelAnimal.animalCode}
+          src={`/api/animals/${modelAnimal.id}/model3d`}
+          onClose={() => setModelAnimalId(null)}
+        />
       )}
 
       {selected && (

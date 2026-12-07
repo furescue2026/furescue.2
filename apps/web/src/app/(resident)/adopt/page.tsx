@@ -59,6 +59,7 @@ export default async function AdoptPage() {
       temperament: animal.temperament,
       description: animal.description,
       primaryPhotoUrl: animal.primaryPhotoUrl,
+      model3dUrl: animal.model3dUrl ?? null,
       intakeDate: animal.intakeDate?.toISOString() ?? null,
       createdAt: animal.createdAt.toISOString(),
       lifecycleStatus: animal.lifecycleStatus,
