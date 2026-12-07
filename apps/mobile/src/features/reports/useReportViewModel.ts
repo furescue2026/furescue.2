@@ -32,6 +32,50 @@ function isNetworkError(error: unknown): boolean {
   return error instanceof ApiError && error.code === "NETWORK_ERROR";
 }
 
+const LOCATION_TIMEOUT_MS = 20000;
+const LOCATION_MAX_ATTEMPTS = 3;
+
+/**
+ * Streams a live GPS fix and resolves on the first reading. A continuous
+ * subscription typically delivers a position sooner than
+ * `getCurrentPositionAsync`, which waits for the requested accuracy before
+ * resolving. Returns only freshly measured coordinates — never cached ones.
+ */
+function getLivePosition(timeoutMs: number): Promise<Location.LocationObject> {
+  return new Promise<Location.LocationObject>((resolve, reject) => {
+    let subscription: Location.LocationSubscription | null = null;
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout>;
+
+    const finish = (settle: () => void) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      subscription?.remove();
+      settle();
+    };
+
+    timer = setTimeout(
+      () => finish(() => reject(new Error("location-timeout"))),
+      timeoutMs,
+    );
+
+    Location.watchPositionAsync(
+      {
+        accuracy: Location.Accuracy.High,
+        distanceInterval: 0,
+        timeInterval: 0,
+      },
+      (position) => finish(() => resolve(position)),
+    )
+      .then((next) => {
+        if (settled) next.remove();
+        else subscription = next;
+      })
+      .catch((error) => finish(() => reject(error)));
+  });
+}
+
 /**
  * Owns the report form's async concerns: current coordinates, the public
  * barangay list, and delivery. Offline (or a dropped connection) parks the
@@ -67,15 +111,36 @@ export function useReportViewModel(
         return null;
       }
 
-      const position = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
-      const next = {
-        latitude: position.coords.latitude,
-        longitude: position.coords.longitude,
-      };
-      setCoordinates(next);
-      return next;
+      // Permission can be granted while the device's own location toggle is
+      // off; that always fails the GPS read, so surface it clearly.
+      if (!(await Location.hasServicesEnabledAsync())) {
+        setLocationError(
+          "Location is off on your device. Turn it on to pin the report.",
+        );
+        return null;
+      }
+
+      // Stream for a live fix and take the first reading, which arrives
+      // sooner than a single high-accuracy request. GPS still works while
+      // offline; only A-GPS assistance is missing, so retry on a cold lock.
+      for (let attempt = 0; attempt < LOCATION_MAX_ATTEMPTS; attempt += 1) {
+        try {
+          const position = await getLivePosition(LOCATION_TIMEOUT_MS);
+          const next = {
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+          };
+          setCoordinates(next);
+          return next;
+        } catch {
+          // No satellite lock yet; try again.
+        }
+      }
+
+      setLocationError(
+        "Still searching for GPS. Move somewhere with a clear view of the sky and tap Refresh location.",
+      );
+      return null;
     } catch {
       setLocationError("We couldn't get your location. Try again.");
       return null;
