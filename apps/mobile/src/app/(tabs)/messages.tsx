@@ -231,6 +231,16 @@ export default function MessagesScreen() {
                             { backgroundColor: tone.dot },
                           ]}
                         />
+                        <View
+                          style={[
+                            styles.quickPresenceDot,
+                            {
+                              backgroundColor: contact.isOnline
+                                ? "#3fb87a"
+                                : Brand.ink55,
+                            },
+                          ]}
+                        />
                         {contact.unreadCount > 0 ? (
                           <View style={styles.quickUnread}>
                             <Text style={styles.quickUnreadText}>
@@ -301,12 +311,24 @@ export default function MessagesScreen() {
                         pressed && styles.pressed,
                       ]}
                     >
-                      <UserAvatar
-                        uri={contact.profilePhotoUrl}
-                        size={48}
-                        backgroundColor={tone.background}
-                        iconColor={tone.ink}
-                      />
+                      <View style={styles.contactAvatarWrap}>
+                        <UserAvatar
+                          uri={contact.profilePhotoUrl}
+                          size={48}
+                          backgroundColor={tone.background}
+                          iconColor={tone.ink}
+                        />
+                        <View
+                          style={[
+                            styles.contactPresenceDot,
+                            {
+                              backgroundColor: contact.isOnline
+                                ? "#3fb87a"
+                                : Brand.ink55,
+                            },
+                          ]}
+                        />
+                      </View>
 
                       <View style={styles.contactBody}>
                         <View style={styles.contactTitleRow}>
@@ -359,6 +381,15 @@ export default function MessagesScreen() {
                                 : ""}
                             </Text>
                           ) : null}
+
+                          <Text
+                            style={[
+                              styles.contactPresence,
+                              contact.isOnline && styles.contactPresenceOnline,
+                            ]}
+                          >
+                            {contact.isOnline ? "Active now" : "Offline"}
+                          </Text>
                         </View>
 
                         <Text
@@ -524,6 +555,16 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: Brand.paper2,
   },
+  quickPresenceDot: {
+    position: "absolute",
+    left: 3,
+    bottom: 3,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: Brand.paper2,
+  },
   quickUnread: {
     position: "absolute",
     right: 0,
@@ -571,6 +612,29 @@ const styles = StyleSheet.create({
   },
   contactBody: {
     flex: 1,
+  },
+  contactAvatarWrap: {
+    width: 48,
+    height: 48,
+  },
+  contactPresenceDot: {
+    position: "absolute",
+    right: -1,
+    bottom: -1,
+    width: 13,
+    height: 13,
+    borderRadius: 7,
+    borderWidth: 2,
+    borderColor: Brand.paper,
+  },
+  contactPresence: {
+    marginLeft: "auto",
+    fontFamily: FontFamily.medium,
+    fontSize: 9.5,
+    color: Brand.ink55,
+  },
+  contactPresenceOnline: {
+    color: "#1F7A4D",
   },
   contactTitleRow: {
     flexDirection: "row",

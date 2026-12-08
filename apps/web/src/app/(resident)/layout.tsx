@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { ResidentNavbar } from "@/components/resident-navbar";
 import { ResidentSidebar } from "@/components/resident-sidebar";
+import { PresenceHeartbeat } from "@/components/presence-heartbeat";
 import { readSession } from "@/lib/auth/session";
 import { getResidentOverview } from "@/lib/resident/overview";
 
@@ -27,6 +28,7 @@ export default async function ResidentLayout({
 
   return (
     <div className="min-h-dvh bg-[#f4f2ed]">
+      <PresenceHeartbeat />
       <ResidentSidebar bordered />
 
       <ResidentNavbar

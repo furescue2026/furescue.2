@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { DirectChat } from "@/components/messages/direct-chat";
 import { UserAvatar } from "@/components/ui/user-avatar";
+import { usePresenceHeartbeat } from "@/hooks/use-presence-heartbeat";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 interface ChatRow {
@@ -13,6 +14,7 @@ interface ChatRow {
   name: string;
   photo: string | null;
   role?: string | null;
+  online: boolean;
   lastMessage: string;
   outgoing: boolean;
   timeLabel: string;
@@ -26,6 +28,7 @@ interface ContactRow {
   role: string;
   profilePhotoUrl: string | null;
   reportCodes: string[];
+  isOnline?: boolean;
 }
 
 interface ThreadMessage {
@@ -41,6 +44,7 @@ interface ThreadRow {
     fullName: string;
     profilePhotoUrl: string | null;
     role?: string;
+    isOnline?: boolean;
   }[];
   lastMessage: ThreadMessage | null;
   unreadCount: number;
@@ -105,6 +109,7 @@ function toChats(threads: ThreadRow[], userId: string): ChatRow[] {
       name: other?.fullName ?? "FuRescue team",
       photo: other?.profilePhotoUrl ?? null,
       role: other?.role ?? null,
+      online: other?.isOnline ?? false,
       lastMessage: lastMessage
         ? lastMessage.body || "Sent an attachment"
         : "No messages yet",
@@ -125,6 +130,7 @@ function mergeContacts(chats: ChatRow[], contacts: ContactRow[]): ChatRow[] {
     const existing = byContact.get(contact.userId);
     if (existing) {
       existing.role = existing.role ?? contact.role;
+      existing.online = contact.isOnline ?? existing.online;
       existing.reportCodes = existing.reportCodes?.length
         ? existing.reportCodes
         : contact.reportCodes;
@@ -137,6 +143,7 @@ function mergeContacts(chats: ChatRow[], contacts: ContactRow[]): ChatRow[] {
       name: contact.fullName,
       photo: contact.profilePhotoUrl,
       role: contact.role,
+      online: contact.isOnline ?? false,
       lastMessage: "No messages yet",
       outgoing: false,
       timeLabel: "",
@@ -159,6 +166,7 @@ export function ResidentMessagesConsole({
   viewerRole: ViewerRole;
 }) {
   const tabs = tabsFor(viewerRole);
+  usePresenceHeartbeat();
   const [chats, setChats] = useState(initialChats);
   const [tab, setTab] = useState<ChatTab["key"]>(tabs[0]!.key);
   const [selectedId, setSelectedId] = useState<string | null>(
@@ -209,6 +217,12 @@ export function ResidentMessagesConsole({
 
     void load();
 
+    // Presence is not broadcast, so refresh the list periodically as people
+    // come online or go idle.
+    const presenceTimer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, 30_000);
+
     let client: ReturnType<typeof createSupabaseBrowserClient>;
     try {
       client = createSupabaseBrowserClient();
@@ -227,6 +241,7 @@ export function ResidentMessagesConsole({
 
     return () => {
       cancelled = true;
+      window.clearInterval(presenceTimer);
       if (timer.current !== null) {
         window.clearTimeout(timer.current);
         timer.current = null;
@@ -331,12 +346,20 @@ export function ResidentMessagesConsole({
                       active ? "bg-clay/[0.07]" : "hover:bg-ink/[0.02]"
                     }`}
                   >
-                    <UserAvatar
-                      src={chat.photo}
-                      className="h-10 w-10"
-                      fallbackClassName="bg-clay/15 text-clay"
-                      iconClassName="h-4 w-4"
-                    />
+                    <div className="relative shrink-0">
+                      <UserAvatar
+                        src={chat.photo}
+                        className="h-10 w-10"
+                        fallbackClassName="bg-clay/15 text-clay"
+                        iconClassName="h-4 w-4"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white ${
+                          chat.online ? "bg-[#3fb87a]" : "bg-ink/25"
+                        }`}
+                      />
+                    </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline justify-between gap-2">
                         <p className="truncate text-[0.8125rem] font-medium text-ink">
@@ -348,6 +371,13 @@ export function ResidentMessagesConsole({
                           </span>
                         )}
                       </div>
+                      <p
+                        className={`mt-0.5 text-[0.6875rem] ${
+                          chat.online ? "text-[#1F7A4D]" : "text-ink/40"
+                        }`}
+                      >
+                        {chat.online ? "Active now" : "Offline"}
+                      </p>
                       <p className="mt-0.5 truncate text-[0.75rem] text-ink/50">
                         {chat.outgoing && (
                           <span className="text-ink/40">You: </span>
@@ -386,6 +416,7 @@ export function ResidentMessagesConsole({
               id: selected.contactId,
               name: selected.name,
               photo: selected.photo,
+              online: selected.online,
             }}
             embedded
             onBack={() => setMobileThreadOpen(false)}

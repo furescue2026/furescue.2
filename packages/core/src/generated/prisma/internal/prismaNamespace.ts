@@ -2818,6 +2818,7 @@ export const UserScalarFieldEnum = {
   profilePhotoUrl: 'profilePhotoUrl',
   accountStatus: 'accountStatus',
   lastLoginAt: 'lastLoginAt',
+  lastSeenAt: 'lastSeenAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   deletedAt: 'deletedAt'
@@ -3089,6 +3090,7 @@ export const ConversationParticipantScalarFieldEnum = {
   conversationId: 'conversationId',
   userId: 'userId',
   lastReadAt: 'lastReadAt',
+  typingAt: 'typingAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

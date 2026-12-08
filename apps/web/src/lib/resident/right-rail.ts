@@ -78,6 +78,7 @@ export async function getRecentChats(
       contactId,
       name: other?.fullName ?? "FuRescue team",
       photo: other?.profilePhotoUrl ?? null,
+      online: other?.isOnline ?? false,
       lastMessage: lastMessage
         ? lastMessage.body || "Sent an attachment"
         : "No messages yet",

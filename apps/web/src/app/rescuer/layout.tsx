@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { RescuerShell } from "@/components/rescuer/rescuer-shell";
 import { ChatDockProvider } from "@/components/messages/chat-dock";
+import { PresenceHeartbeat } from "@/components/presence-heartbeat";
 import { ToastProvider } from "@/components/ui/toast";
 import { authService, rescuesService, type Actor } from "@furescue/core";
 import { readSession } from "@/lib/auth/session";
@@ -48,6 +49,7 @@ export default async function RescuerLayout({
       unreadNotifications={nav.unreadNotifications}
     >
       <ChatDockProvider currentUserId={user.id} dockClassName="right-4">
+        <PresenceHeartbeat />
         <ToastProvider>{children}</ToastProvider>
       </ChatDockProvider>
     </RescuerShell>

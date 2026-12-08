@@ -5,6 +5,7 @@ import { AppState } from "react-native";
 import { messagingDataSource } from "@/data";
 import type { MessagingDataSource } from "@/data/messaging-gateway";
 import type { ChatMessage, ChatThread } from "@/domain/messaging";
+import { usePresenceHeartbeat } from "@/hooks/use-presence-heartbeat";
 
 const POLL_MS = 1500;
 /** Wait this long for the live stream before falling back to polling. */
@@ -26,6 +27,7 @@ export function useChatViewModel(
   contactPhotoUrl?: string | null,
   { messages = messagingDataSource }: Options = {},
 ) {
+  usePresenceHeartbeat(messages);
   const [thread, setThread] = useState<ChatThread | null>(null);
   const [items, setItems] = useState<ChatMessage[]>([]);
   const [pending, setPending] = useState<ChatMessage[]>([]);
@@ -42,6 +44,7 @@ export function useChatViewModel(
   const queue = useRef<Promise<void>>(Promise.resolve());
   const itemsRef = useRef<ChatMessage[]>([]);
   const threadIdRef = useRef<string | null>(null);
+  const lastTypingSent = useRef(0);
 
   useEffect(() => {
     itemsRef.current = items;
@@ -150,6 +153,18 @@ export function useChatViewModel(
     }
   }, [applyThread, contactUserId, messages]);
 
+  /** Throttled typing signal; the indicator expires on its own. */
+  const typing = useCallback(() => {
+    const conversationId = threadIdRef.current;
+    if (!conversationId) return;
+    const now = Date.now();
+    if (now - lastTypingSent.current < 2_000) return;
+    lastTypingSent.current = now;
+    void messages.touchTyping?.(conversationId).catch(() => {
+      // Best-effort; the next keystroke retries.
+    });
+  }, [messages]);
+
   const send = useCallback(
     (raw: string) => {
       const body = raw.trim();
@@ -164,8 +179,8 @@ export function useChatViewModel(
         senderRole: "rescuer",
         attachmentUrl: null,
         status: "sending",
+        seen: false,
       };
-
       setError(null);
       setPending((current) => [...current, optimistic]);
       pendingCount.current += 1;
@@ -241,6 +256,9 @@ export function useChatViewModel(
   return {
     contactName: thread?.contactName ?? contactName ?? "Chat",
     contactPhotoUrl: thread?.contactPhotoUrl ?? contactPhotoUrl ?? null,
+    contactOnline: thread?.contactOnline ?? false,
+    contactLastSeenAt: thread?.contactLastSeenAt ?? null,
+    contactTyping: thread?.contactTyping ?? false,
     messages: pending.length > 0 ? [...items, ...pending] : items,
     loading,
     ready,
@@ -249,6 +267,7 @@ export function useChatViewModel(
     error,
     loadError,
     send,
+    typing,
     deleteMessage,
   };
 }

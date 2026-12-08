@@ -22,6 +22,7 @@ export interface RightRailChat {
   contactId: string;
   name: string;
   photo: string | null;
+  online: boolean;
   lastMessage: string;
   outgoing: boolean;
   timeLabel: string;

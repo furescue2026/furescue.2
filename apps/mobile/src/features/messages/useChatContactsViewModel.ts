@@ -3,14 +3,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   authRepository,
   chatPreviewDataSource,
+  messagingDataSource,
   residentContactsDataSource,
   rescuerAssignmentsDataSource,
 } from "@/data";
-import { selectRescuerContacts } from "@/domain/rescuer";
+import { selectRescuerContacts, type RescuerContact } from "@/domain/rescuer";
+import type { ResidentContact } from "@/domain/messaging";
+import { usePresenceHeartbeat } from "@/hooks/use-presence-heartbeat";
 import { useLiveRefresh } from "@/hooks/use-live-refresh";
 
 import type {
   ChatPreviewDataSource,
+  MessagingDataSource,
   ResidentContactsDataSource,
 } from "@/data/messaging-gateway";
 import type { RescuerHomeDataSource } from "@/data/rescuer-home";
@@ -30,6 +34,9 @@ export interface ChatContact {
   /** True when the signed-in person sent the latest message. */
   lastMessageMine: boolean;
   unreadCount: number;
+  /** True while the contact sent a presence heartbeat recently. */
+  isOnline: boolean;
+  lastSeenAt: string | null;
 }
 
 type ViewerRole = "rescuer" | "community_user" | null;
@@ -53,6 +60,7 @@ interface Options {
   assignments?: RescuerHomeDataSource;
   residents?: ResidentContactsDataSource;
   previews?: ChatPreviewDataSource;
+  presence?: MessagingDataSource;
 }
 
 /**
@@ -68,7 +76,9 @@ export function useChatContactsViewModel({
   assignments = rescuerAssignmentsDataSource,
   residents = residentContactsDataSource,
   previews = chatPreviewDataSource,
+  presence = messagingDataSource,
 }: Options = {}) {
+  usePresenceHeartbeat(presence);
   const [contacts, setContacts] = useState<ChatContact[]>([]);
   const [viewerRole, setViewerRole] = useState<ViewerRole>(null);
   const [loading, setLoading] = useState(true);
@@ -82,27 +92,29 @@ export function useChatContactsViewModel({
     const role = (user?.role as ViewerRole) ?? null;
     setViewerRole(role);
 
-    const base =
-      role === "rescuer"
-        ? await Promise.all([
-            assignments
-              .loadHome()
-              .then((snapshot) => selectRescuerContacts(snapshot.assignments)),
-            // Admins come from the API so a rescuer can always reach the City
-            // Vet team, even when no assignment names a dispatcher.
-            residents.loadContacts().catch(() => []),
-          ]).then(([assigned, admins]) => {
-            const seen = new Set(assigned.map((contact) => contact.userId));
-            return [
-              ...assigned,
-              ...admins
-                .filter((admin) => !seen.has(admin.userId))
-                .map((admin) => ({ ...admin, reportCodes: [...admin.reportCodes] })),
-            ];
-          })
-        : await residents
-            .loadContacts()
-            .then((items) => items.map((item) => ({ ...item })));
+    const apiContacts = await residents.loadContacts().catch(() => []);
+    const presenceByUser = new Map(
+      apiContacts.map((contact) => [contact.userId, contact]),
+    );
+
+    let base: (RescuerContact | ResidentContact)[];
+    if (role === "rescuer") {
+      const assigned = await assignments
+        .loadHome()
+        .then((snapshot) => selectRescuerContacts(snapshot.assignments));
+      const seen = new Set(assigned.map((contact) => contact.userId));
+      // Admins come from the API so a rescuer can always reach the City Vet
+      // team, even when no assignment names a dispatcher. Reporters already
+      // shown from assignments are skipped, but their API presence is kept.
+      base = [
+        ...assigned,
+        ...apiContacts
+          .filter((contact) => !seen.has(contact.userId))
+          .map((contact) => ({ ...contact, reportCodes: [...contact.reportCodes] })),
+      ];
+    } else {
+      base = apiContacts.map((contact) => ({ ...contact }));
+    }
 
     // Previews are an enhancement: the list still renders without them, and a
     // transient failure reuses the last known previews (and unread badges)
@@ -138,8 +150,11 @@ export function useChatContactsViewModel({
 
     const merged = base.map<ChatContact>((contact) => {
       const preview = previewByContact.get(contact.userId);
+      const presence = presenceByUser.get(contact.userId);
       return {
         ...contact,
+        isOnline: presence?.isOnline ?? preview?.contactOnline ?? false,
+        lastSeenAt: presence?.lastSeenAt ?? preview?.contactLastSeenAt ?? null,
         lastMessage: preview?.lastMessage ?? null,
         lastMessageAt: preview?.lastMessageAt ?? null,
         lastMessageMine: preview?.lastMessageMine ?? false,
@@ -159,6 +174,8 @@ export function useChatContactsViewModel({
         role: preview.contactRole,
         profilePhotoUrl: preview.contactPhotoUrl,
         reportCodes: [],
+        isOnline: preview.contactOnline,
+        lastSeenAt: preview.contactLastSeenAt,
         lastMessage: preview.lastMessage,
         lastMessageAt: preview.lastMessageAt,
         lastMessageMine: preview.lastMessageMine,

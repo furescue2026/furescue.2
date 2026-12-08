@@ -2,6 +2,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState, type ElementRef } from "react";
 import {
+  Animated,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
@@ -75,7 +76,7 @@ function dayKey(iso: string): string {
 
 export default function ChatScreen() {
   const router = useRouter();
-  const { userId, name, photo, role } = useLocalSearchParams<{
+  const { userId, name, photo } = useLocalSearchParams<{
     userId: string;
     name?: string;
     photo?: string;
@@ -84,6 +85,8 @@ export default function ChatScreen() {
   const {
     contactName,
     contactPhotoUrl,
+    contactOnline,
+    contactTyping,
     messages,
     loading,
     ready,
@@ -92,6 +95,7 @@ export default function ChatScreen() {
     error,
     loadError,
     send,
+    typing,
     deleteMessage,
   } = useChatViewModel(userId, name, photo);
   const [body, setBody] = useState("");
@@ -105,7 +109,6 @@ export default function ChatScreen() {
   const background = findChatBackground(backgroundId);
   const palette = background.bubble;
   const chrome = background.chrome;
-  const isAdmin = role === "admin";
 
   useEffect(() => {
     let active = true;
@@ -120,7 +123,7 @@ export default function ChatScreen() {
   useEffect(() => {
     const timer = setTimeout(() => scrollRef.current?.scrollToEnd(), 80);
     return () => clearTimeout(timer);
-  }, [messages.length]);
+  }, [messages.length, contactTyping]);
 
   useEffect(() => {
     const show = Keyboard.addListener("keyboardDidShow", () =>
@@ -183,7 +186,10 @@ export default function ChatScreen() {
                 <View
                   style={[
                     styles.presenceDot,
-                    { borderColor: background.colors[0] },
+                    {
+                      borderColor: background.colors[0],
+                      backgroundColor: contactOnline ? "#3fb87a" : Brand.ink55,
+                    },
                   ]}
                 />
               </View>
@@ -196,10 +202,15 @@ export default function ChatScreen() {
                   {contactName}
                 </Text>
                 <Text
-                  style={[styles.headerMeta, { color: chrome.meta }]}
+                  style={[
+                    styles.headerMeta,
+                    {
+                      color: contactOnline ? chrome.accent : chrome.meta,
+                    },
+                  ]}
                   numberOfLines={1}
                 >
-                  {isAdmin ? "City Vet dispatcher" : "Direct message"}
+                  {contactOnline ? "Active now" : "Offline"}
                 </Text>
               </View>
             </View>
@@ -271,7 +282,8 @@ export default function ChatScreen() {
                   </Text>
                 </View>
               ) : (
-                messages.map((message, index) => {
+                <>
+                  {messages.map((message, index) => {
                   const currentDay = dayKey(message.sentAt);
                   const previousDay =
                     index > 0 ? dayKey(messages[index - 1].sentAt) : null;
@@ -312,7 +324,9 @@ export default function ChatScreen() {
                       />
                     </View>
                   );
-                })
+                })}
+                  {contactTyping ? <TypingBubble palette={palette} /> : null}
+                </>
               )}
             </ScrollView>
 
@@ -327,7 +341,10 @@ export default function ChatScreen() {
             <View style={styles.composeRow}>
               <TextInput
                 value={body}
-                onChangeText={setBody}
+                onChangeText={(text) => {
+                  setBody(text);
+                  if (text.trim()) typing();
+                }}
                 placeholder="Write a message…"
                 placeholderTextColor={chrome.placeholder}
                 multiline
@@ -579,16 +596,77 @@ function Bubble({
             { color: mine ? "rgba(244,251,245,0.72)" : palette.meta },
           ]}
         >
-          {message.status === "sending" ? "Sending…" : timeLabel(message.sentAt)}
+          {message.status === "sending"
+            ? "Sending…"
+            : mine
+              ? `${timeLabel(message.sentAt)} · ${
+                  message.seen ? "Seen" : "Sent"
+                }`
+              : timeLabel(message.sentAt)}
         </Text>
       </Pressable>
     </View>
   );
 }
 
+function TypingBubble({ palette }: { palette: ChatBackground["bubble"] }) {
+  const dots = useRef([
+    new Animated.Value(0.3),
+    new Animated.Value(0.3),
+    new Animated.Value(0.3),
+  ]).current;
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.stagger(
+        150,
+        dots.map((dot) =>
+          Animated.sequence([
+            Animated.timing(dot, {
+              toValue: 1,
+              duration: 260,
+              useNativeDriver: true,
+            }),
+            Animated.timing(dot, {
+              toValue: 0.3,
+              duration: 260,
+              useNativeDriver: true,
+            }),
+          ]),
+        ),
+      ),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [dots]);
+
+  return (
+    <View style={styles.typingRow}>
+      <View
+        style={[
+          styles.typingBubble,
+          {
+            backgroundColor: palette.incoming,
+            borderColor: palette.incomingBorder,
+          },
+        ]}
+      >
+        {dots.map((dot, index) => (
+          <Animated.View
+            key={index}
+            style={[
+              styles.typingDot,
+              { backgroundColor: palette.meta, opacity: dot },
+            ]}
+          />
+        ))}
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
+  root: {    flex: 1,
     backgroundColor: Brand.paper2,
   },
   flex: {
@@ -741,6 +819,28 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 18,
     borderBottomRightRadius: 18,
     borderBottomLeftRadius: 6,
+  },
+  typingRow: {
+    flexDirection: "row",
+    justifyContent: "flex-start",
+    paddingTop: 2,
+  },
+  typingBubble: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
+    borderBottomRightRadius: 18,
+    borderBottomLeftRadius: 6,
+  },
+  typingDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 3,
   },
   bubbleMine: {
     borderTopLeftRadius: 18,

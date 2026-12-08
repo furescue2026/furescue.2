@@ -3,6 +3,35 @@ import type { Prisma } from "../../generated/prisma/client.ts";
 export const conversationStatusValues = ["open", "closed"] as const;
 export const conversationContextValues = ["report", "adoption_request", "general"] as const;
 
+/** A heartbeat within this window means the person is currently active. */
+export const PRESENCE_ONLINE_WINDOW_MS = 2 * 60 * 1000;
+/** A typing stamp within this window keeps the typing indicator visible. */
+export const TYPING_INDICATOR_WINDOW_MS = 6 * 1000;
+
+export function presenceFromLastSeen(lastSeenAt: Date | null): {
+  lastSeenAt: string | null;
+  isOnline: boolean;
+} {
+  return {
+    lastSeenAt: lastSeenAt?.toISOString() ?? null,
+    isOnline: Boolean(
+      lastSeenAt && Date.now() - lastSeenAt.getTime() < PRESENCE_ONLINE_WINDOW_MS,
+    ),
+  };
+}
+
+export function typingFromLastTyped(typingAt: Date | null): {
+  typingAt: string | null;
+  isTyping: boolean;
+} {
+  return {
+    typingAt: typingAt?.toISOString() ?? null,
+    isTyping: Boolean(
+      typingAt && Date.now() - typingAt.getTime() < TYPING_INDICATOR_WINDOW_MS,
+    ),
+  };
+}
+
 export type ConversationStatusValue = (typeof conversationStatusValues)[number];
 export type ConversationContextValue = (typeof conversationContextValues)[number];
 
@@ -14,6 +43,7 @@ const participantUserSelect = {
   phoneNumber: true,
   profilePhotoUrl: true,
   role: { select: { roleName: true } },
+  lastSeenAt: true,
 } as const;
 
 const senderSelect = {
@@ -104,6 +134,10 @@ export interface MessagingParticipantRow {
   profilePhotoUrl: string | null;
   role: string;
   lastReadAt: string | null;
+  lastSeenAt: string | null;
+  isOnline: boolean;
+  typingAt: string | null;
+  isTyping: boolean;
 }
 
 export interface MessagingAssigneeRow {
@@ -122,6 +156,8 @@ export interface MessagingMessageRow {
   attachmentUrl: string | null;
   sentAt: string;
   isDeleted: boolean;
+  /** True when every other participant has read this message. */
+  seen: boolean;
 }
 
 export interface MessagingContextRow {
@@ -192,6 +228,8 @@ export interface ResidentContactRow {
   profilePhotoUrl: string | null;
   /** Report codes that link this person to the viewer's reports. */
   reportCodes: string[];
+  lastSeenAt: string | null;
+  isOnline: boolean;
 }
 
 export interface ParticipantCandidateRow {

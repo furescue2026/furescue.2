@@ -393,6 +393,7 @@ export function MessagingConsole({
       attachmentUrl: null,
       sentAt: new Date().toISOString(),
       isDeleted: false,
+      seen: false,
     };
 
     // Clear immediately so the next message can be typed and sent right away.

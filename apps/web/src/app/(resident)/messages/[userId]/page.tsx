@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
 import { prisma } from "@furescue/core";
+import { presenceFromLastSeen } from "@furescue/core";
 
 import { DirectChat } from "@/components/messages/direct-chat";
 import { readSession } from "@/lib/auth/session";
@@ -48,6 +49,7 @@ export default async function DirectMessagePage({
         firstName: true,
         lastName: true,
         profilePhotoUrl: true,
+        lastSeenAt: true,
       },
     }),
   ]);
@@ -69,6 +71,7 @@ export default async function DirectMessagePage({
           id: other.id,
           name: contactName,
           photo: other.profilePhotoUrl,
+          online: presenceFromLastSeen(other.lastSeenAt).isOnline,
         }}
       />
     </div>

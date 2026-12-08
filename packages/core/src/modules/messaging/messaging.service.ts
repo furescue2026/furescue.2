@@ -10,6 +10,7 @@ import { normalizePagination } from "../../shared/pagination.ts";
 import type { Actor, Paginated } from "../../shared/types.ts";
 import { notificationsService } from "../notifications/notifications.service.ts";
 import { MessagingRepository, messagingRepository } from "./messaging.repository.ts";
+import { presenceFromLastSeen, typingFromLastTyped } from "./messaging.types.ts";
 import type {
   ConversationDetailRow,
   ConversationDetailWithRelations,
@@ -48,6 +49,8 @@ function toParticipant(
     profilePhotoUrl: participant.user.profilePhotoUrl,
     role: participant.user.role.roleName,
     lastReadAt: participant.lastReadAt?.toISOString() ?? null,
+    ...presenceFromLastSeen(participant.user.lastSeenAt),
+    ...typingFromLastTyped(participant.typingAt),
   };
 }
 
@@ -67,7 +70,31 @@ function toMessage(
     attachmentUrl: message.attachmentUrl,
     sentAt: message.sentAt.toISOString(),
     isDeleted: message.isDeleted,
+    seen: false,
   };
+}
+
+/** Marks the viewer's messages seen once every other participant has read them. */
+function withSeenStatus(
+  messages: MessagingMessageRow[],
+  conversation: ConversationDetailWithRelations,
+  userId: string,
+): MessagingMessageRow[] {
+  const others = conversation.participants.filter(
+    (participant) => participant.userId !== userId,
+  );
+  if (others.length === 0) return messages;
+  const fullyReadAt = Math.min(
+    ...others.map((participant) => participant.lastReadAt?.getTime() ?? Infinity),
+  );
+  if (!Number.isFinite(fullyReadAt)) return messages;
+
+  return messages.map((message) =>
+    message.senderUserId === userId &&
+    new Date(message.sentAt).getTime() <= fullyReadAt
+      ? { ...message, seen: true }
+      : message,
+  );
 }
 
 /** Drops messages the viewer deleted only for themselves. */
@@ -116,6 +143,29 @@ function generalContext(conversation: {
 
 export class MessagingService {
   constructor(private readonly repo: MessagingRepository = messagingRepository) {}
+
+  /** Records activity so chats can show this person as active. */
+  async heartbeat(actor?: Actor) {
+    const current = requireActor(actor);
+    await this.repo.touchUserPresence(current.userId);
+    return { lastSeenAt: new Date().toISOString() };
+  }
+
+  /** Marks the person as typing in a direct thread for the next few seconds. */
+  async setTyping(id: string, actor?: Actor) {
+    const current = requireRole(actor, "rescuer", "community_user");
+    const conversation = await this.repo.findStateById(id);
+    if (
+      !conversation ||
+      !conversation.participants.some(
+        (participant) => participant.userId === current.userId,
+      )
+    ) {
+      throw new NotFoundError("Conversation");
+    }
+    await this.repo.touchTyping(id, current.userId);
+    return { id };
+  }
 
   private async contexts(conversations: ConversationWithRelations[]) {
     const reportIds = conversations
@@ -287,11 +337,12 @@ export class MessagingService {
       throw new NotFoundError("Conversation");
     }
     const [row] = await this.decorate([conversation], current);
+    const messages = visibleMessages(conversation.messages, current.userId).map(
+      toMessage,
+    );
     return {
       ...row!,
-      messages: visibleMessages(conversation.messages, current.userId).map(
-        toMessage,
-      ),
+      messages: withSeenStatus(messages, conversation, current.userId),
     };
   }
 
@@ -425,11 +476,12 @@ export class MessagingService {
     }
 
     const [row] = await this.decorate([conversation], current);
+    const messages = visibleMessages(conversation.messages, current.userId).map(
+      toMessage,
+    );
     return {
       ...row!,
-      messages: visibleMessages(conversation.messages, current.userId).map(
-        toMessage,
-      ),
+      messages: withSeenStatus(messages, conversation, current.userId),
     };
   }
 
@@ -515,6 +567,7 @@ export class MessagingService {
           firstName: true,
           lastName: true,
           profilePhotoUrl: true,
+          lastSeenAt: true,
         },
       }),
       prisma.rescueOperation.findMany({
@@ -529,6 +582,7 @@ export class MessagingService {
               firstName: true,
               lastName: true,
               profilePhotoUrl: true,
+              lastSeenAt: true,
             },
           },
           report: { select: { reportCode: true } },
@@ -545,6 +599,7 @@ export class MessagingService {
         role: "admin",
         profilePhotoUrl: admin.profilePhotoUrl,
         reportCodes: [],
+        ...presenceFromLastSeen(admin.lastSeenAt),
       });
     }
 
@@ -566,6 +621,7 @@ export class MessagingService {
         role: "rescuer",
         profilePhotoUrl: rescuer.profilePhotoUrl,
         reportCodes: [operation.report.reportCode],
+        ...presenceFromLastSeen(rescuer.lastSeenAt),
       });
     }
 
@@ -592,6 +648,7 @@ export class MessagingService {
           firstName: true,
           lastName: true,
           profilePhotoUrl: true,
+          lastSeenAt: true,
         },
       }),
       prisma.rescueOperation.findMany({
@@ -610,6 +667,7 @@ export class MessagingService {
                   firstName: true,
                   lastName: true,
                   profilePhotoUrl: true,
+                  lastSeenAt: true,
                 },
               },
             },
@@ -627,6 +685,7 @@ export class MessagingService {
         role: "admin",
         profilePhotoUrl: admin.profilePhotoUrl,
         reportCodes: [],
+        ...presenceFromLastSeen(admin.lastSeenAt),
       });
     }
 
@@ -648,6 +707,7 @@ export class MessagingService {
         role: "community_user",
         profilePhotoUrl: reporter.profilePhotoUrl,
         reportCodes: [operation.report.reportCode],
+        ...presenceFromLastSeen(reporter.lastSeenAt),
       });
     }
 
@@ -779,11 +839,12 @@ export class MessagingService {
 
     const conversation = await this.repo.getById(conversationId);
     const [row] = await this.decorate([conversation], current);
+    const messages = visibleMessages(conversation.messages, current.userId).map(
+      toMessage,
+    );
     return {
       ...row!,
-      messages: visibleMessages(conversation.messages, current.userId).map(
-        toMessage,
-      ),
+      messages: withSeenStatus(messages, conversation, current.userId),
     };
   }
 

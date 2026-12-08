@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { UserAvatar } from "@/components/ui/user-avatar";
+import { usePresenceHeartbeat } from "@/hooks/use-presence-heartbeat";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 interface DirectMessage {
@@ -14,10 +15,17 @@ interface DirectMessage {
   sentAt: string;
   isDeleted: boolean;
   attachmentUrl: string | null;
+  seen: boolean;
 }
 
 interface DirectConversation {
   id: string;
+  participants: {
+    userId: string;
+    isOnline: boolean;
+    lastSeenAt: string | null;
+    isTyping: boolean;
+  }[];
   messages: DirectMessage[];
 }
 
@@ -27,6 +35,7 @@ interface DirectChatProps {
     id: string;
     name: string;
     photo: string | null;
+    online?: boolean;
   };
   onClose?: () => void;
   /** Hide the back/close controls when the chat sits in a split pane. */
@@ -54,6 +63,8 @@ export function DirectChat({
   className,
 }: DirectChatProps) {
   const [messages, setMessages] = useState<DirectMessage[]>([]);
+  const [contactOnline, setContactOnline] = useState(contact.online ?? false);
+  const [contactTyping, setContactTyping] = useState(false);
   const [loading, setLoading] = useState(true);
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -64,6 +75,9 @@ export function DirectChat({
   // Sends are queued in the background so the composer never waits for the
   // network and the next message can be typed immediately.
   const sendQueue = useRef<Promise<void>>(Promise.resolve());
+  const lastTypingSent = useRef(0);
+
+  usePresenceHeartbeat();
 
   useEffect(() => {
     let cancelled = false;
@@ -76,6 +90,13 @@ export function DirectChat({
       if (!conversation) return;
       hasThread.current = true;
       conversationIdRef.current = conversation.id;
+      const other = conversation.participants.find(
+        (participant) => participant.userId === contact.id,
+      );
+      if (other) {
+        setContactOnline(other.isOnline);
+        setContactTyping(other.isTyping);
+      }
       setLoadError(null);
       setMessages((current) => {
         const pending = current.filter((message) =>
@@ -135,7 +156,7 @@ export function DirectChat({
           const table = payload?.table;
           if (
             table &&
-            !["messages", "conversations", "conversation_participants"].includes(
+            !["messages", "conversations", "conversation_participants", "typing"].includes(
               table,
             )
           ) {
@@ -176,10 +197,14 @@ export function DirectChat({
       if (document.visibilityState === "visible") scheduleReload();
     }
     document.addEventListener("visibilitychange", onVisibilityChange);
+    // Presence changes are not broadcast, so refresh the header status while
+    // the chat stays open. This also keeps typing and Seen receipts fresh.
+    const presenceTimer = window.setInterval(() => scheduleReload(), 4_000);
 
     return () => {
       cancelled = true;
       if (reloadTimer !== null) window.clearTimeout(reloadTimer);
+      window.clearInterval(presenceTimer);
       stopBroadcast?.();
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
@@ -188,7 +213,21 @@ export function DirectChat({
   useEffect(() => {
     const node = scrollRef.current;
     if (node) node.scrollTo({ top: node.scrollHeight, behavior: "smooth" });
-  }, [messages.length]);
+  }, [messages.length, contactTyping]);
+
+  function notifyTyping() {
+    const activeId = conversationIdRef.current;
+    if (!activeId) return;
+    const now = Date.now();
+    if (now - lastTypingSent.current < 2_000) return;
+    lastTypingSent.current = now;
+    void fetch(`/api/messages/conversations/${activeId}/typing`, {
+      method: "POST",
+      cache: "no-store",
+    }).catch(() => {
+      // Typing is best-effort and expires on its own.
+    });
+  }
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -205,6 +244,7 @@ export function DirectChat({
       sentAt: new Date().toISOString(),
       isDeleted: false,
       attachmentUrl: null,
+      seen: false,
     };
     setMessages((previous) => [...previous, temporary]);
 
@@ -297,17 +337,31 @@ export function DirectChat({
             <ArrowLeft className="h-4.5 w-4.5" strokeWidth={1.9} />
           </Link>
         )}
-        <UserAvatar
-          src={contact.photo}
-          className="h-9 w-9"
-          fallbackClassName="bg-clay/15 text-clay"
-          iconClassName="h-4 w-4"
-        />
+        <div className="relative shrink-0">
+          <UserAvatar
+            src={contact.photo}
+            className="h-9 w-9"
+            fallbackClassName="bg-clay/15 text-clay"
+            iconClassName="h-4 w-4"
+          />
+          <span
+            aria-hidden="true"
+            className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white ${
+              contactOnline ? "bg-[#3fb87a]" : "bg-ink/25"
+            }`}
+          />
+        </div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[0.875rem] font-semibold leading-tight text-ink">
             {contact.name}
           </p>
-          <p className="mt-0.5 text-[0.75rem] text-ink/45">Direct message</p>
+          <p
+            className={`mt-0.5 text-[0.75rem] ${
+              contactOnline ? "text-[#1F7A4D]" : "text-ink/45"
+            }`}
+          >
+            {contactOnline ? "Active now" : "Offline"}
+          </p>
         </div>
         {onClose && (
           <button
@@ -402,12 +456,30 @@ export function DirectChat({
                     >
                       {message.id.startsWith("pending-")
                         ? "Sending…"
-                        : timeLabel(message.sentAt)}
+                        : mine
+                          ? `${timeLabel(message.sentAt)} · ${
+                              message.seen ? "Seen" : "Sent"
+                            }`
+                          : timeLabel(message.sentAt)}
                     </p>
                   </div>
                 </div>
               );
             })}
+            {contactTyping && (
+              <div className="flex justify-start" aria-live="polite">
+                <div className="flex items-center gap-1 rounded-xl rounded-bl-sm border border-ink/[0.08] bg-white px-3 py-2.5 shadow-[0_1px_2px_rgba(20,30,25,0.04)]">
+                  {[0, 1, 2].map((index) => (
+                    <span
+                      key={index}
+                      className="h-1.5 w-1.5 animate-bounce rounded-full bg-ink/40"
+                      style={{ animationDelay: `${index * 150}ms` }}
+                    />
+                  ))}
+                  <span className="sr-only">Typing</span>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -424,7 +496,10 @@ export function DirectChat({
         <div className="flex items-end gap-2">
           <textarea
             value={body}
-            onChange={(event) => setBody(event.target.value)}
+            onChange={(event) => {
+              setBody(event.target.value);
+              if (event.target.value.trim()) notifyTyping();
+            }}
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.shiftKey) {
                 event.preventDefault();

@@ -16,6 +16,7 @@ export interface ChatContact {
   id: string;
   name: string;
   photo: string | null;
+  online?: boolean;
 }
 
 interface ChatDockContextValue {

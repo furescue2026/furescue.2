@@ -5,9 +5,11 @@ import { GlassTabBar } from "@/components/glass-tab-bar";
 import { InterviewReminderSnackbar } from "@/features/adoptions/InterviewReminderSnackbar";
 import { useHomeViewModel } from "@/features/auth/useHomeViewModel";
 import { NotificationPermissionSheet } from "@/features/notifications/NotificationPermissionSheet";
+import { usePresenceHeartbeat } from "@/hooks/use-presence-heartbeat";
 
 export default function TabsLayout() {
   const { user } = useHomeViewModel();
+  usePresenceHeartbeat();
 
   return (
     <View style={{ flex: 1 }}>

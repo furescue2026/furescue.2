@@ -159,6 +159,15 @@ export class MessagingRepository {
         id: true,
         updatedAt: true,
         _count: { select: { messages: true } },
+        participants: {
+          where: { userId },
+          select: {
+            userId: true,
+            lastReadAt: true,
+            typingAt: true,
+            user: { select: { lastSeenAt: true } },
+          },
+        },
       },
     });
   }
@@ -213,6 +222,14 @@ export class MessagingRepository {
     });
   }
 
+  /** Ephemeral typing stamp; the chat ignores it after a few seconds. */
+  touchTyping(conversationId: string, userId: string) {
+    return this.db.conversationParticipant.updateMany({
+      where: { conversationId, userId },
+      data: { typingAt: new Date() },
+    });
+  }
+
   async createMessage(
     conversationId: string,
     senderUserId: string,
@@ -240,7 +257,7 @@ export class MessagingRepository {
       });
       await tx.conversationParticipant.updateMany({
         where: { conversationId, userId: senderUserId },
-        data: { lastReadAt: new Date() },
+        data: { lastReadAt: new Date(), typingAt: null },
       });
       return created;
     });
@@ -318,6 +335,15 @@ export class MessagingRepository {
       update: {},
       create: { messageId, userId },
     });
+  }
+
+  /** Stamp the person as active without touching unrelated profile columns. */
+  touchUserPresence(userId: string) {
+    return this.db.$executeRaw`
+      UPDATE users
+      SET last_seen_at = now()
+      WHERE id = ${userId}::uuid
+    `;
   }
 
   searchUsers(q: string, excludeIds: string[]) {

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { MessageButton } from "@/components/messages/chat-dock";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import type { RightRailChat } from "@/components/resident-right-rail";
+import { usePresenceHeartbeat } from "@/hooks/use-presence-heartbeat";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 interface ThreadMessage {
@@ -19,6 +20,7 @@ interface ThreadRow {
     userId: string;
     fullName: string;
     profilePhotoUrl: string | null;
+    isOnline?: boolean;
   }[];
   lastMessage: ThreadMessage | null;
   unreadCount: number;
@@ -61,6 +63,7 @@ function toRailChats(threads: ThreadRow[], userId: string): RightRailChat[] {
       contactId,
       name: other?.fullName ?? "FuRescue team",
       photo: other?.profilePhotoUrl ?? null,
+      online: other?.isOnline ?? false,
       lastMessage: lastMessage
         ? lastMessage.body || "Sent an attachment"
         : "No messages yet",
@@ -86,6 +89,7 @@ export function ChatRailList({
 }) {
   const [chats, setChats] = useState(initialChats);
   const timer = useRef<number | null>(null);
+  usePresenceHeartbeat();
 
   useEffect(() => {
     let cancelled = false;
@@ -123,6 +127,10 @@ export function ChatRailList({
       return;
     }
 
+    const presenceTimer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, 30_000);
+
     const channel = client
       .channel("admin-realtime")
       .on("broadcast", { event: "change" }, (message) => {
@@ -134,6 +142,7 @@ export function ChatRailList({
 
     return () => {
       cancelled = true;
+      window.clearInterval(presenceTimer);
       if (timer.current !== null) {
         window.clearTimeout(timer.current);
         timer.current = null;
@@ -160,15 +169,24 @@ export function ChatRailList({
               id: chat.contactId,
               name: chat.name,
               photo: chat.photo,
+              online: chat.online,
             }}
             className="flex w-full items-start gap-2.5 rounded-xl py-2.5 text-left transition-colors hover:bg-ink/[0.02]"
           >
-            <UserAvatar
-              src={chat.photo}
-              className="h-9 w-9"
-              fallbackClassName="bg-clay/15 text-clay"
-              iconClassName="h-4 w-4"
-            />
+            <div className="relative shrink-0">
+              <UserAvatar
+                src={chat.photo}
+                className="h-9 w-9"
+                fallbackClassName="bg-clay/15 text-clay"
+                iconClassName="h-4 w-4"
+              />
+              <span
+                aria-hidden="true"
+                className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white ${
+                  chat.online ? "bg-[#3fb87a]" : "bg-ink/25"
+                }`}
+              />
+            </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-2">
                 <p className="truncate text-[0.8125rem] font-medium text-ink">

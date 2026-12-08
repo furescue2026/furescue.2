@@ -25,6 +25,7 @@ interface ConversationMessagePayload {
   sentAt: string;
   attachmentUrl: string | null;
   isDeleted?: boolean;
+  seen?: boolean;
 }
 
 interface ConversationPayload {
@@ -33,6 +34,9 @@ interface ConversationPayload {
     userId: string;
     fullName: string;
     profilePhotoUrl: string | null;
+    isOnline?: boolean;
+    lastSeenAt?: string | null;
+    isTyping?: boolean;
   }[];
   messages: ConversationMessagePayload[];
 }
@@ -44,6 +48,8 @@ interface ThreadPreviewPayload {
     fullName: string;
     role: string;
     profilePhotoUrl: string | null;
+    isOnline?: boolean;
+    lastSeenAt?: string | null;
   }[];
   lastMessage: {
     senderUserId: string;
@@ -86,6 +92,10 @@ export interface MessagingDataSource {
    * never marks reads on its own, since it can outlive the chat screen.
    */
   markThreadRead?(contactUserId: string): Promise<void>;
+  /** Keeps the signed-in person marked active for chat presence. */
+  touchPresence?(): Promise<void>;
+  /** Marks the thread as actively being typed in. */
+  touchTyping?(conversationId: string): Promise<void>;
 }
 
 /** Port for the resident's chat contacts (City Vet team + assigned rescuers). */
@@ -125,6 +135,7 @@ export class HttpMessagingGateway
       senderRole: message.senderRole,
       attachmentUrl: message.attachmentUrl,
       isDeleted: message.isDeleted ?? false,
+      seen: message.seen ?? false,
     };
   }
 
@@ -142,6 +153,9 @@ export class HttpMessagingGateway
       contactUserId,
       contactName: contact?.fullName ?? "Contact",
       contactPhotoUrl: contact?.profilePhotoUrl ?? null,
+      contactOnline: contact?.isOnline ?? false,
+      contactLastSeenAt: contact?.lastSeenAt ?? null,
+      contactTyping: contact?.isTyping ?? false,
       messages: conversation.messages.map((message) =>
         this.toMessage(message, currentUserId),
       ),
@@ -183,6 +197,31 @@ export class HttpMessagingGateway
         token,
         networkMessage: "Can't reach FuRescue. Check your connection.",
         fallbackMessage: "We couldn't load this chat.",
+      },
+    );
+  }
+
+  /** Stamps the signed-in person as active for chat presence. */
+  async touchPresence(): Promise<void> {
+    const { token } = await this.context();
+    await requestJson<unknown>("/api/presence/heartbeat", {
+      method: "POST",
+      token,
+      networkMessage: "Can't reach FuRescue. Check your connection.",
+      fallbackMessage: "We couldn't update your status.",
+    });
+  }
+
+  /** Marks the thread as being typed in; the indicator expires quickly. */
+  async touchTyping(conversationId: string): Promise<void> {
+    const { token } = await this.context();
+    await requestJson<unknown>(
+      `/api/messages/conversations/${encodeURIComponent(conversationId)}/typing`,
+      {
+        method: "POST",
+        token,
+        networkMessage: "Can't reach FuRescue. Check your connection.",
+        fallbackMessage: "We couldn't update your status.",
       },
     );
   }
@@ -230,6 +269,8 @@ export class HttpMessagingGateway
               : contact.role === "rescuer"
                 ? "rescuer"
                 : "reporter",
+          contactOnline: contact.isOnline ?? false,
+          contactLastSeenAt: contact.lastSeenAt ?? null,
           lastMessage: thread.lastMessage?.body ?? null,
           lastMessageAt: thread.lastMessage?.sentAt ?? thread.updatedAt,
           lastMessageMine: thread.lastMessage?.senderUserId === userId,
