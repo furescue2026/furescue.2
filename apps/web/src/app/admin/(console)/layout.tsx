@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 
 import { AdminShell } from "@/components/admin/admin-shell";
 import { AdminSupabaseRealtime } from "@/components/admin/supabase-realtime";
+import { PresenceHeartbeat } from "@/components/presence-heartbeat";
 import { ToastProvider } from "@/components/ui/toast";
 import { authService, messagingService } from "@furescue/core";
 
@@ -37,6 +38,7 @@ export default async function AdminConsoleLayout({
       pendingCount={pending.length}
       unreadNotifications={notificationCounts.unread}
     >
+      <PresenceHeartbeat />
       <AdminSupabaseRealtime
         channelName="admin-realtime"
         tables={[

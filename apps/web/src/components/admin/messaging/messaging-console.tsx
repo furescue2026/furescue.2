@@ -733,17 +733,25 @@ export function MessagingConsole({
                                 active ? "bg-ink/[0.035]" : "hover:bg-ink/[0.02]"
                               }`}
                             >
-                              {person?.profilePhotoUrl ? (
-                                <img
-                                  src={person.profilePhotoUrl}
-                                  alt={person.fullName}
-                                  className="mt-0.5 h-8 w-8 shrink-0 rounded-lg border border-ink/[0.07] object-cover"
+                              <span className="relative mt-0.5 shrink-0">
+                                {person?.profilePhotoUrl ? (
+                                  <img
+                                    src={person.profilePhotoUrl}
+                                    alt={person.fullName}
+                                    className="h-8 w-8 rounded-lg border border-ink/[0.07] object-cover"
+                                  />
+                                ) : (
+                                  <span className="grid h-8 w-8 place-items-center rounded-lg border border-ink/[0.07] bg-ink/[0.02] text-ink/40">
+                                    <Icon className="h-3.5 w-3.5" strokeWidth={1.9} />
+                                  </span>
+                                )}
+                                <span
+                                  aria-hidden="true"
+                                  className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white ${
+                                    person?.isOnline ? "bg-[#3fb87a]" : "bg-ink/25"
+                                  }`}
                                 />
-                              ) : (
-                                <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-ink/[0.07] bg-ink/[0.02] text-ink/40">
-                                  <Icon className="h-3.5 w-3.5" strokeWidth={1.9} />
-                                </span>
-                              )}
+                              </span>
                               <span className="min-w-0 flex-1">
                                 <span className="flex items-center justify-between gap-2">
                                   <span className="truncate text-[0.75rem] font-semibold text-ink/80">
@@ -760,6 +768,13 @@ export function MessagingConsole({
                                   </span>
                                 </span>
                                 <span className="mt-0.5 flex items-center gap-1.5">
+                                  <span
+                                    className={`text-[0.6875rem] font-medium ${
+                                      person?.isOnline ? "text-[#1F7A4D]" : "text-ink/35"
+                                    }`}
+                                  >
+                                    {person?.isOnline ? "Active now" : "Offline"}
+                                  </span>
                                   {conversation.context.code && (
                                     <span className="font-mono text-[0.75rem] font-semibold tracking-wide text-ink/40">
                                       {conversation.context.code}
@@ -841,6 +856,32 @@ export function MessagingConsole({
                             >
                               {detail.status === "open" ? "Open" : "Closed"}
                             </Badge>
+                            {(() => {
+                              const other =
+                                detail.participants.find(
+                                  (participant) => participant.role !== "admin",
+                                ) ??
+                                detail.participants.find(
+                                  (participant) =>
+                                    participant.userId !== currentUserId,
+                                );
+                              if (!other) return null;
+                              return (
+                                <span
+                                  className={`inline-flex items-center gap-1 text-[0.75rem] font-medium ${
+                                    other.isOnline ? "text-[#1F7A4D]" : "text-ink/40"
+                                  }`}
+                                >
+                                  <span
+                                    aria-hidden="true"
+                                    className={`h-1.5 w-1.5 rounded-full ${
+                                      other.isOnline ? "bg-[#3fb87a]" : "bg-ink/25"
+                                    }`}
+                                  />
+                                  {other.isOnline ? "Active now" : "Offline"}
+                                </span>
+                              );
+                            })()}
                             {detail.assignee && (
                               <span className="inline-flex items-center gap-1 rounded-full bg-ink/[0.04] px-2 py-0.5 text-[0.75rem] font-medium text-ink/55">
                                 <UserCheck className="h-3 w-3" strokeWidth={2} />

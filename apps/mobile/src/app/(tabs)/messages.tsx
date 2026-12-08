@@ -225,22 +225,14 @@ export default function MessagesScreen() {
                           backgroundColor={tone.background}
                           iconColor={tone.ink}
                         />
-                        <View
-                          style={[
-                            styles.quickRoleDot,
-                            { backgroundColor: tone.dot },
-                          ]}
-                        />
-                        <View
-                          style={[
-                            styles.quickPresenceDot,
-                            {
-                              backgroundColor: contact.isOnline
-                                ? "#3fb87a"
-                                : Brand.ink55,
-                            },
-                          ]}
-                        />
+                        {contact.isOnline ? (
+                          <View
+                            style={[
+                              styles.quickPresenceDot,
+                              { backgroundColor: "#3fb87a" },
+                            ]}
+                          />
+                        ) : null}
                         {contact.unreadCount > 0 ? (
                           <View style={styles.quickUnread}>
                             <Text style={styles.quickUnreadText}>
@@ -318,16 +310,14 @@ export default function MessagesScreen() {
                           backgroundColor={tone.background}
                           iconColor={tone.ink}
                         />
-                        <View
-                          style={[
-                            styles.contactPresenceDot,
-                            {
-                              backgroundColor: contact.isOnline
-                                ? "#3fb87a"
-                                : Brand.ink55,
-                            },
-                          ]}
-                        />
+                        {contact.isOnline ? (
+                          <View
+                            style={[
+                              styles.contactPresenceDot,
+                              { backgroundColor: "#3fb87a" },
+                            ]}
+                          />
+                        ) : null}
                       </View>
 
                       <View style={styles.contactBody}>
@@ -360,12 +350,6 @@ export default function MessagesScreen() {
                               { backgroundColor: tone.background },
                             ]}
                           >
-                            <View
-                              style={[
-                                styles.rolePillDot,
-                                { backgroundColor: tone.dot },
-                              ]}
-                            />
                             <Text
                               style={[styles.rolePillText, { color: tone.ink }]}
                             >
@@ -545,16 +529,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  quickRoleDot: {
-    position: "absolute",
-    right: 3,
-    bottom: 3,
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    borderWidth: 2,
-    borderColor: Brand.paper2,
-  },
   quickPresenceDot: {
     position: "absolute",
     left: 3,
@@ -672,11 +646,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 999,
-  },
-  rolePillDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 3,
   },
   rolePillText: {
     fontFamily: FontFamily.medium,

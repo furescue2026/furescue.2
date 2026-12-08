@@ -183,15 +183,17 @@ export default function ChatScreen() {
                   backgroundColor={chrome.accent}
                   iconColor={chrome.accentInk}
                 />
-                <View
-                  style={[
-                    styles.presenceDot,
-                    {
-                      borderColor: background.colors[0],
-                      backgroundColor: contactOnline ? "#3fb87a" : Brand.ink55,
-                    },
-                  ]}
-                />
+                {contactOnline ? (
+                  <View
+                    style={[
+                      styles.presenceDot,
+                      {
+                        borderColor: background.colors[0],
+                        backgroundColor: "#3fb87a",
+                      },
+                    ]}
+                  />
+                ) : null}
               </View>
 
               <View style={styles.headerBody}>

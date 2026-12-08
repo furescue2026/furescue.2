@@ -3,6 +3,7 @@ import { AppState } from "react-native";
 
 import { messagingDataSource } from "@/data";
 import type { MessagingDataSource } from "@/data/messaging-gateway";
+import { chatLog } from "@/lib/debug-chat";
 
 const HEARTBEAT_MS = 30_000;
 
@@ -17,7 +18,13 @@ export function usePresenceHeartbeat(
     let active = true;
 
     const ping = () => {
-      if (!active || AppState.currentState !== "active") return;
+      if (!active) return;
+      if (AppState.currentState !== "active") {
+        chatLog("presence", "paused (app not active)", {
+          state: AppState.currentState,
+        });
+        return;
+      }
       void messages.touchPresence?.().catch(() => {
         // Presence is best-effort; the next beat retries.
       });

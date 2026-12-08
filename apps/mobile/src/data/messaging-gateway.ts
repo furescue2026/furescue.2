@@ -8,6 +8,8 @@ import type {
 } from "@/domain/messaging";
 import type { SessionStorage } from "@/domain/ports";
 
+import { chatError, chatLog } from "@/lib/debug-chat";
+
 import { API_BASE_URL } from "./config";
 import { ApiError, requestJson } from "./http";
 
@@ -183,9 +185,26 @@ export class HttpMessagingGateway
       ) {
         return null;
       }
+      chatError("thread", "loadThread failed", {
+        contactUserId,
+        status: error instanceof ApiError ? error.status : undefined,
+        message: error instanceof Error ? error.message : String(error),
+      });
       throw error;
     }
-    return conversation ? this.toThread(conversation, contactUserId, userId) : null;
+    if (!conversation) {
+      chatLog("thread", "no conversation yet", { contactUserId });
+      return null;
+    }
+    const thread = this.toThread(conversation, contactUserId, userId);
+    chatLog("thread", "loaded", {
+      contactUserId,
+      contactOnline: thread.contactOnline,
+      contactTyping: thread.contactTyping,
+      messages: thread.messages.length,
+      seen: thread.messages.filter((message) => message.seen).length,
+    });
+    return thread;
   }
 
   /** Marks the thread read; the focused chat calls this on live updates. */
@@ -204,26 +223,45 @@ export class HttpMessagingGateway
   /** Stamps the signed-in person as active for chat presence. */
   async touchPresence(): Promise<void> {
     const { token } = await this.context();
-    await requestJson<unknown>("/api/presence/heartbeat", {
-      method: "POST",
-      token,
-      networkMessage: "Can't reach FuRescue. Check your connection.",
-      fallbackMessage: "We couldn't update your status.",
-    });
+    try {
+      await requestJson<unknown>("/api/presence/heartbeat", {
+        method: "POST",
+        token,
+        networkMessage: "Can't reach FuRescue. Check your connection.",
+        fallbackMessage: "We couldn't update your status.",
+      });
+      chatLog("presence", "heartbeat ok");
+    } catch (error) {
+      chatError("presence", "heartbeat failed", {
+        status: error instanceof ApiError ? error.status : undefined,
+        message: error instanceof Error ? error.message : String(error),
+      });
+      throw error;
+    }
   }
 
   /** Marks the thread as being typed in; the indicator expires quickly. */
   async touchTyping(conversationId: string): Promise<void> {
     const { token } = await this.context();
-    await requestJson<unknown>(
-      `/api/messages/conversations/${encodeURIComponent(conversationId)}/typing`,
-      {
-        method: "POST",
-        token,
-        networkMessage: "Can't reach FuRescue. Check your connection.",
-        fallbackMessage: "We couldn't update your status.",
-      },
-    );
+    try {
+      await requestJson<unknown>(
+        `/api/messages/conversations/${encodeURIComponent(conversationId)}/typing`,
+        {
+          method: "POST",
+          token,
+          networkMessage: "Can't reach FuRescue. Check your connection.",
+          fallbackMessage: "We couldn't update your status.",
+        },
+      );
+      chatLog("typing", "stamped", { conversationId });
+    } catch (error) {
+      chatError("typing", "stamp failed", {
+        conversationId,
+        status: error instanceof ApiError ? error.status : undefined,
+        message: error instanceof Error ? error.message : String(error),
+      });
+      throw error;
+    }
   }
 
   /** People a resident may message: the City Vet team and assigned rescuers. */
@@ -252,7 +290,7 @@ export class HttpMessagingGateway
       },
     );
 
-    return payload.threads.flatMap((thread) => {
+    const previews: ChatPreview[] = payload.threads.flatMap((thread) => {
       const contact = thread.participants.find(
         (participant) => participant.userId !== userId,
       );
@@ -278,6 +316,14 @@ export class HttpMessagingGateway
         },
       ];
     });
+
+    chatLog("previews", "loaded", {
+      count: previews.length,
+      online: previews
+        .filter((preview) => preview.contactOnline)
+        .map((preview) => preview.contactName),
+    });
+    return previews;
   }
 
   async startThread(contactUserId: string, body: string): Promise<ChatThread> {
