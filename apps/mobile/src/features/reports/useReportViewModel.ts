@@ -32,14 +32,16 @@ function isNetworkError(error: unknown): boolean {
   return error instanceof ApiError && error.code === "NETWORK_ERROR";
 }
 
-const LOCATION_TIMEOUT_MS = 20000;
-const LOCATION_MAX_ATTEMPTS = 3;
+const LOCATION_TIMEOUT_MS = 60000;
 
 /**
  * Streams a live GPS fix and resolves on the first reading. A continuous
  * subscription typically delivers a position sooner than
  * `getCurrentPositionAsync`, which waits for the requested accuracy before
- * resolving. Returns only freshly measured coordinates — never cached ones.
+ * resolving. Only freshly measured coordinates are used — never a cached fix.
+ *
+ * High accuracy deliberately targets the GPS radio (no network assistance),
+ * so this keeps working while the device is offline.
  */
 function getLivePosition(timeoutMs: number): Promise<Location.LocationObject> {
   return new Promise<Location.LocationObject>((resolve, reject) => {
@@ -64,7 +66,7 @@ function getLivePosition(timeoutMs: number): Promise<Location.LocationObject> {
       {
         accuracy: Location.Accuracy.High,
         distanceInterval: 0,
-        timeInterval: 0,
+        timeInterval: 1000,
       },
       (position) => finish(() => resolve(position)),
     )
@@ -120,29 +122,20 @@ export function useReportViewModel(
         return null;
       }
 
-      // Stream for a live fix and take the first reading, which arrives
-      // sooner than a single high-accuracy request. GPS still works while
-      // offline; only A-GPS assistance is missing, so retry on a cold lock.
-      for (let attempt = 0; attempt < LOCATION_MAX_ATTEMPTS; attempt += 1) {
-        try {
-          const position = await getLivePosition(LOCATION_TIMEOUT_MS);
-          const next = {
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude,
-          };
-          setCoordinates(next);
-          return next;
-        } catch {
-          // No satellite lock yet; try again.
-        }
-      }
-
+      // Stream for a live GPS fix and take the first reading. This is a
+      // satellite-only fix, so it works with no connection; give it long
+      // enough for a cold lock instead of failing early.
+      const position = await getLivePosition(LOCATION_TIMEOUT_MS);
+      const next = {
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+      };
+      setCoordinates(next);
+      return next;
+    } catch {
       setLocationError(
         "Still searching for GPS. Move somewhere with a clear view of the sky and tap Refresh location.",
       );
-      return null;
-    } catch {
-      setLocationError("We couldn't get your location. Try again.");
       return null;
     } finally {
       setLocating(false);

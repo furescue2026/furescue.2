@@ -65,6 +65,12 @@ export function useReportHistoryViewModel(
     void loadQueue();
   }, [loadQueue]);
 
+  // Belt and braces: even if the OS connectivity event is missed, opening the
+  // history screen with a connection drains the queue immediately.
+  useEffect(() => {
+    if (online) void reportSync.syncNow();
+  }, [online]);
+
   // Saved reports appear instantly and leave as soon as they sync.
   useEffect(() => {
     return reportSync.subscribe((event) => {

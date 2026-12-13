@@ -115,9 +115,8 @@ function Field({ label: fieldLabel, value }: { label: string; value: string }) {
 
 function ReportTimeBadge({ submittedAt }: { submittedAt: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#10241a] px-2.5 py-0.5 text-[0.75rem] font-semibold text-white shadow-[0_4px_12px_-4px_rgba(6,32,20,0.7)] ring-1 ring-inset ring-white/20">
+    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#10241a] px-2.5 py-0.5 text-[0.75rem] font-semibold text-white shadow-[0_4px_12px_-4px_rgba(6,32,20,0.7)] ring-1 ring-inset ring-white/20">
       <Clock className="h-3 w-3 shrink-0 text-white/70" strokeWidth={1.8} />
-      <span className="font-medium text-white/70">Reported</span>
       <span className="tabular-nums">{dateFormatter.format(new Date(submittedAt))}</span>
     </span>
   );
@@ -236,7 +235,7 @@ export function ReportsGrid({ reports }: { reports: ReportCardData[] }) {
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#062013] via-[#062013]/70 to-transparent" />
 
                 <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
-                  <Badge tone="neutral" className="font-mono tracking-wide">
+                  <Badge tone="neutral" className="shrink-0 whitespace-nowrap font-mono tracking-wide">
                     {report.reportCode}
                   </Badge>
                   <ReportTimeBadge submittedAt={report.submittedAt} />

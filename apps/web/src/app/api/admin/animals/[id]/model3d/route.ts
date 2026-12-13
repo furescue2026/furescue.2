@@ -108,10 +108,10 @@ export async function GET(
     if (task.status === "success" && task.modelUrl) {
       const origin = new URL(request.url).origin;
 
-      // Tripo's CDN links are signed and expire, so download the generated
-      // files into our own bucket. Keep the remote URL as a fallback if the
-      // upload fails.
-      let modelUrl = task.modelUrl;
+      // Tripo's CDN links are signed and expire, so the model only counts as
+      // generated once it is stored in our own bucket. Never persist the
+      // expiring remote URL.
+      let modelUrl: string;
       let thumbnailUrl = task.thumbnailUrl;
 
       try {
@@ -123,6 +123,17 @@ export async function GET(
         );
       } catch (error) {
         console.error("[animals:model3d] could not store model", error);
+        return NextResponse.json(
+          {
+            ok: false,
+            error: {
+              code: "MODEL_NOT_STORED",
+              message:
+                "The model was generated but could not be saved. Generate it again.",
+            },
+          },
+          { status: 502 },
+        );
       }
 
       if (thumbnailUrl) {

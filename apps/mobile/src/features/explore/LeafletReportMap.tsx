@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import type { StyleProp, ViewStyle } from "react-native";
 import { WebView } from "react-native-webview";
 import type { WebViewMessageEvent } from "react-native-webview";
@@ -6,6 +6,7 @@ import type { WebViewMessageEvent } from "react-native-webview";
 import { useNetworkStatus } from "@/features/reports/useNetworkStatus";
 
 import { LEAFLET_CSS, LEAFLET_JS } from "./leaflet-assets";
+import { OFFLINE_BASEMAPS } from "./offline-basemap";
 
 export type MapMode = "pins" | "heatmap";
 
@@ -93,6 +94,9 @@ export const LeafletReportMap = forwardRef<
   const [ready, setReady] = useState(false);
   const lastSignature = useRef("");
   const { online } = useNetworkStatus();
+  // Building the HTML embeds the bundled basemap, so keep it stable across
+  // renders instead of rebuilding half a megabyte of data URIs.
+  const html = useMemo(() => MAP_HTML(zoomControls), [zoomControls]);
 
   const send = (script: string) => {
     webRef.current?.injectJavaScript(`${script}; true;`);
@@ -173,7 +177,7 @@ export const LeafletReportMap = forwardRef<
     <WebView
       ref={webRef}
       originWhitelist={["*"]}
-      source={{ html: MAP_HTML(zoomControls) }}
+      source={{ html }}
       style={style}
       onMessage={handleMessage}
       javaScriptEnabled
@@ -227,7 +231,7 @@ const MAP_HTML = (zoomControls: boolean) => `<!DOCTYPE html>
   <body>
     <div id="map"></div>
     <canvas id="heat"></canvas>
-    <div id="offline" role="status">Offline map &middot; tiles unavailable</div>
+    <div id="offline" role="status">Offline &middot; saved map</div>
     <script>${LEAFLET_JS}</script>
     <script>
       (function () {
@@ -522,6 +526,18 @@ const MAP_HTML = (zoomControls: boolean) => `<!DOCTYPE html>
             [7.0731, 125.6128],
             12,
           );
+          // Bundled Mati City imagery paints underneath the live tiles. When
+          // offline the tiles simply never arrive and this stays visible, so
+          // the map always has real streets.
+          map.createPane("offlineBasemap").style.zIndex = 150;
+          ${JSON.stringify(OFFLINE_BASEMAPS)}.forEach(function (entry) {
+            L.imageOverlay(entry.url, entry.bounds, {
+              attribution: "Esri",
+              interactive: false,
+              pane: "offlineBasemap",
+            }).addTo(map);
+          });
+
           L.tileLayer(
             "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
             { maxZoom: 19, attribution: "Esri" },

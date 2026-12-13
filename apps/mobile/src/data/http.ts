@@ -39,12 +39,17 @@ export async function requestJson<T>(
   if (options.mobile) headers["x-client"] = "mobile";
 
   let response: Response;
+  // A stalled request (radio hand-off, dead Wi-Fi) would otherwise keep the
+  // offline queue's single sync lock held forever.
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20_000);
 
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
       method: options.method ?? "GET",
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      signal: controller.signal,
     });
   } catch (cause) {
     if (__DEV__) {
@@ -68,6 +73,8 @@ export async function requestJson<T>(
         : options.networkMessage,
       "NETWORK_ERROR",
     );
+  } finally {
+    clearTimeout(timeout);
   }
 
   const envelope = (await response.json().catch(() => null)) as Envelope<T> | null;

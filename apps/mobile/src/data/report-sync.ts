@@ -20,7 +20,7 @@ import type { ReportSubmissionDataSource } from "./reports";
 import { notifyReportSynced } from "./report-sync-notifications";
 
 /** How often an open app retries the queue while it is waiting for internet. */
-const RETRY_MS = 30_000;
+const RETRY_MS = 10_000;
 
 function isNetworkError(error: unknown): boolean {
   return error instanceof ApiError && error.code === "NETWORK_ERROR";
@@ -76,6 +76,9 @@ export class ReportSyncCoordinator implements OfflineReportSync {
     const report = await this.queue.enqueue(draft, photos, userId);
     this.emit({ type: "queued", report });
     this.emit({ type: "queue-changed" });
+    // A connection may have returned before the OS emitted a state change;
+    // try right away so the report never waits for the next timer tick.
+    void this.syncNow();
     return report;
   }
 

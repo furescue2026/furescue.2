@@ -6,6 +6,7 @@ import type { WebViewMessageEvent } from "react-native-webview";
 import type { Coordinates } from "@/domain/report-submission";
 
 import { LEAFLET_CSS, LEAFLET_JS } from "@/features/explore/leaflet-assets";
+import { OFFLINE_BASEMAPS } from "@/features/explore/offline-basemap";
 
 import { useNetworkStatus } from "./useNetworkStatus";
 
@@ -116,7 +117,7 @@ const PICKER_HTML = `<!DOCTYPE html>
   </head>
   <body>
     <div id="map"></div>
-    <div id="offline" role="status">Offline map &middot; tiles unavailable</div>
+    <div id="offline" role="status">Offline &middot; saved map</div>
     <script>${LEAFLET_JS}</script>
     <script>
       (function () {
@@ -166,6 +167,14 @@ const PICKER_HTML = `<!DOCTYPE html>
           }
 
           map = L.map("map", { zoomControl: true }).setView([7.0731, 125.6128], 13);
+          map.createPane("offlineBasemap").style.zIndex = 150;
+          ${JSON.stringify(OFFLINE_BASEMAPS)}.forEach(function (entry) {
+            L.imageOverlay(entry.url, entry.bounds, {
+              attribution: "Esri",
+              interactive: false,
+              pane: "offlineBasemap",
+            }).addTo(map);
+          });
           L.tileLayer(
             "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
             { maxZoom: 19, attribution: "Esri" },
