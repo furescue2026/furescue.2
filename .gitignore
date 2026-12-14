@@ -21,6 +21,7 @@ apps/mobile/credentials.json
 
 # Local APK artifacts; release builds are attached to GitHub Releases
 apps/web/public/downloads/
+*.apk
 
 *.log
 .DS_Store
