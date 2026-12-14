@@ -35,6 +35,9 @@ export interface CommunityPost {
   temperament: string | null;
   description: string | null;
   primaryPhotoUrl: string | null;
+  /** Admin-generated 3D model for this post, if one exists. */
+  model3dUrl: string | null;
+  model3dThumbnailUrl: string | null;
   listingStatus: ListingStatus;
   createdAt: string;
   media: CommunityPostMedia[];

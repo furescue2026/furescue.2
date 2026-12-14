@@ -27,11 +27,13 @@ import {
   ChatIcon,
   ChevronLeftIcon,
   CloseIcon,
+  ExpandIcon,
   PawIcon,
   PencilIcon,
   PlusCircleIcon,
   SearchIcon,
 } from "@/components/icons";
+import { ModelViewer } from "@/components/model-viewer";
 import { Skeleton } from "@/components/skeleton";
 import { UserAvatar } from "@/components/user-avatar";
 import { Brand, FontFamily } from "@/constants/theme";
@@ -160,6 +162,7 @@ export function CommunityFeedView({
   const [scope, setScope] = useState<FeedScope>("all");
   const [editing, setEditing] = useState<CommunityPost | null>(null);
   const [viewing, setViewing] = useState<CommunityPost | null>(null);
+  const [viewer, setViewer] = useState<CommunityPost | null>(null);
   const [query, setQuery] = useState("");
 
   const isOwn = (post: CommunityPost) =>
@@ -291,6 +294,7 @@ export function CommunityFeedView({
               post={item}
               isOwn={isOwn(item)}
               onView={() => setViewing(item)}
+              onView3d={() => setViewer(item)}
             />
           )}
           ItemSeparatorComponent={() => <View style={styles.cardGap} />}
@@ -473,8 +477,20 @@ export function CommunityFeedView({
         removing={Boolean(viewing && removingId === viewing.id)}
         error={submitError}
         onClose={() => setViewing(null)}
+        onView3d={(post) => {
+          setViewing(null);
+          setViewer(post);
+        }}
         onEdit={startEdit}
         onDelete={handleDelete}
+      />
+
+      <ModelViewer
+        visible={viewer !== null}
+        modelUrl={viewer?.model3dUrl ?? null}
+        posterUrl={viewer?.model3dThumbnailUrl ?? null}
+        title={viewer ? postTitle(viewer) : "3D model"}
+        onClose={() => setViewer(null)}
       />
     </View>
   );
@@ -498,10 +514,12 @@ function FeedCard({
   post,
   isOwn,
   onView,
+  onView3d,
 }: {
   post: CommunityPost;
   isOwn: boolean;
   onView: () => void;
+  onView3d: () => void;
 }) {
   const router = useRouter();
   const photos = postPhotos(post);
@@ -567,6 +585,24 @@ function FeedCard({
         <View style={styles.mediaMeta}>
           <Text style={styles.mediaCode}>{post.animalCode}</Text>
         </View>
+
+        {post.model3dUrl ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`View ${postTitle(post)} in 3D`}
+            onPress={(event) => {
+              event.stopPropagation();
+              onView3d();
+            }}
+            style={({ pressed }) => [
+              styles.card3d,
+              pressed && styles.pressed,
+            ]}
+          >
+            <ExpandIcon size={13} color={Brand.moss} />
+            <Text style={styles.card3dText}>See 3D</Text>
+          </Pressable>
+        ) : null}
       </View>
 
       <View style={styles.cardBody}>
@@ -1105,6 +1141,7 @@ function PostDetailSheet({
   removing,
   error,
   onClose,
+  onView3d,
   onEdit,
   onDelete,
 }: {
@@ -1113,6 +1150,7 @@ function PostDetailSheet({
   removing: boolean;
   error: string | null;
   onClose: () => void;
+  onView3d: (post: CommunityPost) => void;
   onEdit: (post: CommunityPost) => void;
   onDelete: (post: CommunityPost) => Promise<void>;
 }) {
@@ -1232,6 +1270,21 @@ function PostDetailSheet({
                       <Text style={styles.detailTag}>{post.colorMarkings}</Text>
                     ) : null}
                   </View>
+                ) : null}
+
+                {post.model3dUrl ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`View ${postTitle(post)} in 3D`}
+                    onPress={() => onView3d(post)}
+                    style={({ pressed }) => [
+                      styles.detail3d,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <ExpandIcon size={15} color={Brand.clay} />
+                    <Text style={styles.detail3dText}>View in 3D</Text>
+                  </Pressable>
                 ) : null}
 
                 <View style={styles.detailDivider} />
@@ -1785,6 +1838,23 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
     textTransform: "uppercase",
     color: "rgba(255,255,255,0.76)",
+  },
+  card3d: {
+    position: "absolute",
+    right: 12,
+    bottom: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    height: 28,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.94)",
+  },
+  card3dText: {
+    fontFamily: FontFamily.medium,
+    fontSize: 11,
+    color: Brand.moss,
   },
   cardBody: {
     padding: 14,
@@ -2411,6 +2481,23 @@ const styles = StyleSheet.create({
     height: 1,
     marginVertical: 16,
     backgroundColor: Brand.line,
+  },
+  detail3d: {
+    marginTop: 14,
+    height: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "rgba(31,122,77,0.28)",
+    backgroundColor: "rgba(31,122,77,0.07)",
+  },
+  detail3dText: {
+    fontFamily: FontFamily.medium,
+    fontSize: 13,
+    color: Brand.clay,
   },
   detailSectionLabel: {
     marginTop: 4,

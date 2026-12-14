@@ -5,6 +5,7 @@ import {
   Archive,
   ArrowUpRight,
   Bell,
+  Box,
   Check,
   CheckCircle2,
   Clock3,
@@ -19,6 +20,7 @@ import {
   PawPrint,
   Plus,
   ShieldAlert,
+  Sparkles,
   User,
   UserRound,
   XCircle,
@@ -26,6 +28,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
+import { AnimalModelViewer } from "@/components/admin/animals/animal-model-viewer";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -37,11 +40,18 @@ import { StatCard } from "@/components/ui/stat-card";
 import { TabFilters } from "@/components/ui/tab-filters";
 import { useToast } from "@/components/ui/toast";
 
+export interface CommunityPhoto {
+  url: string;
+  caption: string | null;
+}
+
 export interface CommunityPost {
   id: string;
   animalCode: string;
   name: string;
   image: string | null;
+  photos: CommunityPhoto[];
+  model3dUrl: string | null;
   species: string;
   breed: string;
   age: string;
@@ -149,6 +159,11 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
     null,
   );
   const [remarks, setRemarks] = useState("");
+  const [modelPickerId, setModelPickerId] = useState<string | null>(null);
+  const [viewModelId, setViewModelId] = useState<string | null>(null);
+  const [modelJobs, setModelJobs] = useState<
+    Record<string, { status: string; progress: number }>
+  >({});
 
   // Fresh server data replaces optimistic local state.
   useEffect(() => {
@@ -195,6 +210,9 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
 
   const selected = posts.find((post) => post.id === selectedId) ?? null;
   const selectedMeta = selected ? statusOf(selected) : null;
+  const modelPickerPost =
+    posts.find((post) => post.id === modelPickerId) ?? null;
+  const viewModelPost = posts.find((post) => post.id === viewModelId) ?? null;
 
   function openAction(post: CommunityPost, kind: ActionKind) {
     setSelectedId(null);
@@ -246,6 +264,107 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
         });
       }
     })();
+  }
+
+  /**
+   * Optionally turns one of the resident's photos into a 3D model. The picker
+   * closes first, then the Tripo job is polled in the background until the
+   * model is saved on the post.
+   */
+  async function runGenerateModel(post: CommunityPost, photoUrl: string) {
+    setModelPickerId(null);
+    setModelJobs((current) => ({
+      ...current,
+      [post.id]: { status: "starting", progress: 0 },
+    }));
+    const pendingToast = toast.loading("Building the 3D model…", {
+      description: `${post.name} · choosing the photo`,
+    });
+
+    try {
+      const response = await fetch(`/api/admin/animals/${post.id}/model3d`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ photoUrl }),
+      });
+      const json = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(
+          json?.error?.message ?? "The 3D service could not start.",
+        );
+      }
+
+      const taskId: string | undefined = json?.data?.taskId;
+      if (!taskId) throw new Error("The 3D service did not return a task.");
+
+      for (let attempt = 0; attempt < 90; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 4000));
+        const poll = await fetch(
+          `/api/admin/animals/${post.id}/model3d?taskId=${encodeURIComponent(taskId)}`,
+          { cache: "no-store" },
+        );
+        const result = await poll.json().catch(() => null);
+        if (!poll.ok) {
+          throw new Error(
+            result?.error?.message ?? "Could not check the 3D model.",
+          );
+        }
+
+        const data = result?.data as
+          | { status?: string; progress?: number; modelUrl?: string; saved?: boolean }
+          | undefined;
+
+        if (data?.status === "success" && data.saved && data.modelUrl) {
+          setPosts((current) =>
+            current.map((item) =>
+              item.id === post.id ? { ...item, model3dUrl: data.modelUrl! } : item,
+            ),
+          );
+          pendingToast.success("3D model ready", {
+            description: `${post.name} can now be viewed in 3D.`,
+          });
+          router.refresh();
+          return;
+        }
+
+        if (data?.status === "failed" || data?.status === "cancelled") {
+          throw new Error(
+            "The 3D service could not build this model. Try a clearer photo.",
+          );
+        }
+
+        setModelJobs((current) => ({
+          ...current,
+          [post.id]: {
+            status: data?.status === "running" ? "running" : "queued",
+            progress: data?.progress ?? 0,
+          },
+        }));
+      }
+
+      throw new Error("The 3D service took too long. Please try again later.");
+    } catch (error) {
+      pendingToast.error("Couldn't generate the 3D model", {
+        description:
+          error instanceof Error ? error.message : "Something went wrong.",
+      });
+    } finally {
+      setModelJobs((current) => {
+        const next = { ...current };
+        delete next[post.id];
+        return next;
+      });
+    }
+  }
+
+  function openModelPicker(post: CommunityPost) {
+    setSelectedId(null);
+    setModelPickerId(post.id);
+  }
+
+  function openModelViewer(post: CommunityPost) {
+    setSelectedId(null);
+    setViewModelId(post.id);
   }
 
   const requiresReason = pending?.kind === "reject";
@@ -486,6 +605,30 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
                               <Eye className="h-3 w-3" strokeWidth={1.9} />
                               View
                             </Button>
+
+                            {post.photos.length > 0 &&
+                              (post.model3dUrl ? (
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  onClick={() => openModelViewer(post)}
+                                >
+                                  <Box className="h-3 w-3" strokeWidth={1.9} />
+                                  View 3D
+                                </Button>
+                              ) : (
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  disabled={Boolean(modelJobs[post.id])}
+                                  onClick={() => openModelPicker(post)}
+                                >
+                                  <Box className="h-3 w-3" strokeWidth={1.9} />
+                                  {modelJobs[post.id]
+                                    ? `3D ${modelJobs[post.id]?.progress ?? 0}%`
+                                    : "Generate 3D"}
+                                </Button>
+                              ))}
                           </div>
                         </div>
                       </div>
@@ -682,6 +825,26 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
           panelClassName="max-w-[860px]"
           footer={
             <>
+              {selected.photos.length > 0 &&
+                (selected.model3dUrl ? (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => openModelViewer(selected)}
+                  >
+                    <Box className="h-3 w-3" strokeWidth={1.9} />
+                    View 3D
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => openModelPicker(selected)}
+                  >
+                    <Box className="h-3 w-3" strokeWidth={1.9} />
+                    Generate 3D
+                  </Button>
+                ))}
               <Button
                 size="sm"
                 variant="secondary"
@@ -813,6 +976,24 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
         </OverlayCard>
       )}
 
+      {modelPickerPost && (
+        <CommunityModelPhotoPicker
+          post={modelPickerPost}
+          onClose={() => setModelPickerId(null)}
+          onGenerate={(photoUrl) => {
+            void runGenerateModel(modelPickerPost, photoUrl);
+          }}
+        />
+      )}
+
+      {viewModelPost && (
+        <AnimalModelViewer
+          animalId={viewModelPost.id}
+          title={viewModelPost.name}
+          onClose={() => setViewModelId(null)}
+        />
+      )}
+
       <ConfirmDialog
         open={pending !== null}
         onOpenChange={(open) => {
@@ -854,5 +1035,166 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
         )}
       </ConfirmDialog>
     </>
+  );
+}
+
+/**
+ * Lets the admin pick which of the resident's uploaded photos becomes the 3D
+ * model. Generation is optional and only happens on explicit confirmation.
+ */
+function CommunityModelPhotoPicker({
+  post,
+  onClose,
+  onGenerate,
+}: {
+  post: CommunityPost;
+  onClose: () => void;
+  onGenerate: (photoUrl: string) => void;
+}) {
+  const [selected, setSelected] = useState<string | null>(
+    post.photos[0]?.url ?? null,
+  );
+  const activeIndex = post.photos.findIndex((photo) => photo.url === selected);
+  const activePhoto = activeIndex >= 0 ? post.photos[activeIndex] : null;
+
+  return (
+    <OverlayCard
+      onClose={onClose}
+      labelledBy="community-model-title"
+      eyebrow="3D model"
+      title={`Choose a photo of ${post.name}`}
+      meta={
+        <Badge tone="neutral" surface="light">
+          Optional
+        </Badge>
+      }
+      panelClassName="max-w-[780px]"
+      footer={
+        <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="flex items-center gap-1.5 text-[0.75rem] leading-[1.4] text-ink/45">
+            <Sparkles className="h-3.5 w-3.5 shrink-0 text-clay" strokeWidth={1.8} />
+            One model per photo · Each generation uses Tripo credits
+          </p>
+          <div className="flex shrink-0 items-center gap-2">
+            <Button size="sm" variant="ghost" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              disabled={!selected}
+              onClick={() => {
+                if (selected) onGenerate(selected);
+              }}
+            >
+              <Box className="h-3.5 w-3.5" strokeWidth={1.9} />
+              Generate 3D
+            </Button>
+          </div>
+        </div>
+      }
+    >
+      <div className="grid min-h-0 md:grid-cols-[minmax(0,1fr)_260px]">
+        {/* Selected photo preview */}
+        <div className="flex min-w-0 items-center justify-center bg-[#edf2ee] p-4 sm:p-5">
+          {activePhoto ? (
+            <div className="w-full overflow-hidden rounded-xl border border-ink/10 bg-white shadow-[0_18px_40px_-28px_rgba(16,36,26,0.55)]">
+              <div className="relative">
+                <img
+                  src={activePhoto.url}
+                  alt={activePhoto.caption ?? `Photo of ${post.name}`}
+                  className="aspect-[4/3] w-full bg-[#e6ece7] object-contain"
+                />
+                <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-ink/75 px-2.5 py-1 text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-paper backdrop-blur">
+                  <Check className="h-3 w-3 text-[#8fe0b0]" strokeWidth={3} />
+                  Selected photo
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-3 border-t border-ink/[0.07] px-3 py-2.5">
+                <p className="min-w-0 truncate text-[0.8125rem] font-medium text-ink/70">
+                  {activePhoto.caption?.trim() || post.name}
+                </p>
+                <span className="shrink-0 font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-ink/40">
+                  {activeIndex + 1} / {post.photos.length}
+                </span>
+              </div>
+            </div>
+          ) : (
+            <p className="text-[0.8125rem] text-ink/45">
+              This post has no photo to convert.
+            </p>
+          )}
+        </div>
+
+        {/* Photo rail */}
+        <div className="flex min-w-0 flex-col border-t border-ink/[0.07] md:border-l md:border-t-0">
+          <div className="flex items-center justify-between gap-2 px-4 pt-4">
+            <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-ink/45">
+              Resident photos
+            </p>
+            <span className="rounded-full bg-ink/[0.05] px-2 py-0.5 font-mono text-[0.6875rem] text-ink/50">
+              {post.photos.length}
+            </span>
+          </div>
+
+          <div className="max-h-[220px] overflow-y-auto px-4 py-3 [scrollbar-width:thin]">
+            <div className="grid grid-cols-3 gap-2">
+              {post.photos.map((photo, index) => {
+                const active = selected === photo.url;
+                return (
+                  <button
+                    key={photo.url}
+                    type="button"
+                    onClick={() => setSelected(photo.url)}
+                    aria-pressed={active}
+                    aria-label={`Use photo ${index + 1} of ${post.photos.length}`}
+                    className={`group relative aspect-square overflow-hidden rounded-lg border transition ${
+                      active
+                        ? "border-clay ring-2 ring-clay/35"
+                        : "border-ink/[0.08] hover:border-ink/25"
+                    }`}
+                  >
+                    <img
+                      src={photo.url}
+                      alt=""
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                    />
+                    {active && (
+                      <span className="absolute inset-0 bg-clay/10" />
+                    )}
+                    <span
+                      className={`absolute bottom-1 left-1 rounded px-1 font-mono text-[0.5625rem] ${
+                        active
+                          ? "bg-clay text-paper"
+                          : "bg-ink/55 text-paper/90"
+                      }`}
+                    >
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    {active && (
+                      <span className="absolute right-1 top-1 grid h-4 w-4 place-items-center rounded-full bg-clay text-paper">
+                        <Check className="h-2.5 w-2.5" strokeWidth={3.5} />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="mt-auto border-t border-ink/[0.07] p-4">
+            <div className="rounded-lg bg-sage/30 p-3">
+              <p className="flex items-center gap-1.5 text-[0.75rem] font-semibold text-moss">
+                <Sparkles className="h-3.5 w-3.5" strokeWidth={1.9} />
+                Tips for a clean model
+              </p>
+              <ul className="mt-1.5 space-y-1 text-[0.75rem] leading-[1.45] text-ink/55">
+                <li>Front-facing, well-lit shot.</li>
+                <li>Avoid blur, clutter, and deep shadows.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </OverlayCard>
   );
 }

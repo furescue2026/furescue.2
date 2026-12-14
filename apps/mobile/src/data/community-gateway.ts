@@ -48,10 +48,20 @@ function postPayload(input: NewCommunityPost) {
   };
 }
 
+function modelUrl(post: CommunityPost): string | null {
+  if (!post.model3dUrl) return null;
+  if (post.model3dUrl.includes("/storage/v1/object/public/")) {
+    return post.model3dUrl;
+  }
+  return webUrl(`/api/animals/${post.id}/model3d`);
+}
+
 function normalize(post: CommunityPost): CommunityPost {
   return {
     ...post,
     primaryPhotoUrl: absoluteUrl(post.primaryPhotoUrl),
+    model3dUrl: modelUrl(post),
+    model3dThumbnailUrl: absoluteUrl(post.model3dThumbnailUrl),
     media: post.media.map((item) => ({
       ...item,
       fileUrl: absoluteUrl(item.fileUrl) ?? item.fileUrl,

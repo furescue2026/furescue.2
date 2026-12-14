@@ -105,6 +105,8 @@ export const communityFeedSelect = {
   temperament: true,
   description: true,
   primaryPhotoUrl: true,
+  model3dUrl: true,
+  model3dThumbnailUrl: true,
   listingStatus: true,
   createdAt: true,
   media: {

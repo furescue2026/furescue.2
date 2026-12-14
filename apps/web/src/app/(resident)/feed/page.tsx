@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@furescue/core";
 
 import { ChatDockProvider, MessageButton } from "@/components/messages/chat-dock";
+import { FeedModelButton } from "@/components/feed-model-button";
 import { ResidentRightRail } from "@/components/resident-right-rail";
 import { Badge } from "@/components/ui/badge";
 import { UserAvatar } from "@/components/ui/user-avatar";
@@ -76,6 +77,7 @@ async function getFeedPosts() {
       temperament: true,
       description: true,
       primaryPhotoUrl: true,
+      model3dUrl: true,
       isNeutered: true,
       createdAt: true,
       media: {
@@ -199,13 +201,16 @@ export default async function FeedPage() {
                     )}
 
                     {image ? (
-                      <div className="border-y border-ink/[0.06] bg-ink/[0.03]">
+                      <div className="relative border-y border-ink/[0.06] bg-ink/[0.03]">
                         <img
                           src={image}
                           alt={`${title}, ${post.species === "dog" ? "dog" : "cat"} posted for adoption`}
                           className="max-h-[520px] w-full object-cover"
                           loading="lazy"
                         />
+                        {post.model3dUrl && (
+                          <FeedModelButton animalId={post.id} name={title} />
+                        )}
                       </div>
                     ) : null}
 

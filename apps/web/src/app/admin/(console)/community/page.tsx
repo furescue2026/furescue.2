@@ -55,14 +55,14 @@ export default async function AdminCommunityPage() {
       temperament: true,
       description: true,
       primaryPhotoUrl: true,
+      model3dUrl: true,
       isNeutered: true,
       listingStatus: true,
       createdAt: true,
       media: {
         where: { mediaType: "photo" },
         orderBy: { sortOrder: "asc" },
-        take: 1,
-        select: { fileUrl: true },
+        select: { fileUrl: true, caption: true },
       },
       _count: { select: { vaccinations: true } },
       postedBy: {
@@ -75,28 +75,46 @@ export default async function AdminCommunityPage() {
     },
   });
 
-  const posts: CommunityPost[] = rows.map((post) => ({
-    id: post.id,
-    animalCode: post.animalCode,
-    name: post.name ?? post.animalCode,
-    image: post.primaryPhotoUrl ?? post.media[0]?.fileUrl ?? null,
-    species: post.species === "dog" ? "Dog" : "Cat",
-    breed: BREED_LABELS[post.breedType] ?? post.breedType,
-    age: formatAge(post.estimatedAgeMonths),
-    sex: sexLabel(post.sex),
-    size: post.size ? (SIZE_LABELS[post.size] ?? post.size) : null,
-    colorMarkings: post.colorMarkings,
-    temperament: post.temperament,
-    description: post.description,
-    isNeutered: post.isNeutered,
-    vaccinated: post._count.vaccinations > 0,
-    barangay: post.postedBy?.barangay?.name ?? "Mati City",
-    postedByName: post.postedBy
-      ? `${post.postedBy.firstName} ${post.postedBy.lastName}`.trim()
-      : "Community member",
-    postedLabel: formatDate(post.createdAt.toISOString()),
-    listingStatus: post.listingStatus,
-  }));
+  const posts: CommunityPost[] = rows.map((post) => {
+    const photoUrls = Array.from(
+      new Set(
+        [post.primaryPhotoUrl, ...post.media.map((item) => item.fileUrl)].filter(
+          (value): value is string => Boolean(value),
+        ),
+      ),
+    );
+    const captionByUrl = new Map(
+      post.media.map((item) => [item.fileUrl, item.caption] as const),
+    );
+
+    return {
+      id: post.id,
+      animalCode: post.animalCode,
+      name: post.name ?? post.animalCode,
+      image: post.primaryPhotoUrl ?? post.media[0]?.fileUrl ?? null,
+      photos: photoUrls.map((url) => ({
+        url,
+        caption: captionByUrl.get(url) ?? null,
+      })),
+      model3dUrl: post.model3dUrl,
+      species: post.species === "dog" ? "Dog" : "Cat",
+      breed: BREED_LABELS[post.breedType] ?? post.breedType,
+      age: formatAge(post.estimatedAgeMonths),
+      sex: sexLabel(post.sex),
+      size: post.size ? (SIZE_LABELS[post.size] ?? post.size) : null,
+      colorMarkings: post.colorMarkings,
+      temperament: post.temperament,
+      description: post.description,
+      isNeutered: post.isNeutered,
+      vaccinated: post._count.vaccinations > 0,
+      barangay: post.postedBy?.barangay?.name ?? "Mati City",
+      postedByName: post.postedBy
+        ? `${post.postedBy.firstName} ${post.postedBy.lastName}`.trim()
+        : "Community member",
+      postedLabel: formatDate(post.createdAt.toISOString()),
+      listingStatus: post.listingStatus,
+    };
+  });
 
   const pendingCount = posts.filter(
     (post) => post.listingStatus === "pending_review",

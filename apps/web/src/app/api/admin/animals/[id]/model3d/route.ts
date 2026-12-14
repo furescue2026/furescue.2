@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { animalsService } from "@furescue/core";
+import { animalsService, isAppError } from "@furescue/core";
 
 import { apiError, requireAdminActor, validationError } from "@/lib/admin/api";
 import { rehostRemoteFile } from "@/lib/storage/model-upload";
@@ -47,7 +47,12 @@ export async function POST(
   try {
     const animal = await animalsService.getById(id, auth.actor);
 
-    if (!READY_FOR_MODEL.has(animal.lifecycleStatus)) {
+    // Community posts sit at `reported` until they are published from the
+    // review queue, so allow them in as well as animals ready for adoption.
+    if (
+      !READY_FOR_MODEL.has(animal.lifecycleStatus) &&
+      animal.originType !== "community_post"
+    ) {
       return validationError(
         "Only animals that are ready for adoption can be turned into a 3D model.",
       );
@@ -82,7 +87,25 @@ export async function POST(
       data: { taskId: task.taskId, status: task.status },
     });
   } catch (error) {
-    return apiError(error, "Could not start 3D generation");
+    // Surface Tripo's own message (e.g. "Invalid API key", "Insufficient
+    // credits") instead of a generic failure so the admin knows what to fix.
+    console.error("[animals:model3d] could not start generation", error);
+    if (isAppError(error)) {
+      return apiError(error, "Could not start 3D generation");
+    }
+    return NextResponse.json(
+      {
+        ok: false,
+        error: {
+          code: "GENERATION_FAILED",
+          message:
+            error instanceof Error
+              ? error.message
+              : "Could not start 3D generation",
+        },
+      },
+      { status: 502 },
+    );
   }
 }
 
@@ -190,6 +213,22 @@ export async function GET(
       },
     });
   } catch (error) {
-    return apiError(error, "Could not check 3D generation");
+    console.error("[animals:model3d] could not check generation", error);
+    if (isAppError(error)) {
+      return apiError(error, "Could not check 3D generation");
+    }
+    return NextResponse.json(
+      {
+        ok: false,
+        error: {
+          code: "GENERATION_CHECK_FAILED",
+          message:
+            error instanceof Error
+              ? error.message
+              : "Could not check 3D generation",
+        },
+      },
+      { status: 502 },
+    );
   }
 }

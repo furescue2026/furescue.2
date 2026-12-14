@@ -59,6 +59,10 @@ export interface AdoptableAnimalRow {
   description: string | null;
   primaryPhotoUrl: string | null;
   model3dUrl: string | null;
+  weightKg: number | null;
+  isNeutered: boolean;
+  microchipNo: string | null;
+  originType: string;
   intakeDate: string | null;
   createdAt: string;
   lifecycleStatus: string;
@@ -97,6 +101,13 @@ const RECORD_TYPE_LABELS: Record<string, string> = {
   deworming: "Deworming",
   spay_neuter: "Spay / neuter",
   other: "Other",
+};
+
+const ORIGIN_LABELS: Record<string, string> = {
+  rescue_report: "From a rescue report",
+  community_post: "From a community post",
+  surrender: "Surrendered by an owner",
+  born_in_care: "Born in FuRescue care",
 };
 
 const VACCINATION_STATUS_TONES = {
@@ -141,6 +152,9 @@ export function AdoptAnimals({
   const toast = useToast();
   const [applications, setApplications] = useState(initialApplications);
   const [selected, setSelected] = useState<AdoptableAnimalRow | null>(null);
+  const [detailAnimal, setDetailAnimal] = useState<AdoptableAnimalRow | null>(
+    null,
+  );
   const [openHealthId, setOpenHealthId] = useState<string | null>(null);
   const [modelAnimalId, setModelAnimalId] = useState<string | null>(null);
 
@@ -191,7 +205,18 @@ export function AdoptAnimals({
           return (
             <article
               key={animal.id}
-              className="flex flex-col overflow-hidden rounded-2xl border border-ink/[0.07] bg-white shadow-[0_1px_2px_rgba(20,30,25,0.04)]"
+              role="button"
+              tabIndex={0}
+              onClick={() => setDetailAnimal(animal)}
+              onKeyDown={(event) => {
+                if (event.target !== event.currentTarget) return;
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  setDetailAnimal(animal);
+                }
+              }}
+              aria-label={`View details for ${name}`}
+              className="flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-ink/[0.07] bg-white shadow-[0_1px_2px_rgba(20,30,25,0.04)] transition hover:border-ink/15 hover:shadow-[0_16px_36px_-24px_rgba(20,30,25,0.35)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay/40"
             >
               <div className="relative h-44 w-full overflow-hidden border-b border-ink/[0.06] bg-ink/[0.04]">
                 {image ? (
@@ -210,7 +235,10 @@ export function AdoptAnimals({
                 {animal.model3dUrl && (
                   <button
                     type="button"
-                    onClick={() => setModelAnimalId(animal.id)}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setModelAnimalId(animal.id);
+                    }}
                     className="absolute bottom-2 right-2 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[0.75rem] font-semibold text-moss shadow-sm backdrop-blur transition-colors hover:bg-white"
                     aria-label={`See ${name} in 3D`}
                   >
@@ -273,7 +301,10 @@ export function AdoptAnimals({
                 <div className="mt-3 border-t border-ink/[0.07] pt-3">
                   <button
                     type="button"
-                    onClick={() => setOpenHealthId(animal.id)}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setOpenHealthId(animal.id);
+                    }}
                     aria-haspopup="dialog"
                     className="flex w-full items-center justify-between gap-2 rounded-lg text-left text-[0.75rem] font-medium text-moss transition-colors hover:text-[#124a2c]"
                   >
@@ -308,7 +339,10 @@ export function AdoptAnimals({
                     size="md"
                     variant={application ? "secondary" : "primary"}
                     disabled={Boolean(application)}
-                    onClick={() => setSelected(animal)}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setSelected(animal);
+                    }}
                   >
                     <HeartHandshake className="h-3.5 w-3.5" strokeWidth={2} />
                     {application ? "Applied" : "Apply to adopt"}
@@ -319,6 +353,24 @@ export function AdoptAnimals({
           );
         })}
       </div>
+
+      {detailAnimal && (
+        <AnimalDetailOverlay
+          animal={detailAnimal}
+          application={applications[detailAnimal.id]}
+          onClose={() => setDetailAnimal(null)}
+          onApply={() => {
+            const animal = detailAnimal;
+            setDetailAnimal(null);
+            setSelected(animal);
+          }}
+          onSeeModel={() => {
+            const animal = detailAnimal;
+            setDetailAnimal(null);
+            setModelAnimalId(animal.id);
+          }}
+        />
+      )}
 
       {healthAnimal && (
         <OverlayCard
@@ -353,6 +405,215 @@ export function AdoptAnimals({
         />
       )}
     </>
+  );
+}
+
+function AnimalDetailOverlay({
+  animal,
+  application,
+  onClose,
+  onApply,
+  onSeeModel,
+}: {
+  animal: AdoptableAnimalRow;
+  application?: { id: string; requestCode: string; status: string };
+  onClose: () => void;
+  onApply: () => void;
+  onSeeModel: () => void;
+}) {
+  const name = animal.name?.trim() || animal.animalCode;
+  const image = animal.primaryPhotoUrl ?? animal.media[0]?.fileUrl ?? null;
+  const listed = dateLabel(animal.intakeDate ?? animal.createdAt);
+
+  return (
+    <OverlayCard
+      onClose={onClose}
+      labelledBy="adopt-detail-title"
+      eyebrow="Animal details"
+      title={name}
+      titleClassName="font-display text-[clamp(1.6rem,3.5vw,2.15rem)] leading-none tracking-[-0.03em] text-ink"
+      meta={
+        <Badge tone={application ? "success" : "info"} surface="light">
+          {application ? "Applied" : "For adoption"}
+        </Badge>
+      }
+      panelClassName="max-w-[940px]"
+      footer={
+        <>
+          <Button size="sm" variant="secondary" onClick={onClose}>
+            Close
+          </Button>
+          {animal.model3dUrl && (
+            <Button size="sm" variant="secondary" onClick={onSeeModel}>
+              <Box className="h-3.5 w-3.5" strokeWidth={1.9} />
+              View in 3D
+            </Button>
+          )}
+          <Button
+            size="sm"
+            disabled={Boolean(application)}
+            onClick={onApply}
+          >
+            <HeartHandshake className="h-3.5 w-3.5" strokeWidth={2} />
+            {application ? "Applied" : "Apply to adopt"}
+          </Button>
+        </>
+      }
+    >
+      <div className="scrollbar-on-hover min-h-0 flex-1 overflow-y-auto">
+        <div className="grid md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
+          <div className="border-b border-ink/[0.07] p-4 sm:p-5 md:border-b-0 md:border-r">
+            <div className="overflow-hidden rounded-xl border border-ink/10 bg-sand">
+              {image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={image}
+                  alt={`${name}, ${animal.species === "dog" ? "dog" : "cat"} for adoption`}
+                  className="aspect-[4/3] w-full object-cover md:aspect-[4/5]"
+                />
+              ) : (
+                <span className="grid aspect-[4/3] w-full place-items-center text-ink/20 md:aspect-[4/5]">
+                  <PawPrint className="h-10 w-10" strokeWidth={1.4} />
+                </span>
+              )}
+            </div>
+
+            <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-3 rounded-xl border border-ink/[0.08] p-3.5">
+              <DetailField label="Animal code" value={animal.animalCode} mono />
+              <DetailField label="Listed" value={listed ?? "—"} />
+              <DetailField
+                label="Weight"
+                value={
+                  animal.weightKg !== null ? `${animal.weightKg} kg` : "—"
+                }
+              />
+              <DetailField
+                label="Microchip"
+                value={animal.microchipNo ?? "None"}
+              />
+            </dl>
+
+            <div className="mt-3 flex items-start gap-2 rounded-xl bg-sage/30 px-3.5 py-3">
+              <MapPin
+                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-moss"
+                strokeWidth={1.9}
+              />
+              <p className="text-[0.75rem] leading-[1.5] text-ink/55">
+                In the care of the FuRescue team in Mati City. Applications are
+                reviewed by the City Vet office.
+              </p>
+            </div>
+          </div>
+
+          <div className="min-w-0 p-4 sm:p-6">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-ink/45">
+                About
+              </h3>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-ink/[0.05] px-2.5 py-1 text-[0.6875rem] font-medium text-ink/55">
+                <CalendarDays className="h-3 w-3" strokeWidth={1.9} />
+                Added {listed ?? "recently"}
+              </span>
+            </div>
+
+            <dl className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-4 rounded-xl border border-ink/[0.08] p-4">
+              <DetailField label="Name" value={animal.name?.trim() || "Unnamed"} />
+              <DetailField
+                label="Species"
+                value={animal.species === "dog" ? "Dog" : "Cat"}
+              />
+              <DetailField
+                label="Breed"
+                value={BREED_LABELS[animal.breedType] ?? animal.breedType}
+              />
+              <DetailField
+                label="Sex"
+                value={
+                  animal.sex === "male"
+                    ? "Male"
+                    : animal.sex === "female"
+                      ? "Female"
+                      : "Unknown"
+                }
+              />
+              <DetailField
+                label="Age"
+                value={ageLabel(animal.estimatedAgeMonths)}
+              />
+              <DetailField
+                label="Size"
+                value={
+                  animal.size
+                    ? (SIZE_LABELS[animal.size] ?? animal.size)
+                    : "—"
+                }
+              />
+              <DetailField
+                label="Spayed / neutered"
+                value={animal.isNeutered ? "Yes" : "No"}
+              />
+              <DetailField
+                label="Came from"
+                value={ORIGIN_LABELS[animal.originType] ?? "FuRescue intake"}
+              />
+              <DetailField
+                label="Color / markings"
+                value={animal.colorMarkings ?? "—"}
+              />
+              <DetailField
+                label="Behaviour"
+                value={animal.temperament ?? "—"}
+              />
+            </dl>
+
+            <section className="mt-5">
+              <h3 className="text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-ink/45">
+                Description
+              </h3>
+              <p className="mt-2 whitespace-pre-line text-[0.875rem] leading-[1.7] text-ink/65">
+                {animal.description ??
+                  "The team has not added a public description for this animal yet."}
+              </p>
+            </section>
+
+            <section className="mt-5 border-t border-ink/10 pt-4">
+              <h3 className="flex items-center gap-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-ink/45">
+                <Stethoscope className="h-3.5 w-3.5" strokeWidth={1.9} />
+                Health record
+              </h3>
+              <div className="mt-2.5">
+                <HealthRecordPanel health={animal.health} />
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </OverlayCard>
+  );
+}
+
+function DetailField({
+  label,
+  value,
+  mono = false,
+}: {
+  label: string;
+  value: React.ReactNode;
+  mono?: boolean;
+}) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-ink/35">
+        {label}
+      </dt>
+      <dd
+        className={`mt-1 truncate text-[0.8125rem] leading-snug text-ink/70 ${
+          mono ? "font-mono text-[0.75rem] tracking-[0.02em]" : ""
+        }`}
+      >
+        {value}
+      </dd>
+    </div>
   );
 }
 
