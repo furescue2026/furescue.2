@@ -6,7 +6,6 @@ import { redirect } from "next/navigation";
 import { prisma } from "@furescue/core";
 
 import { ChatDockProvider, MessageButton } from "@/components/messages/chat-dock";
-import { FeedModelButton } from "@/components/feed-model-button";
 import { ResidentRightRail } from "@/components/resident-right-rail";
 import { Badge } from "@/components/ui/badge";
 import { UserAvatar } from "@/components/ui/user-avatar";
@@ -208,9 +207,6 @@ export default async function FeedPage() {
                           className="max-h-[520px] w-full object-cover"
                           loading="lazy"
                         />
-                        {post.model3dUrl && (
-                          <FeedModelButton animalId={post.id} name={title} />
-                        )}
                       </div>
                     ) : null}
 
