@@ -1,4 +1,5 @@
 import { API_BASE_URL } from "./config";
+import { handleSessionExpired } from "./session-events";
 
 export class ApiError extends Error {
   constructor(
@@ -80,11 +81,20 @@ export async function requestJson<T>(
   const envelope = (await response.json().catch(() => null)) as Envelope<T> | null;
 
   if (!response.ok || !envelope?.ok || envelope.data === undefined) {
-    throw new ApiError(
+    const error = new ApiError(
       envelope?.error?.message ?? options.fallbackMessage,
       envelope?.error?.code,
       response.status,
     );
+    // A request that carried a token was rejected as unauthenticated: the
+    // session has ended, so clear it and send the app back to sign-in.
+    if (
+      options.token &&
+      (response.status === 401 || error.code === "UNAUTHORIZED")
+    ) {
+      await handleSessionExpired();
+    }
+    throw error;
   }
 
   return envelope.data;

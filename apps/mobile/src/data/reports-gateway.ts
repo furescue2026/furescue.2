@@ -10,6 +10,7 @@ import { Platform } from "react-native";
 
 import { API_BASE_URL } from "./config";
 import { ApiError, requestJson } from "./http";
+import { handleSessionExpired } from "./session-events";
 import type {
   ReportHistoryDataSource,
   ReportSubmissionDataSource,
@@ -161,6 +162,7 @@ interface UploadEnvelope {
 }
 
 function uploadError(envelope: UploadEnvelope | null, status: number) {
+  if (status === 401) void handleSessionExpired();
   return new ApiError(
     envelope?.error?.message ?? "We couldn't upload that file.",
     "UPLOAD_FAILED",

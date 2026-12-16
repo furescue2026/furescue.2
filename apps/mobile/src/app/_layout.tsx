@@ -16,6 +16,7 @@ import { useEffect } from "react";
 import { OfflineOverlay } from "@/components/offline-notice";
 import { Brand } from "@/constants/theme";
 import { usePushNavigation } from "@/features/notifications/usePushNavigation";
+import { useSessionExpiryRedirect } from "@/features/auth/useSessionExpiryRedirect";
 import { ReportSyncToast } from "@/features/reports/ReportSyncToast";
 import { useReportSync } from "@/features/reports/useReportSync";
 
@@ -41,6 +42,7 @@ export default function RootLayout() {
   }, [fontsLoaded, fontError]);
 
   usePushNavigation(fontsLoaded || Boolean(fontError));
+  useSessionExpiryRedirect();
   useReportSync();
 
   if (!fontsLoaded && !fontError) return null;

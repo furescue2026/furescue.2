@@ -11,6 +11,7 @@ import { Platform } from "react-native";
 import { webUrl, API_BASE_URL } from "./config";
 import type { CommunityDataSource } from "./community";
 import { ApiError, requestJson } from "./http";
+import { handleSessionExpired } from "./session-events";
 
 function absoluteUrl(url: string | null): string | null {
   if (!url) return null;
@@ -248,6 +249,7 @@ interface UploadEnvelope {
 }
 
 function uploadError(envelope: UploadEnvelope | null, status: number) {
+  if (status === 401) void handleSessionExpired();
   return new ApiError(
     envelope?.error?.message ?? "We couldn't upload that photo.",
     "UPLOAD_FAILED",

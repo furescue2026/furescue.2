@@ -128,6 +128,10 @@ export const reportMapDataSource: ReportMapDataSource = httpReportMapDataSource;
 
 /** Intro slides: real impact counts and latest report from `GET /api/public/impact`. */
 export const onboardingDataSource: OnboardingDataSource = httpOnboardingGateway;
+export {
+  expireSessionIfEnded,
+  subscribeSessionExpired,
+} from "./session-events";
 
 /** Resident reporting: real submissions through `POST /api/reports`. */
 export const reportSubmissionDataSource: ReportSubmissionDataSource =

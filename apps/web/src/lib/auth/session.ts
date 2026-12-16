@@ -76,8 +76,10 @@ export async function readSession(): Promise<SessionPayload | null> {
     authorization?.toLowerCase().startsWith("bearer ")
       ? authorization.slice(7).trim()
       : null;
-  // Browser sessions use the httpOnly cookie; the mobile app sends a Bearer token.
-  const token = store.get(SESSION_COOKIE)?.value ?? bearer;
+  // Mobile authenticates with the Bearer token; the cookie is only a web
+  // fallback. Prefer the explicit token so a stale native cookie jar can't
+  // override a valid mobile session.
+  const token = bearer ?? store.get(SESSION_COOKIE)?.value;
   if (!token) return null;
 
   try {

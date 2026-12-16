@@ -20,6 +20,7 @@ import { Platform } from "react-native";
 import { API_BASE_URL } from "./config";
 import { ApiError } from "./http";
 import { requestJson } from "./http";
+import { handleSessionExpired } from "./session-events";
 
 interface LoginPayload {
   user: AuthUser;
@@ -257,6 +258,7 @@ export class HttpAuthGateway implements AuthGateway {
           !envelope?.ok ||
           !envelope.data?.url
         ) {
+          if (result.status === 401) void handleSessionExpired();
           throw new ApiError(
             envelope?.error?.message ?? "We couldn't upload that photo.",
             "UPLOAD_FAILED",
@@ -305,6 +307,7 @@ export class HttpAuthGateway implements AuthGateway {
 
     const envelope = parseUpload(await response.text().catch(() => ""));
     if (!response.ok || !envelope?.ok || !envelope.data?.url) {
+      if (response.status === 401) void handleSessionExpired();
       throw new ApiError(
         envelope?.error?.message ?? "We couldn't upload that photo.",
         "UPLOAD_FAILED",
