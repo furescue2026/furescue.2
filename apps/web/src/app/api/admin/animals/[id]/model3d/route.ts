@@ -48,10 +48,14 @@ export async function POST(
     const animal = await animalsService.getById(id, auth.actor);
 
     // Community posts sit at `reported` until they are published from the
-    // review queue, so allow them in as well as animals ready for adoption.
+    // review queue, so allow them in as well as animals ready for adoption,
+    // but only while the post is live on the feed.
+    const isReadyCommunityPost =
+      animal.originType === "community_post" &&
+      animal.listingStatus === "published";
     if (
       !READY_FOR_MODEL.has(animal.lifecycleStatus) &&
-      animal.originType !== "community_post"
+      !isReadyCommunityPost
     ) {
       return validationError(
         "Only animals that are ready for adoption can be turned into a 3D model.",

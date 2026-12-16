@@ -273,6 +273,7 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
    */
   async function runGenerateModel(post: CommunityPost, photoUrl: string) {
     setModelPickerId(null);
+    if (post.listingStatus !== "published") return;
     setModelJobs((current) => ({
       ...current,
       [post.id]: { status: "starting", progress: 0 },
@@ -358,6 +359,7 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
   }
 
   function openModelPicker(post: CommunityPost) {
+    if (post.listingStatus !== "published") return;
     setSelectedId(null);
     setModelPickerId(post.id);
   }
@@ -617,17 +619,19 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
                                   View 3D
                                 </Button>
                               ) : (
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  disabled={Boolean(modelJobs[post.id])}
-                                  onClick={() => openModelPicker(post)}
-                                >
-                                  <Box className="h-3 w-3" strokeWidth={1.9} />
-                                  {modelJobs[post.id]
-                                    ? `3D ${modelJobs[post.id]?.progress ?? 0}%`
-                                    : "Generate 3D"}
-                                </Button>
+                                post.listingStatus === "published" && (
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    disabled={Boolean(modelJobs[post.id])}
+                                    onClick={() => openModelPicker(post)}
+                                  >
+                                    <Box className="h-3 w-3" strokeWidth={1.9} />
+                                    {modelJobs[post.id]
+                                      ? `3D ${modelJobs[post.id]?.progress ?? 0}%`
+                                      : "Generate 3D"}
+                                  </Button>
+                                )
                               ))}
                           </div>
                         </div>
@@ -744,6 +748,17 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
                               <span className="absolute left-2 top-2 rounded-full bg-paper/90 px-2 py-0.5 text-[0.75rem] font-medium uppercase tracking-[0.1em] text-moss sm:text-[0.75rem]">
                                 Ready for adoption
                               </span>
+                              {post.model3dUrl && (
+                                <button
+                                  type="button"
+                                  onClick={() => openModelViewer(post)}
+                                  className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[0.6875rem] font-semibold text-moss shadow-sm backdrop-blur transition-colors hover:bg-white"
+                                  aria-label={`See ${post.name} in 3D`}
+                                >
+                                  <Box className="h-3 w-3" strokeWidth={2} />
+                                  See 3D
+                                </button>
+                              )}
                             </div>
 
                             <div className="px-3 pb-2.5 pt-2">
@@ -836,14 +851,16 @@ export function CommunityConsole({ initialPosts }: { initialPosts: CommunityPost
                     View 3D
                   </Button>
                 ) : (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => openModelPicker(selected)}
-                  >
-                    <Box className="h-3 w-3" strokeWidth={1.9} />
-                    Generate 3D
-                  </Button>
+                  selected.listingStatus === "published" && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => openModelPicker(selected)}
+                    >
+                      <Box className="h-3 w-3" strokeWidth={1.9} />
+                      Generate 3D
+                    </Button>
+                  )
                 ))}
               <Button
                 size="sm"
