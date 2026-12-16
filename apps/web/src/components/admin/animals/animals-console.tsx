@@ -508,16 +508,7 @@ export function AnimalsConsole({
         void runArchive(animal);
         break;
       case "model3d": {
-        const photos = new Set<string>();
-        if (animal.primaryPhotoUrl) photos.add(animal.primaryPhotoUrl);
-        for (const item of animal.media) {
-          if (item.mediaType === "photo") photos.add(item.fileUrl);
-        }
-        if (photos.size > 1) {
-          setModelPhotoPick(animal);
-        } else {
-          void runGenerateModel(animal);
-        }
+        setModelPhotoPick(animal);
         break;
       }
       case "status":
@@ -658,6 +649,22 @@ export function AnimalsConsole({
         <AnimalModelPhotoPicker
           animal={modelPhotoPick}
           onClose={() => setModelPhotoPick(null)}
+          onAttached={(fileUrl) => {
+            const animal = modelPhotoPick;
+            const existing = rows.find((row) => row.id === animal.id) ?? animal;
+            patch(animal.id, {
+              media: [
+                ...existing.media,
+                {
+                  id: `upload-${Date.now()}`,
+                  mediaType: "photo",
+                  fileUrl,
+                  caption: null,
+                  sortOrder: existing.media.length,
+                },
+              ],
+            });
+          }}
           onGenerate={(photoUrl) => {
             const animal = modelPhotoPick;
             setModelPhotoPick(null);

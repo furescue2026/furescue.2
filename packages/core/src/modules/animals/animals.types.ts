@@ -166,6 +166,7 @@ export interface UpdateAnimalInput {
   model3dThumbnailUrl?: string;
   description?: string;
   listingStatus?: ListingStatus;
+  media?: Array<{ mediaType: "photo" | "video"; fileUrl: string; caption?: string; sortOrder?: number }>;
 }
 
 export interface ListAnimalsQuery {

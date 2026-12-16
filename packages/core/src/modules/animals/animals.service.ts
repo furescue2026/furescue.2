@@ -162,8 +162,29 @@ export class AnimalsService {
       throw new ForbiddenError("Only administrators can change listing visibility");
     }
 
+    const { media, ...fields } = input;
+
     return prisma.$transaction(async (tx) => {
-      const updated = await this.repo.update(id, input, tx);
+      const updated = await this.repo.update(
+        id,
+        {
+          ...fields,
+          ...(media?.length
+            ? {
+                media: {
+                  create: media.map((item) => ({
+                    mediaType: item.mediaType,
+                    fileUrl: item.fileUrl,
+                    caption: item.caption,
+                    sortOrder: item.sortOrder,
+                    uploadedBy: staff.userId,
+                  })),
+                },
+              }
+            : {}),
+        },
+        tx,
+      );
 
       await writeAuditLog(tx, {
         userId: staff.userId,

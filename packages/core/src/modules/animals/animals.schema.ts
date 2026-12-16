@@ -105,6 +105,17 @@ export const updateAnimalSchema = z.object({
   model3dThumbnailUrl: z.string().url().max(2048).optional(),
   description: z.string().trim().max(10_000).optional(),
   listingStatus: z.enum(listingStatusValues).optional(),
+  media: z
+    .array(
+      z.object({
+        mediaType: z.enum(["photo", "video"]),
+        fileUrl: z.string().url().max(255),
+        caption: optionalText(150),
+        sortOrder: z.coerce.number().int().min(0).max(255).optional(),
+      }),
+    )
+    .max(20)
+    .optional(),
 });
 
 export const listAnimalsSchema = z.object({
