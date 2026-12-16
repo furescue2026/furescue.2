@@ -1,4 +1,13 @@
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 
 import { Brand, FontFamily } from "@/constants/theme";
 
@@ -10,6 +19,10 @@ interface ConfirmOverlayProps {
   cancelLabel?: string;
   destructive?: boolean;
   pending?: boolean;
+  inputLabel?: string;
+  inputPlaceholder?: string;
+  inputValue?: string;
+  onInputChange?: (value: string) => void;
   onCancel: () => void;
   onConfirm: () => void;
 }
@@ -26,6 +39,10 @@ export function ConfirmOverlay({
   cancelLabel = "Cancel",
   destructive = false,
   pending = false,
+  inputLabel,
+  inputPlaceholder,
+  inputValue = "",
+  onInputChange,
   onCancel,
   onConfirm,
 }: ConfirmOverlayProps) {
@@ -37,55 +54,80 @@ export function ConfirmOverlay({
       statusBarTranslucent
       onRequestClose={onCancel}
     >
-      <Pressable style={styles.backdrop} onPress={onCancel}>
-        <Pressable
-          onPress={(event) => event.stopPropagation()}
-          style={styles.card}
-        >
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>Confirm action</Text>
-          </View>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <Pressable style={styles.backdrop} onPress={onCancel}>
+          <Pressable
+            onPress={(event) => event.stopPropagation()}
+            style={styles.card}
+          >
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>Confirm action</Text>
+            </View>
 
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.message}>{message}</Text>
+            <Text style={styles.title}>{title}</Text>
+            <Text style={styles.message}>{message}</Text>
 
-          <View style={styles.actions}>
-            <Pressable
-              accessibilityRole="button"
-              disabled={pending}
-              onPress={onCancel}
-              style={({ pressed }) => [
-                styles.secondaryButton,
-                pressed && styles.pressed,
-                pending && styles.disabled,
-              ]}
-            >
-              <Text style={styles.secondaryText}>{cancelLabel}</Text>
-            </Pressable>
+            {inputLabel ? (
+              <View style={styles.inputGroup}>
+                <Text style={styles.inputLabel}>{inputLabel}</Text>
+                <TextInput
+                  value={inputValue}
+                  onChangeText={onInputChange}
+                  placeholder={inputPlaceholder}
+                  placeholderTextColor="rgba(31,42,36,0.35)"
+                  editable={!pending}
+                  multiline
+                  numberOfLines={3}
+                  textAlignVertical="top"
+                  style={styles.input}
+                />
+              </View>
+            ) : null}
 
-            <Pressable
-              accessibilityRole="button"
-              disabled={pending}
-              onPress={onConfirm}
-              style={({ pressed }) => [
-                styles.confirmButton,
-                destructive && styles.confirmButtonDestructive,
-                pressed && styles.pressed,
-                pending && styles.disabled,
-              ]}
-            >
-              <Text style={styles.confirmText}>
-                {pending ? "Saving…" : confirmLabel}
-              </Text>
-            </Pressable>
-          </View>
+            <View style={styles.actions}>
+              <Pressable
+                accessibilityRole="button"
+                disabled={pending}
+                onPress={onCancel}
+                style={({ pressed }) => [
+                  styles.secondaryButton,
+                  pressed && styles.pressed,
+                  pending && styles.disabled,
+                ]}
+              >
+                <Text style={styles.secondaryText}>{cancelLabel}</Text>
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                disabled={pending}
+                onPress={onConfirm}
+                style={({ pressed }) => [
+                  styles.confirmButton,
+                  destructive && styles.confirmButtonDestructive,
+                  pressed && styles.pressed,
+                  pending && styles.disabled,
+                ]}
+              >
+                <Text style={styles.confirmText}>
+                  {pending ? "Saving…" : confirmLabel}
+                </Text>
+              </Pressable>
+            </View>
+          </Pressable>
         </Pressable>
-      </Pressable>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
   backdrop: {
     flex: 1,
     backgroundColor: "rgba(8, 20, 14, 0.5)",
@@ -136,6 +178,28 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 20,
     color: Brand.ink70,
+  },
+  inputGroup: {
+    marginTop: 16,
+  },
+  inputLabel: {
+    fontFamily: FontFamily.medium,
+    fontSize: 12,
+    color: Brand.ink70,
+  },
+  input: {
+    marginTop: 6,
+    minHeight: 84,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Brand.line,
+    backgroundColor: "#FFFFFF",
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontFamily: FontFamily.sans,
+    fontSize: 13,
+    lineHeight: 19,
+    color: Brand.ink,
   },
   actions: {
     marginTop: 20,

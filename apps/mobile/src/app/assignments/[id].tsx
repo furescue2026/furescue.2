@@ -88,6 +88,7 @@ export default function AssignmentDetailScreen() {
   const { assignment, loading, refreshing, refresh, pending, error, run } =
     useRescuerAssignmentViewModel(id);
   const [notes, setNotes] = useState("");
+  const [problemReason, setProblemReason] = useState("");
   const [animalsRescued, setAnimalsRescued] = useState(0);
   const [confirmation, setConfirmation] = useState<{
     transition: AssignmentTransition;
@@ -95,6 +96,7 @@ export default function AssignmentDetailScreen() {
   } | null>(null);
 
   const confirmTransition = (transition: AssignmentTransition, label: string) => {
+    if (transition.action === "fail") setProblemReason("");
     setConfirmation({ transition, label });
   };
 
@@ -102,6 +104,11 @@ export default function AssignmentDetailScreen() {
     if (!confirmation) return;
     const transition = confirmation.transition;
     setConfirmation(null);
+    if (transition.action === "fail") {
+      const reason = problemReason.trim();
+      void run(reason ? { ...transition, reason } : transition);
+      return;
+    }
     void run(transition);
   };
 
@@ -259,6 +266,14 @@ export default function AssignmentDetailScreen() {
         confirmLabel={confirmation?.label ?? "Confirm"}
         destructive={confirmation?.transition.action === "fail"}
         pending={pending}
+        inputLabel={
+          confirmation?.transition.action === "fail"
+            ? "Reason (optional)"
+            : undefined
+        }
+        inputPlaceholder="Add a short note for the dispatch team"
+        inputValue={problemReason}
+        onInputChange={setProblemReason}
         onCancel={() => setConfirmation(null)}
         onConfirm={handleConfirm}
       />
