@@ -43,6 +43,7 @@ export class ReportsService {
           reportType: input.reportType,
           species: input.species,
           breed: input.breed,
+          reporterPhone: input.reporterPhone,
           description: input.description,
           urgencyLevel: input.urgencyLevel,
           animalCount: input.animalCount ?? 1,

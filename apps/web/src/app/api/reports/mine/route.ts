@@ -30,10 +30,19 @@ export async function GET() {
       const operation = report.rescueOperations[0] ?? null;
 
       const person = (
-        user: { id: string; firstName: string; lastName: string } | null,
+        user: {
+          id: string;
+          firstName: string;
+          lastName: string;
+          phoneNumber?: string | null;
+        } | null,
       ) =>
         user
-          ? { id: user.id, name: `${user.firstName} ${user.lastName}`.trim() }
+          ? {
+              id: user.id,
+              name: `${user.firstName} ${user.lastName}`.trim(),
+              phoneNumber: user.phoneNumber ?? null,
+            }
           : null;
 
       return {

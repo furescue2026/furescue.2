@@ -235,6 +235,9 @@ function ReportCard({
             <PersonIcon size={12} color={Brand.ink55} />
             <Text style={styles.rescuerText} numberOfLines={1}>
               Rescuer: {report.assignment.rescuer.name}
+              {report.assignment.rescuer.phoneNumber
+                ? ` · ${report.assignment.rescuer.phoneNumber}`
+                : ""}
             </Text>
           </View>
         ) : null}

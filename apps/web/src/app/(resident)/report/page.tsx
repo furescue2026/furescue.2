@@ -20,7 +20,7 @@ export default async function ReportPage() {
   const overview = await getResidentOverview(session.sub).catch(() => null);
   if (!overview) redirect("/login");
 
-  const { user, barangayName } = overview;
+  const { user } = overview;
 
   return (
     <ChatDockProvider currentUserId={user.id}>
@@ -36,9 +36,9 @@ export default async function ReportPage() {
                 Help an animal in need.
               </h1>
               <p className="mt-4 text-[0.9375rem] leading-[1.7] text-ink/55">
-                Tell us what you saw in {barangayName ?? "Mati City"}. Pin the
-                location, describe the situation, and the City Vet team will
-                verify it before dispatching a rescuer.
+                Tell us what you saw. Pin the location, describe the
+                situation, and the City Vet team will verify it before
+                dispatching a rescuer.
               </p>
             </header>
 

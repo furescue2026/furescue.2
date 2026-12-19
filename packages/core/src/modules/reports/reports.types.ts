@@ -23,7 +23,7 @@ export const ACTIVE_REPORT_STATUSES = [
 
 export const reportDetailInclude = {
   reporter: { select: { id: true, firstName: true, lastName: true } },
-  verifier: { select: { id: true, firstName: true, lastName: true } },
+  verifier: { select: { id: true, firstName: true, lastName: true, phoneNumber: true } },
   barangay: { select: { id: true, name: true } },
   media: { orderBy: { createdAt: "asc" } },
   resultingAnimal: { select: { id: true, animalCode: true, name: true } },
@@ -33,7 +33,9 @@ export const reportDetailInclude = {
   },
   rescueOperations: {
     orderBy: { assignedAt: "desc" },
-    include: { rescuer: { select: { id: true, firstName: true, lastName: true } } },
+    include: {
+      rescuer: { select: { id: true, firstName: true, lastName: true, phoneNumber: true } },
+    },
   },
 } satisfies Prisma.ReportInclude;
 
@@ -47,7 +49,7 @@ export type ReportDetail = Prisma.ReportGetPayload<{ include: typeof reportDetai
 export const reportCardInclude = {
   barangay: { select: { name: true } },
   reporter: { select: { firstName: true, lastName: true } },
-  verifier: { select: { firstName: true, lastName: true } },
+  verifier: { select: { firstName: true, lastName: true, phoneNumber: true } },
   media: {
     where: { mediaType: "photo" },
     orderBy: { createdAt: "asc" },
@@ -72,7 +74,7 @@ export const reportCardInclude = {
     select: {
       assignmentStatus: true,
       assignedAt: true,
-      rescuer: { select: { firstName: true, lastName: true } },
+      rescuer: { select: { firstName: true, lastName: true, phoneNumber: true } },
     },
   },
 } satisfies Prisma.ReportInclude;
@@ -91,7 +93,8 @@ export interface NearbyReport {
 export interface CreateReportInput {
   reportType: "stray" | "injured" | "abandoned";
   species: "dog" | "cat" | "unknown";
-  breed?: "aspin" | "puspin";
+  breed?: string;
+  reporterPhone?: string;
   description: string;
   urgencyLevel: "low" | "medium" | "high" | "critical";
   animalCount?: number;

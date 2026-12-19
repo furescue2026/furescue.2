@@ -3,6 +3,10 @@ import { useCallback, useEffect, useState } from "react";
 import { authRepository } from "@/data";
 import type { AuthUser, Barangay, ProfilePhotoUpload } from "@/domain/auth";
 import type { AuthRepository } from "@/domain/ports";
+import {
+  toNationalPhoneDigits,
+  toPhilippinePhoneE164,
+} from "@/domain/report-submission";
 
 interface Options {
   auth?: AuthRepository;
@@ -17,14 +21,14 @@ export interface ProfileForm {
   profilePhotoUrl: string | null;
 }
 
-const PHONE_PATTERN = /^\+639\d{9}$/;
+const PHONE_PATTERN = /^09\d{9}$/;
 
 function formFromUser(user: AuthUser): ProfileForm {
   return {
     firstName: user.firstName,
     middleName: user.middleName ?? "",
     lastName: user.lastName,
-    phoneNumber: user.phoneNumber ?? "",
+    phoneNumber: toNationalPhoneDigits(user.phoneNumber ?? ""),
     barangayId: user.barangayId,
     profilePhotoUrl: user.profilePhotoUrl,
   };
@@ -110,7 +114,7 @@ export function useEditProfileViewModel({ auth = authRepository }: Options = {})
       return false;
     }
     if (phoneNumber && !PHONE_PATTERN.test(phoneNumber)) {
-      setError("Use the phone format +639XXXXXXXXX.");
+      setError("Enter a complete 11-digit Philippine mobile number (09XXXXXXXXX).");
       return false;
     }
 
@@ -122,7 +126,9 @@ export function useEditProfileViewModel({ auth = authRepository }: Options = {})
         firstName,
         middleName: middleName || null,
         lastName,
-        phoneNumber: phoneNumber || null,
+        phoneNumber: phoneNumber
+          ? toPhilippinePhoneE164(phoneNumber) ?? null
+          : null,
         barangayId: form.barangayId,
         profilePhotoUrl: form.profilePhotoUrl,
       });

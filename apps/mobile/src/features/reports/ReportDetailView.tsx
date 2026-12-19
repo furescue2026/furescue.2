@@ -200,6 +200,11 @@ function ReportBody({
                   ? formatReportDateTime(report.verifiedAt)
                   : "by the City Vet team"}
               </Text>
+              {report.verifier.phoneNumber ? (
+                <Text style={styles.personMeta}>
+                  Admin number: {report.verifier.phoneNumber}
+                </Text>
+              ) : null}
             </View>
           </View>
         ) : (
@@ -261,6 +266,11 @@ function AssignmentCard({
               {ASSIGNMENT_STATUS_LABEL[assignment.status]} — Assigned{" "}
               {formatReportDate(assignment.assignedAt)}
             </Text>
+            {rescuer?.phoneNumber ? (
+              <Text style={styles.personMeta}>
+                Rescuer number: {rescuer.phoneNumber}
+              </Text>
+            ) : null}
           </View>
         </View>
 

@@ -13,7 +13,10 @@ import {
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Combobox } from "@/components/ui/combobox";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Select } from "@/components/ui/select";
+import { breedsForSpecies } from "@/lib/breeds";
 
 import { ReportLocationMap } from "./report-location-map";
 
@@ -90,6 +93,10 @@ export function ReportForm({
 }) {
   const [reportType, setReportType] = useState<ReportType>("stray");
   const [species, setSpecies] = useState<Species>("dog");
+  const [breed, setBreed] = useState("");
+  const [reporterPhone, setReporterPhone] = useState("");
+  const [phoneDigits, setPhoneDigits] = useState("");
+  const [phoneKey, setPhoneKey] = useState(0);
   const [urgency, setUrgency] = useState<Urgency>("medium");
   const [animalCount, setAnimalCount] = useState(1);
   const [description, setDescription] = useState("");
@@ -137,7 +144,16 @@ export function ReportForm({
     Number.isFinite(Number(longitude)) &&
     latitude.trim() !== "" &&
     longitude.trim() !== "";
-  const canSubmit = descriptionReady && hasLocation && !submitting && !uploading;
+  const breedReady = species === "unknown" || breed.trim().length > 0;
+  const phoneReady =
+    phoneDigits.length === 0 || /^09\d{9}$/.test(phoneDigits);
+  const canSubmit =
+    descriptionReady &&
+    breedReady &&
+    phoneReady &&
+    hasLocation &&
+    !submitting &&
+    !uploading;
 
   function setCoordinates(nextLatitude: number, nextLongitude: number) {
     setLatitude(nextLatitude.toFixed(6));
@@ -232,6 +248,8 @@ export function ReportForm({
         body: JSON.stringify({
           reportType,
           species,
+          breed: species === "unknown" ? undefined : breed.trim() || undefined,
+          reporterPhone: reporterPhone || undefined,
           urgencyLevel: urgency,
           animalCount,
           description: description.trim(),
@@ -262,6 +280,10 @@ export function ReportForm({
   function reportAnother() {
     setReportType("stray");
     setSpecies("dog");
+    setBreed("");
+    setReporterPhone("");
+    setPhoneDigits("");
+    setPhoneKey((key) => key + 1);
     setUrgency("medium");
     setAnimalCount(1);
     setDescription("");
@@ -366,7 +388,11 @@ export function ReportForm({
                   <button
                     key={option.value}
                     type="button"
-                    onClick={() => setSpecies(option.value)}
+                    onClick={() => {
+                      if (option.value === species) return;
+                      setSpecies(option.value);
+                      setBreed("");
+                    }}
                     aria-pressed={active}
                     className={`rounded-full border px-3.5 py-2 text-[0.75rem] font-medium transition-colors ${
                       active
@@ -403,6 +429,20 @@ export function ReportForm({
           </Field>
         </div>
 
+        {species !== "unknown" && (
+          <Field
+            label="Breed"
+            hint={`Required. Type a breed or choose from the ${species} list — pick “Unknown breed” if you're not sure.`}
+          >
+            <Combobox
+              value={breed}
+              onChange={setBreed}
+              options={breedsForSpecies(species)}
+              placeholder={`Type or select a ${species} breed`}
+            />
+          </Field>
+        )}
+
         <Field label="How many animals?">
           <div className="inline-flex items-center gap-4 rounded-full border border-ink/12 bg-white px-2 py-1.5">
             <button
@@ -432,7 +472,7 @@ export function ReportForm({
             value={description}
             onChange={(event) => setDescription(event.target.value.slice(0, 5000))}
             rows={4}
-            placeholder="Injured aspin near the barangay hall, limping and thin."
+            placeholder="Injured dog near the barangay hall, limping and thin."
             className="w-full resize-none rounded-xl border border-ink/12 bg-white px-3.5 py-2.5 text-[0.875rem] leading-relaxed text-ink outline-none placeholder:text-ink/35 focus:border-moss/40"
           />
           <p className="mt-1 text-[0.75rem] text-ink/40">
@@ -517,9 +557,24 @@ export function ReportForm({
             className="h-10 w-full rounded-xl border border-ink/12 bg-white px-3.5 text-[0.875rem] text-ink outline-none placeholder:text-ink/35 focus:border-moss/40"
           />
         </Field>
+
+        <Field
+          label="Contact number (optional)"
+          hint="So the rescue team can reach you about this report."
+        >
+          <PhoneInput
+            key={phoneKey}
+            name="reporterPhone"
+            id="reporter-phone"
+            onChange={(e164, digits) => {
+              setReporterPhone(e164);
+              setPhoneDigits(digits);
+            }}
+          />
+        </Field>
       </div>
 
-      <aside className="space-y-4">
+      <aside className="scrollbar-on-hover space-y-4 xl:sticky xl:top-[96px] xl:max-h-[calc(100dvh-120px)] xl:overflow-y-auto xl:overscroll-contain xl:pr-1">
         <section className="rounded-2xl border border-ink/[0.07] bg-white p-5">
           <div className="flex items-center gap-2">
             <span className="grid h-8 w-8 place-items-center rounded-full bg-moss/[0.1] text-[#165B37]">

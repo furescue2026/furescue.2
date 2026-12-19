@@ -430,7 +430,7 @@ model Animal {
   animalCode          String          @unique @map("animal_code") @db.VarChar(20)
   name                String?         @db.VarChar(60)
   species             Species
-  breedType           BreedType       @map("breed_type")
+  breedType           String          @map("breed_type") @db.VarChar(60)
   sex                 Sex
   estimatedAgeMonths  Int?            @map("estimated_age_months") @db.SmallInt
   size                AnimalSize?
@@ -570,7 +570,8 @@ model Report {
   reporterUserId      String?       @map("reporter_user_id") @db.Uuid
   reportType          ReportType    @map("report_type")
   species             ReportSpecies
-  breed               BreedType?
+  breed               String?       @db.VarChar(60)
+  reporterPhone       String?       @map("reporter_phone") @db.VarChar(20)
   description         String
   urgencyLevel        UrgencyLevel  @map("urgency_level")
   animalCount         Int           @default(1) @map("animal_count") @db.SmallInt

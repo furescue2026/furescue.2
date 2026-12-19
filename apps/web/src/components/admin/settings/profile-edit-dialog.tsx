@@ -7,15 +7,21 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { FormAlert } from "@/components/ui/form-alert";
 import { OverlayCard } from "@/components/ui/overlay-card";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { useToast } from "@/components/ui/toast";
 import { UserAvatar } from "@/components/ui/user-avatar";
-
-import type { AdminProfileSummary } from "@furescue/core";
 
 const INPUT =
   "h-9 w-full rounded-lg border border-ink/12 bg-white px-3 text-[0.8125rem] text-ink outline-none transition-colors placeholder:text-ink/30 focus:border-clay/50 focus:ring-2 focus:ring-clay/15";
 
-interface ProfilePatch {
+function toNationalDigits(raw: string): string {
+  let digits = raw.replace(/\D/g, "");
+  if (digits.startsWith("63")) digits = `0${digits.slice(2)}`;
+  else if (digits.startsWith("9") && digits.length <= 10) digits = `0${digits}`;
+  return digits.slice(0, 11);
+}
+
+export interface EditableProfile {
   firstName: string;
   middleName: string | null;
   lastName: string;
@@ -25,13 +31,15 @@ interface ProfilePatch {
 
 export function ProfileEditDialog({
   profile,
+  endpoint = "/api/admin/settings/profile",
   onClose,
   onSaved,
   onRevert,
 }: {
-  profile: AdminProfileSummary;
+  profile: EditableProfile;
+  endpoint?: string;
   onClose: () => void;
-  onSaved: (next: ProfilePatch) => void;
+  onSaved: (next: EditableProfile) => void;
   onRevert: () => void;
 }) {
   const toast = useToast();
@@ -41,6 +49,9 @@ export function ProfileEditDialog({
   const [middleName, setMiddleName] = useState(profile.middleName ?? "");
   const [lastName, setLastName] = useState(profile.lastName);
   const [phoneNumber, setPhoneNumber] = useState(profile.phoneNumber ?? "");
+  const [phoneDigits, setPhoneDigits] = useState(() =>
+    toNationalDigits(profile.phoneNumber ?? ""),
+  );
   const [photoUrl, setPhotoUrl] = useState(profile.profilePhotoUrl);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
@@ -79,16 +90,16 @@ export function ProfileEditDialog({
       setError("First and last name are required.");
       return;
     }
-    if (phoneNumber && !/^\+639\d{9}$/.test(phoneNumber.trim())) {
-      setError("Use the format +639XXXXXXXXX for the phone number.");
+    if (phoneDigits.length > 0 && !/^09\d{9}$/.test(phoneDigits)) {
+      setError("Enter a complete 11-digit Philippine mobile number (09XXXXXXXXX).");
       return;
     }
 
-    const payload: ProfilePatch = {
+    const payload: EditableProfile = {
       firstName: firstName.trim(),
       middleName: middleName.trim() || null,
       lastName: lastName.trim(),
-      phoneNumber: phoneNumber.trim() || null,
+      phoneNumber: phoneDigits ? phoneNumber : null,
       profilePhotoUrl: photoUrl,
     };
 
@@ -98,7 +109,7 @@ export function ProfileEditDialog({
 
     void (async () => {
       try {
-        const response = await fetch("/api/admin/settings/profile", {
+        const response = await fetch(endpoint, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -121,7 +132,7 @@ export function ProfileEditDialog({
         }
 
         toast.success("Profile updated", {
-          description: "Your administrator details are now up to date.",
+          description: "Your account details are now up to date.",
         });
         router.refresh();
       } catch {
@@ -237,19 +248,20 @@ export function ProfileEditDialog({
           />
         </label>
 
-        <label className="block">
+        <div>
           <span className="mb-1 block text-[0.75rem] font-medium text-ink/60">
             Phone number <span className="font-normal text-ink/35">(optional)</span>
           </span>
-          <input
-            value={phoneNumber}
-            onChange={(event) => setPhoneNumber(event.target.value)}
-            autoComplete="tel"
-            placeholder="+639XXXXXXXXX"
-            inputMode="tel"
-            className={INPUT}
+          <PhoneInput
+            name="phoneNumber"
+            id="profile-phone"
+            defaultValue={profile.phoneNumber ?? ""}
+            onChange={(e164, digits) => {
+              setPhoneNumber(e164);
+              setPhoneDigits(digits);
+            }}
           />
-        </label>
+        </div>
 
         <FormAlert message={error} />
 

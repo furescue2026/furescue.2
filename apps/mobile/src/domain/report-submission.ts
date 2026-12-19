@@ -11,8 +11,29 @@ export type ReportType = (typeof REPORT_TYPES)[number];
 export const REPORT_SPECIES = ["dog", "cat", "unknown"] as const;
 export type ReportSpecies = (typeof REPORT_SPECIES)[number];
 
-export const REPORT_BREEDS = ["aspin", "puspin"] as const;
-export type ReportBreed = (typeof REPORT_BREEDS)[number];
+export type ReportBreed = string;
+
+/** Keep at most 11 national digits, normalising +63 / 63 / 9… prefixes to 09…. */
+export function toNationalPhoneDigits(raw: string): string {
+  let digits = raw.replace(/\D/g, "");
+
+  if (digits.startsWith("63")) digits = `0${digits.slice(2)}`;
+  else if (digits.startsWith("9") && digits.length <= 10) digits = `0${digits}`;
+
+  return digits.slice(0, 11);
+}
+
+/** 09171234567 → 0917 123 4567 */
+export function formatNationalPhone(digits: string): string {
+  if (digits.length <= 4) return digits;
+  if (digits.length <= 7) return `${digits.slice(0, 4)} ${digits.slice(4)}`;
+  return `${digits.slice(0, 4)} ${digits.slice(4, 7)} ${digits.slice(7)}`;
+}
+
+/** 09171234567 → +639171234567 (what the API stores). */
+export function toPhilippinePhoneE164(digits: string): string | undefined {
+  return /^09\d{9}$/.test(digits) ? `+63${digits.slice(1)}` : undefined;
+}
 
 export const URGENCY_LEVELS = ["low", "medium", "high", "critical"] as const;
 export type UrgencyLevel = (typeof URGENCY_LEVELS)[number];
@@ -52,6 +73,7 @@ export interface NewReportInput {
   reportType: ReportType;
   species: ReportSpecies;
   breed?: ReportBreed;
+  reporterPhone?: string;
   description: string;
   urgencyLevel: UrgencyLevel;
   animalCount: number;
@@ -78,6 +100,7 @@ export interface ReportStatusUpdate {
 export interface ReportPerson {
   id: string;
   name: string;
+  phoneNumber?: string | null;
 }
 
 /** One entry in the report's lifecycle trail. */

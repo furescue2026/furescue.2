@@ -10,6 +10,7 @@ interface PhoneInputProps {
   id?: string;
   defaultValue?: string;
   className?: string;
+  onChange?: (e164: string, digits: string) => void;
 }
 
 /** Keep at most 11 national digits, normalising +63 / 63 / 9… prefixes to 09…. */
@@ -37,10 +38,17 @@ function toE164(digits: string): string {
     : "";
 }
 
-export function PhoneInput({ name, id, defaultValue = "", className = "" }: PhoneInputProps) {
+export function PhoneInput({
+  name,
+  id,
+  defaultValue = "",
+  className = "",
+  onChange,
+}: PhoneInputProps) {
   const [digits, setDigits] = useState(() => toNationalDigits(defaultValue));
   const e164 = toE164(digits);
-  const incomplete = digits.length > 0 && digits.length < 11;
+  const complete = /^09\d{9}$/.test(digits);
+  const incomplete = digits.length > 0 && !complete;
 
   return (
     <div>
@@ -59,7 +67,14 @@ export function PhoneInput({ name, id, defaultValue = "", className = "" }: Phon
           inputMode="numeric"
           autoComplete="tel-national"
           value={formatNational(digits)}
-          onChange={(event) => setDigits(toNationalDigits(event.target.value))}
+          onChange={(event) => {
+            const next = toNationalDigits(event.target.value);
+            setDigits(next);
+            onChange?.(
+              /^09\d{9}$/.test(next) ? toE164(next) : "",
+              next,
+            );
+          }}
           placeholder="917 123 4567"
           maxLength={12}
           aria-invalid={incomplete}

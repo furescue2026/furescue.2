@@ -58,7 +58,11 @@ const SOURCES: ReadonlyArray<{ id: AdoptionSource; label: string }> = [
  * animals posted by other residents in the feed (message the poster instead).
  * Staff animal records stay on their own screen.
  */
-export function ResidentAdoptionsView() {
+export function ResidentAdoptionsView({
+  embedded = false,
+}: {
+  embedded?: boolean;
+} = {}) {
   const router = useRouter();
   const {
     animals,
@@ -140,74 +144,76 @@ export function ResidentAdoptionsView() {
 
   return (
     <View style={styles.root}>
-      <SafeAreaView style={styles.flex} edges={["top"]}>
-        <View style={styles.headerWrap}>
-          <View style={styles.header}>
-            <View style={styles.headerText}>
-              <Text style={styles.headerTitle}>Adopt</Text>
+      <SafeAreaView style={styles.flex} edges={embedded ? [] : ["top"]}>
+        {!embedded ? (
+          <View style={styles.headerWrap}>
+            <View style={styles.header}>
+              <View style={styles.headerText}>
+                <Text style={styles.headerTitle}>Adopt</Text>
+              </View>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Track my adoption applications"
+                onPress={() => router.push("/adoption-applications")}
+                style={({ pressed }) => [
+                  styles.applicationsButton,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={styles.applicationsButtonText}>My applications</Text>
+              </Pressable>
             </View>
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Track my adoption applications"
-              onPress={() => router.push("/adoption-applications")}
-              style={({ pressed }) => [
-                styles.applicationsButton,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={styles.applicationsButtonText}>My applications</Text>
-            </Pressable>
-          </View>
+            <View style={styles.segmentRow}>
+              {SOURCES.map((option) => {
+                const active = source === option.id;
+                const count = option.id === "vet" ? animals.length : posts.length;
+                const busy = option.id === "vet" ? loading : feedLoading;
 
-          <View style={styles.segmentRow}>
-            {SOURCES.map((option) => {
-              const active = source === option.id;
-              const count = option.id === "vet" ? animals.length : posts.length;
-              const busy = option.id === "vet" ? loading : feedLoading;
-
-              return (
-                <Pressable
-                  key={option.id}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  onPress={() => setSource(option.id)}
-                  style={({ pressed }) => [
-                    styles.segment,
-                    active && styles.segmentActive,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.segmentText,
-                      active && styles.segmentTextActive,
+                return (
+                  <Pressable
+                    key={option.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    onPress={() => setSource(option.id)}
+                    style={({ pressed }) => [
+                      styles.segment,
+                      active && styles.segmentActive,
+                      pressed && styles.pressed,
                     ]}
                   >
-                    {option.label}
-                  </Text>
-                  {!busy ? (
-                    <View
+                    <Text
                       style={[
-                        styles.segmentCount,
-                        active && styles.segmentCountActive,
+                        styles.segmentText,
+                        active && styles.segmentTextActive,
                       ]}
                     >
-                      <Text
+                      {option.label}
+                    </Text>
+                    {!busy ? (
+                      <View
                         style={[
-                          styles.segmentCountText,
-                          active && styles.segmentCountTextActive,
+                          styles.segmentCount,
+                          active && styles.segmentCountActive,
                         ]}
                       >
-                        {count}
-                      </Text>
-                    </View>
-                  ) : null}
-                </Pressable>
-              );
-            })}
+                        <Text
+                          style={[
+                            styles.segmentCountText,
+                            active && styles.segmentCountTextActive,
+                          ]}
+                        >
+                          {count}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
-        </View>
+        ) : null}
 
         <ScrollView
           contentContainerStyle={styles.content}

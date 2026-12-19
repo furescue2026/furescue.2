@@ -41,7 +41,7 @@ export type AnimalMinAggregateOutputType = {
   animalCode: string | null
   name: string | null
   species: $Enums.Species | null
-  breedType: $Enums.BreedType | null
+  breedType: string | null
   sex: $Enums.Sex | null
   estimatedAgeMonths: number | null
   size: $Enums.AnimalSize | null
@@ -71,7 +71,7 @@ export type AnimalMaxAggregateOutputType = {
   animalCode: string | null
   name: string | null
   species: $Enums.Species | null
-  breedType: $Enums.BreedType | null
+  breedType: string | null
   sex: $Enums.Sex | null
   estimatedAgeMonths: number | null
   size: $Enums.AnimalSize | null
@@ -320,7 +320,7 @@ export type AnimalGroupByOutputType = {
   animalCode: string
   name: string | null
   species: $Enums.Species
-  breedType: $Enums.BreedType
+  breedType: string
   sex: $Enums.Sex
   estimatedAgeMonths: number | null
   size: $Enums.AnimalSize | null
@@ -373,7 +373,7 @@ export type AnimalWhereInput = {
   animalCode?: Prisma.StringFilter<"Animal"> | string
   name?: Prisma.StringNullableFilter<"Animal"> | string | null
   species?: Prisma.EnumSpeciesFilter<"Animal"> | $Enums.Species
-  breedType?: Prisma.EnumBreedTypeFilter<"Animal"> | $Enums.BreedType
+  breedType?: Prisma.StringFilter<"Animal"> | string
   sex?: Prisma.EnumSexFilter<"Animal"> | $Enums.Sex
   estimatedAgeMonths?: Prisma.IntNullableFilter<"Animal"> | number | null
   size?: Prisma.EnumAnimalSizeNullableFilter<"Animal"> | $Enums.AnimalSize | null
@@ -454,7 +454,7 @@ export type AnimalWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.AnimalWhereInput | Prisma.AnimalWhereInput[]
   name?: Prisma.StringNullableFilter<"Animal"> | string | null
   species?: Prisma.EnumSpeciesFilter<"Animal"> | $Enums.Species
-  breedType?: Prisma.EnumBreedTypeFilter<"Animal"> | $Enums.BreedType
+  breedType?: Prisma.StringFilter<"Animal"> | string
   sex?: Prisma.EnumSexFilter<"Animal"> | $Enums.Sex
   estimatedAgeMonths?: Prisma.IntNullableFilter<"Animal"> | number | null
   size?: Prisma.EnumAnimalSizeNullableFilter<"Animal"> | $Enums.AnimalSize | null
@@ -528,7 +528,7 @@ export type AnimalScalarWhereWithAggregatesInput = {
   animalCode?: Prisma.StringWithAggregatesFilter<"Animal"> | string
   name?: Prisma.StringNullableWithAggregatesFilter<"Animal"> | string | null
   species?: Prisma.EnumSpeciesWithAggregatesFilter<"Animal"> | $Enums.Species
-  breedType?: Prisma.EnumBreedTypeWithAggregatesFilter<"Animal"> | $Enums.BreedType
+  breedType?: Prisma.StringWithAggregatesFilter<"Animal"> | string
   sex?: Prisma.EnumSexWithAggregatesFilter<"Animal"> | $Enums.Sex
   estimatedAgeMonths?: Prisma.IntNullableWithAggregatesFilter<"Animal"> | number | null
   size?: Prisma.EnumAnimalSizeNullableWithAggregatesFilter<"Animal"> | $Enums.AnimalSize | null
@@ -558,7 +558,7 @@ export type AnimalCreateInput = {
   animalCode: string
   name?: string | null
   species: $Enums.Species
-  breedType: $Enums.BreedType
+  breedType: string
   sex: $Enums.Sex
   estimatedAgeMonths?: number | null
   size?: $Enums.AnimalSize | null
@@ -594,7 +594,7 @@ export type AnimalUncheckedCreateInput = {
   animalCode: string
   name?: string | null
   species: $Enums.Species
-  breedType: $Enums.BreedType
+  breedType: string
   sex: $Enums.Sex
   estimatedAgeMonths?: number | null
   size?: $Enums.AnimalSize | null
@@ -630,7 +630,7 @@ export type AnimalUpdateInput = {
   animalCode?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   species?: Prisma.EnumSpeciesFieldUpdateOperationsInput | $Enums.Species
-  breedType?: Prisma.EnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType
+  breedType?: Prisma.StringFieldUpdateOperationsInput | string
   sex?: Prisma.EnumSexFieldUpdateOperationsInput | $Enums.Sex
   estimatedAgeMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   size?: Prisma.NullableEnumAnimalSizeFieldUpdateOperationsInput | $Enums.AnimalSize | null
@@ -666,7 +666,7 @@ export type AnimalUncheckedUpdateInput = {
   animalCode?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   species?: Prisma.EnumSpeciesFieldUpdateOperationsInput | $Enums.Species
-  breedType?: Prisma.EnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType
+  breedType?: Prisma.StringFieldUpdateOperationsInput | string
   sex?: Prisma.EnumSexFieldUpdateOperationsInput | $Enums.Sex
   estimatedAgeMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   size?: Prisma.NullableEnumAnimalSizeFieldUpdateOperationsInput | $Enums.AnimalSize | null
@@ -702,7 +702,7 @@ export type AnimalCreateManyInput = {
   animalCode: string
   name?: string | null
   species: $Enums.Species
-  breedType: $Enums.BreedType
+  breedType: string
   sex: $Enums.Sex
   estimatedAgeMonths?: number | null
   size?: $Enums.AnimalSize | null
@@ -732,7 +732,7 @@ export type AnimalUpdateManyMutationInput = {
   animalCode?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   species?: Prisma.EnumSpeciesFieldUpdateOperationsInput | $Enums.Species
-  breedType?: Prisma.EnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType
+  breedType?: Prisma.StringFieldUpdateOperationsInput | string
   sex?: Prisma.EnumSexFieldUpdateOperationsInput | $Enums.Sex
   estimatedAgeMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   size?: Prisma.NullableEnumAnimalSizeFieldUpdateOperationsInput | $Enums.AnimalSize | null
@@ -760,7 +760,7 @@ export type AnimalUncheckedUpdateManyInput = {
   animalCode?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   species?: Prisma.EnumSpeciesFieldUpdateOperationsInput | $Enums.Species
-  breedType?: Prisma.EnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType
+  breedType?: Prisma.StringFieldUpdateOperationsInput | string
   sex?: Prisma.EnumSexFieldUpdateOperationsInput | $Enums.Sex
   estimatedAgeMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   size?: Prisma.NullableEnumAnimalSizeFieldUpdateOperationsInput | $Enums.AnimalSize | null
@@ -951,10 +951,6 @@ export type EnumSpeciesFieldUpdateOperationsInput = {
   set?: $Enums.Species
 }
 
-export type EnumBreedTypeFieldUpdateOperationsInput = {
-  set?: $Enums.BreedType
-}
-
 export type EnumSexFieldUpdateOperationsInput = {
   set?: $Enums.Sex
 }
@@ -1100,7 +1096,7 @@ export type AnimalCreateWithoutPostedByInput = {
   animalCode: string
   name?: string | null
   species: $Enums.Species
-  breedType: $Enums.BreedType
+  breedType: string
   sex: $Enums.Sex
   estimatedAgeMonths?: number | null
   size?: $Enums.AnimalSize | null
@@ -1135,7 +1131,7 @@ export type AnimalUncheckedCreateWithoutPostedByInput = {
   animalCode: string
   name?: string | null
   species: $Enums.Species
-  breedType: $Enums.BreedType
+  breedType: string
   sex: $Enums.Sex
   estimatedAgeMonths?: number | null
   size?: $Enums.AnimalSize | null
@@ -1199,7 +1195,7 @@ export type AnimalScalarWhereInput = {
   animalCode?: Prisma.StringFilter<"Animal"> | string
   name?: Prisma.StringNullableFilter<"Animal"> | string | null
   species?: Prisma.EnumSpeciesFilter<"Animal"> | $Enums.Species
-  breedType?: Prisma.EnumBreedTypeFilter<"Animal"> | $Enums.BreedType
+  breedType?: Prisma.StringFilter<"Animal"> | string
   sex?: Prisma.EnumSexFilter<"Animal"> | $Enums.Sex
   estimatedAgeMonths?: Prisma.IntNullableFilter<"Animal"> | number | null
   size?: Prisma.EnumAnimalSizeNullableFilter<"Animal"> | $Enums.AnimalSize | null
@@ -1229,7 +1225,7 @@ export type AnimalCreateWithoutMediaInput = {
   animalCode: string
   name?: string | null
   species: $Enums.Species
-  breedType: $Enums.BreedType
+  breedType: string
   sex: $Enums.Sex
   estimatedAgeMonths?: number | null
   size?: $Enums.AnimalSize | null
@@ -1264,7 +1260,7 @@ export type AnimalUncheckedCreateWithoutMediaInput = {
   animalCode: string
   name?: string | null
   species: $Enums.Species
-  breedType: $Enums.BreedType
+  breedType: string
   sex: $Enums.Sex
   estimatedAgeMonths?: number | null
   size?: $Enums.AnimalSize | null
@@ -1315,7 +1311,7 @@ export type AnimalUpdateWithoutMediaInput = {
   animalCode?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   species?: Prisma.EnumSpeciesFieldUpdateOperationsInput | $Enums.Species
-  breedType?: Prisma.EnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType
+  breedType?: Prisma.StringFieldUpdateOperationsInput | string
   sex?: Prisma.EnumSexFieldUpdateOperationsInput | $Enums.Sex
   estimatedAgeMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   size?: Prisma.NullableEnumAnimalSizeFieldUpdateOperationsInput | $Enums.AnimalSize | null
@@ -1350,7 +1346,7 @@ export type AnimalUncheckedUpdateWithoutMediaInput = {
   animalCode?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   species?: Prisma.EnumSpeciesFieldUpdateOperationsInput | $Enums.Species
-  breedType?: Prisma.EnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType
+  breedType?: Prisma.StringFieldUpdateOperationsInput | string
   sex?: Prisma.EnumSexFieldUpdateOperationsInput | $Enums.Sex
   estimatedAgeMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   size?: Prisma.NullableEnumAnimalSizeFieldUpdateOperationsInput | $Enums.AnimalSize | null
@@ -1385,7 +1381,7 @@ export type AnimalCreateWithoutHealthRecordsInput = {
   animalCode: string
   name?: string | null
   species: $Enums.Species
-  breedType: $Enums.BreedType
+  breedType: string
   sex: $Enums.Sex
   estimatedAgeMonths?: number | null
   size?: $Enums.AnimalSize | null
@@ -1420,7 +1416,7 @@ export type AnimalUncheckedCreateWithoutHealthRecordsInput = {
   animalCode: string
   name?: string | null
   species: $Enums.Species
-  breedType: $Enums.BreedType
+  breedType: string
   sex: $Enums.Sex
   estimatedAgeMonths?: number | null
   size?: $Enums.AnimalSize | null
@@ -1471,7 +1467,7 @@ export type AnimalUpdateWithoutHealthRecordsInput = {
   animalCode?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   species?: Prisma.EnumSpeciesFieldUpdateOperationsInput | $Enums.Species
-  breedType?: Prisma.EnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType
+  breedType?: Prisma.StringFieldUpdateOperationsInput | string
   sex?: Prisma.EnumSexFieldUpdateOperationsInput | $Enums.Sex
   estimatedAgeMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   size?: Prisma.NullableEnumAnimalSizeFieldUpdateOperationsInput | $Enums.AnimalSize | null
@@ -1506,7 +1502,7 @@ export type AnimalUncheckedUpdateWithoutHealthRecordsInput = {
   animalCode?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   species?: Prisma.EnumSpeciesFieldUpdateOperationsInput | $Enums.Species
-  breedType?: Prisma.EnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType
+  breedType?: Prisma.StringFieldUpdateOperationsInput | string
   sex?: Prisma.EnumSexFieldUpdateOperationsInput | $Enums.Sex
   estimatedAgeMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   size?: Prisma.NullableEnumAnimalSizeFieldUpdateOperationsInput | $Enums.AnimalSize | null
@@ -1541,7 +1537,7 @@ export type AnimalCreateWithoutVaccinationsInput = {
   animalCode: string
   name?: string | null
   species: $Enums.Species
-  breedType: $Enums.BreedType
+  breedType: string
   sex: $Enums.Sex
   estimatedAgeMonths?: number | null
   size?: $Enums.AnimalSize | null
@@ -1576,7 +1572,7 @@ export type AnimalUncheckedCreateWithoutVaccinationsInput = {
   animalCode: string
   name?: string | null
   species: $Enums.Species
-  breedType: $Enums.BreedType
+  breedType: string
   sex: $Enums.Sex
   estimatedAgeMonths?: number | null
   size?: $Enums.AnimalSize | null
@@ -1627,7 +1623,7 @@ export type AnimalUpdateWithoutVaccinationsInput = {
   animalCode?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   species?: Prisma.EnumSpeciesFieldUpdateOperationsInput | $Enums.Species
-  breedType?: Prisma.EnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType
+  breedType?: Prisma.StringFieldUpdateOperationsInput | string
   sex?: Prisma.EnumSexFieldUpdateOperationsInput | $Enums.Sex
   estimatedAgeMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   size?: Prisma.NullableEnumAnimalSizeFieldUpdateOperationsInput | $Enums.AnimalSize | null
@@ -1662,7 +1658,7 @@ export type AnimalUncheckedUpdateWithoutVaccinationsInput = {
   animalCode?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   species?: Prisma.EnumSpeciesFieldUpdateOperationsInput | $Enums.Species
-  breedType?: Prisma.EnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType
+  breedType?: Prisma.StringFieldUpdateOperationsInput | string
   sex?: Prisma.EnumSexFieldUpdateOperationsInput | $Enums.Sex
   estimatedAgeMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   size?: Prisma.NullableEnumAnimalSizeFieldUpdateOperationsInput | $Enums.AnimalSize | null
@@ -1697,7 +1693,7 @@ export type AnimalCreateWithoutHeartRateLogsInput = {
   animalCode: string
   name?: string | null
   species: $Enums.Species
-  breedType: $Enums.BreedType
+  breedType: string
   sex: $Enums.Sex
   estimatedAgeMonths?: number | null
   size?: $Enums.AnimalSize | null
@@ -1732,7 +1728,7 @@ export type AnimalUncheckedCreateWithoutHeartRateLogsInput = {
   animalCode: string
   name?: string | null
   species: $Enums.Species
-  breedType: $Enums.BreedType
+  breedType: string
   sex: $Enums.Sex
   estimatedAgeMonths?: number | null
   size?: $Enums.AnimalSize | null
@@ -1783,7 +1779,7 @@ export type AnimalUpdateWithoutHeartRateLogsInput = {
   animalCode?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   species?: Prisma.EnumSpeciesFieldUpdateOperationsInput | $Enums.Species
-  breedType?: Prisma.EnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType
+  breedType?: Prisma.StringFieldUpdateOperationsInput | string
   sex?: Prisma.EnumSexFieldUpdateOperationsInput | $Enums.Sex
   estimatedAgeMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   size?: Prisma.NullableEnumAnimalSizeFieldUpdateOperationsInput | $Enums.AnimalSize | null
@@ -1818,7 +1814,7 @@ export type AnimalUncheckedUpdateWithoutHeartRateLogsInput = {
   animalCode?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   species?: Prisma.EnumSpeciesFieldUpdateOperationsInput | $Enums.Species
-  breedType?: Prisma.EnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType
+  breedType?: Prisma.StringFieldUpdateOperationsInput | string
   sex?: Prisma.EnumSexFieldUpdateOperationsInput | $Enums.Sex
   estimatedAgeMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   size?: Prisma.NullableEnumAnimalSizeFieldUpdateOperationsInput | $Enums.AnimalSize | null
@@ -1853,7 +1849,7 @@ export type AnimalCreateWithoutSourceReportInput = {
   animalCode: string
   name?: string | null
   species: $Enums.Species
-  breedType: $Enums.BreedType
+  breedType: string
   sex: $Enums.Sex
   estimatedAgeMonths?: number | null
   size?: $Enums.AnimalSize | null
@@ -1888,7 +1884,7 @@ export type AnimalUncheckedCreateWithoutSourceReportInput = {
   animalCode: string
   name?: string | null
   species: $Enums.Species
-  breedType: $Enums.BreedType
+  breedType: string
   sex: $Enums.Sex
   estimatedAgeMonths?: number | null
   size?: $Enums.AnimalSize | null
@@ -1939,7 +1935,7 @@ export type AnimalUpdateWithoutSourceReportInput = {
   animalCode?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   species?: Prisma.EnumSpeciesFieldUpdateOperationsInput | $Enums.Species
-  breedType?: Prisma.EnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType
+  breedType?: Prisma.StringFieldUpdateOperationsInput | string
   sex?: Prisma.EnumSexFieldUpdateOperationsInput | $Enums.Sex
   estimatedAgeMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   size?: Prisma.NullableEnumAnimalSizeFieldUpdateOperationsInput | $Enums.AnimalSize | null
@@ -1974,7 +1970,7 @@ export type AnimalUncheckedUpdateWithoutSourceReportInput = {
   animalCode?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   species?: Prisma.EnumSpeciesFieldUpdateOperationsInput | $Enums.Species
-  breedType?: Prisma.EnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType
+  breedType?: Prisma.StringFieldUpdateOperationsInput | string
   sex?: Prisma.EnumSexFieldUpdateOperationsInput | $Enums.Sex
   estimatedAgeMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   size?: Prisma.NullableEnumAnimalSizeFieldUpdateOperationsInput | $Enums.AnimalSize | null
@@ -2009,7 +2005,7 @@ export type AnimalCreateWithoutAdoptionRequestsInput = {
   animalCode: string
   name?: string | null
   species: $Enums.Species
-  breedType: $Enums.BreedType
+  breedType: string
   sex: $Enums.Sex
   estimatedAgeMonths?: number | null
   size?: $Enums.AnimalSize | null
@@ -2044,7 +2040,7 @@ export type AnimalUncheckedCreateWithoutAdoptionRequestsInput = {
   animalCode: string
   name?: string | null
   species: $Enums.Species
-  breedType: $Enums.BreedType
+  breedType: string
   sex: $Enums.Sex
   estimatedAgeMonths?: number | null
   size?: $Enums.AnimalSize | null
@@ -2095,7 +2091,7 @@ export type AnimalUpdateWithoutAdoptionRequestsInput = {
   animalCode?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   species?: Prisma.EnumSpeciesFieldUpdateOperationsInput | $Enums.Species
-  breedType?: Prisma.EnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType
+  breedType?: Prisma.StringFieldUpdateOperationsInput | string
   sex?: Prisma.EnumSexFieldUpdateOperationsInput | $Enums.Sex
   estimatedAgeMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   size?: Prisma.NullableEnumAnimalSizeFieldUpdateOperationsInput | $Enums.AnimalSize | null
@@ -2130,7 +2126,7 @@ export type AnimalUncheckedUpdateWithoutAdoptionRequestsInput = {
   animalCode?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   species?: Prisma.EnumSpeciesFieldUpdateOperationsInput | $Enums.Species
-  breedType?: Prisma.EnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType
+  breedType?: Prisma.StringFieldUpdateOperationsInput | string
   sex?: Prisma.EnumSexFieldUpdateOperationsInput | $Enums.Sex
   estimatedAgeMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   size?: Prisma.NullableEnumAnimalSizeFieldUpdateOperationsInput | $Enums.AnimalSize | null
@@ -2165,7 +2161,7 @@ export type AnimalCreateWithoutFavoritesInput = {
   animalCode: string
   name?: string | null
   species: $Enums.Species
-  breedType: $Enums.BreedType
+  breedType: string
   sex: $Enums.Sex
   estimatedAgeMonths?: number | null
   size?: $Enums.AnimalSize | null
@@ -2200,7 +2196,7 @@ export type AnimalUncheckedCreateWithoutFavoritesInput = {
   animalCode: string
   name?: string | null
   species: $Enums.Species
-  breedType: $Enums.BreedType
+  breedType: string
   sex: $Enums.Sex
   estimatedAgeMonths?: number | null
   size?: $Enums.AnimalSize | null
@@ -2251,7 +2247,7 @@ export type AnimalUpdateWithoutFavoritesInput = {
   animalCode?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   species?: Prisma.EnumSpeciesFieldUpdateOperationsInput | $Enums.Species
-  breedType?: Prisma.EnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType
+  breedType?: Prisma.StringFieldUpdateOperationsInput | string
   sex?: Prisma.EnumSexFieldUpdateOperationsInput | $Enums.Sex
   estimatedAgeMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   size?: Prisma.NullableEnumAnimalSizeFieldUpdateOperationsInput | $Enums.AnimalSize | null
@@ -2286,7 +2282,7 @@ export type AnimalUncheckedUpdateWithoutFavoritesInput = {
   animalCode?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   species?: Prisma.EnumSpeciesFieldUpdateOperationsInput | $Enums.Species
-  breedType?: Prisma.EnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType
+  breedType?: Prisma.StringFieldUpdateOperationsInput | string
   sex?: Prisma.EnumSexFieldUpdateOperationsInput | $Enums.Sex
   estimatedAgeMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   size?: Prisma.NullableEnumAnimalSizeFieldUpdateOperationsInput | $Enums.AnimalSize | null
@@ -2321,7 +2317,7 @@ export type AnimalCreateManyPostedByInput = {
   animalCode: string
   name?: string | null
   species: $Enums.Species
-  breedType: $Enums.BreedType
+  breedType: string
   sex: $Enums.Sex
   estimatedAgeMonths?: number | null
   size?: $Enums.AnimalSize | null
@@ -2350,7 +2346,7 @@ export type AnimalUpdateWithoutPostedByInput = {
   animalCode?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   species?: Prisma.EnumSpeciesFieldUpdateOperationsInput | $Enums.Species
-  breedType?: Prisma.EnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType
+  breedType?: Prisma.StringFieldUpdateOperationsInput | string
   sex?: Prisma.EnumSexFieldUpdateOperationsInput | $Enums.Sex
   estimatedAgeMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   size?: Prisma.NullableEnumAnimalSizeFieldUpdateOperationsInput | $Enums.AnimalSize | null
@@ -2385,7 +2381,7 @@ export type AnimalUncheckedUpdateWithoutPostedByInput = {
   animalCode?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   species?: Prisma.EnumSpeciesFieldUpdateOperationsInput | $Enums.Species
-  breedType?: Prisma.EnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType
+  breedType?: Prisma.StringFieldUpdateOperationsInput | string
   sex?: Prisma.EnumSexFieldUpdateOperationsInput | $Enums.Sex
   estimatedAgeMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   size?: Prisma.NullableEnumAnimalSizeFieldUpdateOperationsInput | $Enums.AnimalSize | null
@@ -2420,7 +2416,7 @@ export type AnimalUncheckedUpdateManyWithoutPostedByInput = {
   animalCode?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   species?: Prisma.EnumSpeciesFieldUpdateOperationsInput | $Enums.Species
-  breedType?: Prisma.EnumBreedTypeFieldUpdateOperationsInput | $Enums.BreedType
+  breedType?: Prisma.StringFieldUpdateOperationsInput | string
   sex?: Prisma.EnumSexFieldUpdateOperationsInput | $Enums.Sex
   estimatedAgeMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   size?: Prisma.NullableEnumAnimalSizeFieldUpdateOperationsInput | $Enums.AnimalSize | null
@@ -2691,7 +2687,7 @@ export type $AnimalPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     animalCode: string
     name: string | null
     species: $Enums.Species
-    breedType: $Enums.BreedType
+    breedType: string
     sex: $Enums.Sex
     estimatedAgeMonths: number | null
     size: $Enums.AnimalSize | null
@@ -3149,7 +3145,7 @@ export interface AnimalFieldRefs {
   readonly animalCode: Prisma.FieldRef<"Animal", 'String'>
   readonly name: Prisma.FieldRef<"Animal", 'String'>
   readonly species: Prisma.FieldRef<"Animal", 'Species'>
-  readonly breedType: Prisma.FieldRef<"Animal", 'BreedType'>
+  readonly breedType: Prisma.FieldRef<"Animal", 'String'>
   readonly sex: Prisma.FieldRef<"Animal", 'Sex'>
   readonly estimatedAgeMonths: Prisma.FieldRef<"Animal", 'Int'>
   readonly size: Prisma.FieldRef<"Animal", 'AnimalSize'>

@@ -143,11 +143,13 @@ interface AdoptAnimalsProps {
     string,
     { id: string; requestCode: string; status: string }
   >;
+  variant?: "grid" | "feed";
 }
 
 export function AdoptAnimals({
   animals,
   initialApplications,
+  variant = "grid",
 }: AdoptAnimalsProps) {
   const toast = useToast();
   const [applications, setApplications] = useState(initialApplications);
@@ -196,11 +198,183 @@ export function AdoptAnimals({
 
   return (
     <>
-      <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div
+        className={
+          variant === "feed"
+            ? "space-y-4"
+            : "mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+        }
+      >
         {animals.map((animal) => {
           const application = applications[animal.id];
           const name = animal.name?.trim() || animal.animalCode;
           const image = animal.primaryPhotoUrl ?? animal.media[0]?.fileUrl ?? null;
+          const listed = dateLabel(animal.intakeDate ?? animal.createdAt);
+          const healthCount = animal.health
+            ? animal.health.records.length + animal.health.vaccinations.length
+            : 0;
+
+          if (variant === "feed") {
+            return (
+              <article
+                key={animal.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => setDetailAnimal(animal)}
+                onKeyDown={(event) => {
+                  if (event.target !== event.currentTarget) return;
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    setDetailAnimal(animal);
+                  }
+                }}
+                aria-label={`View details for ${name}`}
+                className="cursor-pointer overflow-hidden rounded-2xl border border-ink/[0.07] bg-white shadow-[0_1px_2px_rgba(20,30,25,0.04),0_8px_24px_-16px_rgba(20,30,25,0.18)] transition hover:border-ink/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay/40"
+              >
+                <header className="flex items-start gap-3 px-4 pt-4">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-clay/15 text-clay">
+                    <PawPrint className="h-4 w-4" strokeWidth={1.9} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[0.875rem] leading-tight text-ink">
+                      <span className="font-semibold">City Vet team</span>{" "}
+                      <span className="text-ink/45">
+                        shared an animal for adoption
+                      </span>
+                    </p>
+                    <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.75rem] text-ink/45">
+                      <span>City Vet</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="h-3 w-3" strokeWidth={1.9} />
+                        Mati City
+                      </span>
+                      {listed && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="inline-flex items-center gap-1">
+                            <CalendarDays className="h-3 w-3" strokeWidth={1.9} />
+                            Listed {listed}
+                          </span>
+                        </>
+                      )}
+                    </p>
+                  </div>
+                  <Badge
+                    tone={application ? "success" : "info"}
+                    surface="light"
+                    className="shrink-0"
+                  >
+                    {application ? "Applied" : "For adoption"}
+                  </Badge>
+                </header>
+
+                {animal.description && (
+                  <p className="whitespace-pre-line px-4 pb-3 pt-3 text-[0.9375rem] leading-[1.6] text-ink/75">
+                    {animal.description}
+                  </p>
+                )}
+
+                {image ? (
+                  <div className="relative border-y border-ink/[0.06] bg-ink/[0.03]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={image}
+                      alt={`${name}, ${animal.species === "dog" ? "dog" : "cat"} for adoption`}
+                      className="max-h-[520px] w-full object-cover"
+                      loading="lazy"
+                    />
+                    {animal.model3dUrl && (
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setModelAnimalId(animal.id);
+                        }}
+                        className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-[0.75rem] font-semibold text-moss shadow-sm backdrop-blur transition-colors hover:bg-white"
+                        aria-label={`See ${name} in 3D`}
+                      >
+                        <Box className="h-3.5 w-3.5" strokeWidth={2} />
+                        See 3D
+                      </button>
+                    )}
+                  </div>
+                ) : null}
+
+                <div className="px-4 py-3.5">
+                  <h2 className="truncate font-display text-xl leading-tight tracking-[-0.02em] text-ink">
+                    {name}
+                  </h2>
+                  <p className="mt-1 text-[0.8125rem] text-ink/50">
+                    {animal.animalCode}
+                  </p>
+
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    <Chip>{animal.species === "dog" ? "Dog" : "Cat"}</Chip>
+                    <Chip>
+                      {BREED_LABELS[animal.breedType] ?? animal.breedType}
+                    </Chip>
+                    <Chip>{ageLabel(animal.estimatedAgeMonths)}</Chip>
+                    {animal.sex !== "unknown" && (
+                      <Chip>{animal.sex === "male" ? "Male" : "Female"}</Chip>
+                    )}
+                    {animal.size && (
+                      <Chip>{SIZE_LABELS[animal.size] ?? animal.size}</Chip>
+                    )}
+                    {animal.isNeutered && <Chip>Neutered</Chip>}
+                    {animal.health && animal.health.vaccinations.length > 0 && (
+                      <Chip>Vaccinated</Chip>
+                    )}
+                  </div>
+
+                  {(animal.temperament || animal.colorMarkings) && (
+                    <p className="mt-3 text-[0.8125rem] leading-relaxed text-ink/50">
+                      {[animal.temperament, animal.colorMarkings]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  )}
+                </div>
+
+                <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-ink/[0.06] px-4 py-2.5">
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setOpenHealthId(animal.id);
+                      }}
+                      aria-haspopup="dialog"
+                      className="inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-moss transition-colors hover:text-[#124a2c]"
+                    >
+                      <Stethoscope className="h-4 w-4" strokeWidth={1.9} />
+                      Health record
+                      <span className="rounded-full bg-moss/[0.08] px-1.5 py-0.5 text-[0.75rem] font-semibold text-moss">
+                        {healthCount}
+                      </span>
+                    </button>
+                    {application && (
+                      <span className="text-[0.75rem] text-ink/40">
+                        {application.requestCode}
+                      </span>
+                    )}
+                  </div>
+                  <Button
+                    size="sm"
+                    variant={application ? "secondary" : "primary"}
+                    disabled={Boolean(application)}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setSelected(animal);
+                    }}
+                  >
+                    <HeartHandshake className="h-3.5 w-3.5" strokeWidth={2} />
+                    {application ? "Applied" : "Apply to adopt"}
+                  </Button>
+                </footer>
+              </article>
+            );
+          }
 
           return (
             <article

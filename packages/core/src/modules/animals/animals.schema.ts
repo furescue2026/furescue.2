@@ -1,7 +1,84 @@
 import { z } from "zod";
 
 export const speciesValues = ["dog", "cat"] as const;
-export const breedTypeValues = ["aspin", "puspin", "mixed", "other"] as const;
+
+export const dogBreedValues = [
+  "Aspin",
+  "Mixed breed",
+  "Unknown breed",
+  "Labrador Retriever",
+  "Golden Retriever",
+  "German Shepherd",
+  "Belgian Malinois",
+  "Siberian Husky",
+  "Shih Tzu",
+  "Pomeranian",
+  "Poodle",
+  "Toy Poodle",
+  "Chihuahua",
+  "Dachshund",
+  "Beagle",
+  "Rottweiler",
+  "Doberman Pinscher",
+  "French Bulldog",
+  "English Bulldog",
+  "Pug",
+  "Pembroke Welsh Corgi",
+  "Border Collie",
+  "Australian Shepherd",
+  "Maltese",
+  "Bichon Frise",
+  "Miniature Schnauzer",
+  "Miniature Pinscher",
+  "Great Dane",
+  "Saint Bernard",
+  "Samoyed",
+  "Chow Chow",
+  "Shiba Inu",
+  "Jack Russell Terrier",
+  "Cocker Spaniel",
+  "Dalmatian",
+  "Akita",
+  "Boston Terrier",
+  "Cavalier King Charles Spaniel",
+  "Collie",
+  "Japanese Spitz",
+] as const;
+
+export const catBreedValues = [
+  "Puspin",
+  "Mixed breed",
+  "Unknown breed",
+  "Persian",
+  "Domestic Shorthair",
+  "Domestic Longhair",
+  "Siamese",
+  "British Shorthair",
+  "Scottish Fold",
+  "Maine Coon",
+  "Ragdoll",
+  "Sphynx",
+  "Bengal",
+  "Russian Blue",
+  "American Shorthair",
+  "Exotic Shorthair",
+  "Himalayan",
+  "Munchkin",
+  "Abyssinian",
+  "Birman",
+  "Norwegian Forest Cat",
+  "Turkish Angora",
+  "Burmese",
+  "Tonkinese",
+  "Devon Rex",
+  "Cornish Rex",
+] as const;
+
+export const breedTypeValues = [...dogBreedValues, ...catBreedValues] as const;
+
+export function breedsForSpecies(species: (typeof speciesValues)[number]): readonly string[] {
+  return species === "cat" ? catBreedValues : dogBreedValues;
+}
 export const sexValues = ["male", "female", "unknown"] as const;
 export const animalSizeValues = ["small", "medium", "large"] as const;
 export const originTypeValues = [
@@ -33,7 +110,7 @@ const optionalText = (max: number) => z.string().trim().max(max).optional();
 export const createAnimalSchema = z.object({
   name: optionalText(60),
   species: z.enum(speciesValues),
-  breedType: z.enum(breedTypeValues),
+  breedType: z.string().trim().min(1, "Choose or type a breed").max(60),
   sex: z.enum(sexValues),
   estimatedAgeMonths: z.coerce.number().int().min(0).max(600).optional(),
   size: z.enum(animalSizeValues).optional(),
@@ -91,7 +168,7 @@ export const createCommunityPostSchema = createAnimalSchema
 
 export const updateAnimalSchema = z.object({
   name: optionalText(60),
-  breedType: z.enum(breedTypeValues).optional(),
+  breedType: z.string().trim().min(1).max(60).optional(),
   sex: z.enum(sexValues).optional(),
   estimatedAgeMonths: z.coerce.number().int().min(0).max(600).optional(),
   size: z.enum(animalSizeValues).optional(),

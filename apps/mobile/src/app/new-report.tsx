@@ -30,7 +30,6 @@ import {
 } from "@/components/icons";
 import { Brand, FontFamily } from "@/constants/theme";
 import type {
-  ReportBreed,
   ReportSpecies,
   ReportType,
   UrgencyLevel,
@@ -52,11 +51,6 @@ const REPORT_TYPES: Array<{ value: ReportType; label: string }> = [
 const SPECIES: Array<{ value: ReportSpecies; label: string }> = [
   { value: "dog", label: "Dog" },
   { value: "cat", label: "Cat" },
-];
-
-const BREEDS: Array<{ value: ReportBreed; label: string }> = [
-  { value: "aspin", label: "Aspin" },
-  { value: "puspin", label: "Puspin" },
 ];
 
 const URGENCY: Array<{ value: UrgencyLevel; label: string }> = [
@@ -105,7 +99,6 @@ export default function NewReportScreen({
   const [mapExpanded, setMapExpanded] = useState(false);
   const [reportType, setReportType] = useState<ReportType>("stray");
   const [species, setSpecies] = useState<ReportSpecies>("dog");
-  const [breed, setBreed] = useState<ReportBreed>("aspin");
   const [urgency, setUrgency] = useState<UrgencyLevel>("medium");
   const [description, setDescription] = useState("");
   const [landmark, setLandmark] = useState("");
@@ -164,7 +157,6 @@ export default function NewReportScreen({
     await submit({
       reportType,
       species,
-      breed,
       urgencyLevel: urgency,
       animalCount: 1,
       description: description.trim(),
@@ -199,7 +191,6 @@ export default function NewReportScreen({
   const startAnother = () => {
     setReportType("stray");
     setSpecies("dog");
-    setBreed("aspin");
     setUrgency("medium");
     setDescription("");
     setLandmark("");
@@ -393,22 +384,7 @@ export default function NewReportScreen({
                   key={option.value}
                   label={option.label}
                   active={species === option.value}
-                  onPress={() => {
-                    setSpecies(option.value);
-                    setBreed(option.value === "dog" ? "aspin" : "puspin");
-                  }}
-                />
-              ))}
-            </View>
-
-            <Text style={styles.label}>Breed</Text>
-            <View style={styles.options}>
-              {BREEDS.map((option) => (
-                <Chip
-                  key={option.value}
-                  label={option.label}
-                  active={breed === option.value}
-                  onPress={() => setBreed(option.value)}
+                  onPress={() => setSpecies(option.value)}
                 />
               ))}
             </View>

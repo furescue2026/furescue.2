@@ -22,6 +22,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BackButton } from "@/components/back-button";
+import { BreedCombobox } from "@/components/breed-combobox";
 import { NotificationBell } from "@/components/notification-bell";
 import {
   ChatIcon,
@@ -35,7 +36,9 @@ import {
 import { Skeleton } from "@/components/skeleton";
 import { UserAvatar } from "@/components/user-avatar";
 import { Brand, FontFamily } from "@/constants/theme";
+import { ResidentAdoptionsView } from "@/features/adoptions/ResidentAdoptionsView";
 import { useNotificationBadge } from "@/features/notifications/useNotificationBadge";
+import { MyReportsView } from "@/features/reports/MyReportsView";
 import {
   MAX_COMMUNITY_PHOTOS,
   type CommunityBreed,
@@ -77,7 +80,7 @@ interface PostForm {
 const EMPTY_FORM: PostForm = {
   name: "",
   species: "dog",
-  breedType: "aspin",
+  breedType: "",
   sex: "unknown",
   age: "",
   size: "medium",
@@ -88,11 +91,17 @@ const EMPTY_FORM: PostForm = {
 };
 
 const SPECIES_OPTIONS: CommunitySpecies[] = ["dog", "cat"];
-const BREED_OPTIONS: CommunityBreed[] = ["aspin", "puspin"];
 const SEX_OPTIONS: CommunitySex[] = ["male", "female", "unknown"];
 const SIZE_OPTIONS: CommunitySize[] = ["small", "medium", "large"];
 
 type FeedScope = "all" | "mine";
+type FeedFilter = "feed" | "report" | "adoption";
+
+const FEED_FILTERS: ReadonlyArray<{ value: FeedFilter; label: string }> = [
+  { value: "feed", label: "Feed" },
+  { value: "report", label: "Report" },
+  { value: "adoption", label: "Adoption" },
+];
 
 /** Fisher-Yates shuffle so the public feed never shows in a fixed order. */
 function shuffle<T>(items: T[]): T[] {
@@ -156,6 +165,7 @@ export function CommunityFeedView({
   } = useCommunityViewModel();
 
   const [composerOpen, setComposerOpen] = useState(false);
+  const [feedFilter, setFeedFilter] = useState<FeedFilter>("feed");
   const [formError, setFormError] = useState<string | null>(null);
   const [scope, setScope] = useState<FeedScope>("all");
   const [editing, setEditing] = useState<CommunityPost | null>(null);
@@ -263,26 +273,57 @@ export function CommunityFeedView({
               <Text style={styles.headerTitle}>Feed</Text>
             </View>
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Post an animal for adoption"
-              onPress={openComposer}
-              style={({ pressed }) => [
-                styles.postButton,
-                pressed && styles.pressed,
-              ]}
-            >
-              <PlusCircleIcon size={16} color={Brand.paper} />
-              <Text style={styles.postButtonText}>Post</Text>
-            </Pressable>
+            {feedFilter === "feed" ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Post an animal for adoption"
+                onPress={openComposer}
+                style={({ pressed }) => [
+                  styles.postButton,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <PlusCircleIcon size={16} color={Brand.paper} />
+                <Text style={styles.postButtonText}>Post</Text>
+              </Pressable>
+            ) : null}
 
             <NotificationBell
               count={notificationCount}
               onPress={() => router.push("/notifications" as Href)}
             />
           </View>
+
+          <View style={styles.feedTabs}>
+            {FEED_FILTERS.map((option) => {
+              const active = feedFilter === option.value;
+              return (
+                <Pressable
+                  key={option.value}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  onPress={() => setFeedFilter(option.value)}
+                  style={({ pressed }) => [
+                    styles.feedTab,
+                    active && styles.feedTabActive,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.feedTabText,
+                      active && styles.feedTabTextActive,
+                    ]}
+                  >
+                    {option.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
 
+        {feedFilter === "feed" ? (
         <FlatList
           data={visiblePosts}
           keyExtractor={(post) => post.id}
@@ -427,6 +468,11 @@ export function CommunityFeedView({
             )
           }
         />
+        ) : feedFilter === "report" ? (
+          <MyReportsView embedded />
+        ) : (
+          <ResidentAdoptionsView embedded />
+        )}
       </SafeAreaView>
 
       {notice ? (
@@ -653,14 +699,18 @@ function ownPostNote(post: CommunityPost): string {
   return "Only you can see this until the City Vet team approves it.";
 }
 
-type FormErrors = Partial<Record<"name" | "age" | "description", string>>;
+type FormErrors = Partial<
+  Record<"name" | "breedType" | "age" | "description", string>
+>;
 
 /** Turns an existing post back into the composer's editable fields. */
 function formFromPost(post: CommunityPost): PostForm {
   return {
     name: post.name ?? "",
     species: post.species === "cat" ? "cat" : "dog",
-    breedType: (post.breedType as CommunityBreed) ?? "aspin",
+    breedType: post.breedType
+      ? (BREED_LABEL[post.breedType] ?? post.breedType)
+      : "",
     sex: (post.sex as CommunitySex) ?? "unknown",
     age:
       typeof post.estimatedAgeMonths === "number"
@@ -715,8 +765,13 @@ function ComposerSheet({
 
   const update = <K extends keyof PostForm,>(key: K, value: PostForm[K]) => {
     onDismissError();
-    if (key === "name" || key === "age" || key === "description") {
-      const errorKey = key as "name" | "age" | "description";
+    if (
+      key === "name" ||
+      key === "breedType" ||
+      key === "age" ||
+      key === "description"
+    ) {
+      const errorKey = key as "name" | "breedType" | "age" | "description";
       setErrors((current) => {
         if (!current[errorKey]) return current;
         const next = { ...current };
@@ -790,12 +845,16 @@ function ComposerSheet({
 
   const handleFormSubmit = async () => {
     const name = form.name.trim();
+    const breedType = form.breedType.trim();
     const description = form.description.trim();
     const age = form.age.trim() === "" ? undefined : Number(form.age);
 
     const nextErrors: FormErrors = {};
     if (!name) {
       nextErrors.name = "Give the animal a name or a short nickname.";
+    }
+    if (!breedType) {
+      nextErrors.breedType = "Choose or type a breed.";
     }
     if (description.length < 20) {
       nextErrors.description =
@@ -818,7 +877,7 @@ function ComposerSheet({
     const created = await onSubmit({
       name,
       species: form.species,
-      breedType: form.breedType,
+      breedType,
       sex: form.sex,
       estimatedAgeMonths: age,
       size: form.size,
@@ -957,16 +1016,27 @@ function ComposerSheet({
                 options={SPECIES_OPTIONS}
                 selected={form.species}
                 labelFor={(value) => SPECIES_LABEL[value]}
-                onSelect={(value) => update("species", value)}
+                onSelect={(value) => {
+                  if (value === form.species) return;
+                  update("species", value);
+                  update("breedType", "");
+                }}
               />
 
-              <ChipGroup
+              <Field
                 label="Breed"
-                options={BREED_OPTIONS}
-                selected={form.breedType}
-                labelFor={(value) => BREED_LABEL[value] ?? value}
-                onSelect={(value) => update("breedType", value)}
-              />
+                required
+                error={errors.breedType}
+                hint={`Type a breed or choose from the ${form.species} list.`}
+              >
+                <BreedCombobox
+                  key={form.species}
+                  value={form.breedType}
+                  species={form.species}
+                  hasError={Boolean(errors.breedType)}
+                  onChange={(value) => update("breedType", value)}
+                />
+              </Field>
             </FormSection>
 
             <FormSection label="Details">
@@ -1560,6 +1630,35 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: Brand.paper,
   },
+  feedTabs: {
+    width: "100%",
+    flexDirection: "row",
+    gap: 8,
+    paddingTop: 2,
+    paddingBottom: 8,
+  },
+  feedTab: {
+    flexDirection: "row",
+    alignItems: "center",
+    height: 34,
+    paddingHorizontal: 15,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: Brand.line,
+    backgroundColor: Brand.paper,
+  },
+  feedTabActive: {
+    borderColor: Brand.forest,
+    backgroundColor: Brand.forest,
+  },
+  feedTabText: {
+    fontFamily: FontFamily.medium,
+    fontSize: 12,
+    color: Brand.ink70,
+  },
+  feedTabTextActive: {
+    color: Brand.paper,
+  },
   noticeLayer: {
     position: "absolute",
     left: 18,
@@ -2102,6 +2201,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(180,70,47,0.55)",
     backgroundColor: "rgba(180,70,47,0.04)",
   },
+
   inputFlex: {
     flex: 1,
     borderTopRightRadius: 0,

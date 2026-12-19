@@ -25,9 +25,11 @@ export function toReportCardData(report: ReportCardRecord): ReportCardData {
     reporter: report.reporter
       ? `${report.reporter.firstName} ${report.reporter.lastName}`
       : "Anonymous",
+    reporterPhone: report.reporterPhone,
     verifier: report.verifier
       ? `${report.verifier.firstName} ${report.verifier.lastName}`
       : null,
+    verifierPhone: report.verifier?.phoneNumber ?? null,
     photoUrl: photo?.fileUrl ?? null,
     resultingAnimal: report.resultingAnimal?.animalCode ?? null,
     statusHistory: report.statusHistory.map((entry) => ({
@@ -40,6 +42,7 @@ export function toReportCardData(report: ReportCardRecord): ReportCardData {
     rescue: rescue
       ? {
           rescuer: `${rescue.rescuer.firstName} ${rescue.rescuer.lastName}`,
+          rescuerPhone: rescue.rescuer.phoneNumber ?? null,
           status: rescue.assignmentStatus,
           assignedAt: rescue.assignedAt.toISOString(),
         }

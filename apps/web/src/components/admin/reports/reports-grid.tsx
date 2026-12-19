@@ -28,7 +28,9 @@ export interface ReportCardData {
   duplicateOfReportId: string | null;
   barangay: string | null;
   reporter: string;
+  reporterPhone: string | null;
   verifier: string | null;
+  verifierPhone: string | null;
   photoUrl: string | null;
   resultingAnimal: string | null;
   statusHistory: Array<{
@@ -40,6 +42,7 @@ export interface ReportCardData {
   }>;
   rescue: {
     rescuer: string;
+    rescuerPhone: string | null;
     status: string;
     assignedAt: string;
   } | null;
@@ -402,7 +405,15 @@ function ReportModal({
                   <Field label="Animal count" value={String(report.animalCount)} />
                   <Field label="Barangay" value={report.barangay ?? "Unmatched"} />
                   <Field label="Reporter" value={report.reporter} />
+                  <Field
+                    label="Contact number"
+                    value={report.reporterPhone ?? "Not provided"}
+                  />
                   <Field label="Verified by" value={report.verifier ?? "Not verified"} />
+                  <Field
+                    label="Admin number"
+                    value={report.verifierPhone ?? "Not provided"}
+                  />
                 </dl>
               </section>
 
@@ -450,6 +461,7 @@ function ReportModal({
                         {report.rescue.rescuer}
                       </p>
                       <p className="mt-0.5 text-[0.75rem] text-ink/45">
+                        {report.rescue.rescuerPhone ?? "No contact number"} ·{" "}
                         {dateFormatter.format(new Date(report.rescue.assignedAt))}
                       </p>
                     </div>

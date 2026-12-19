@@ -24,13 +24,19 @@ import {
   PawIcon,
 } from "@/components/icons";
 import { BackButton } from "@/components/back-button";
+import { BreedCombobox } from "@/components/breed-combobox";
 import { Brand, FontFamily } from "@/constants/theme";
 import type {
   ReportSpecies,
   ReportType,
   UrgencyLevel,
 } from "@/domain/report-submission";
-import { MAX_REPORT_PHOTOS } from "@/domain/report-submission";
+import {
+  formatNationalPhone,
+  MAX_REPORT_PHOTOS,
+  toNationalPhoneDigits,
+  toPhilippinePhoneE164,
+} from "@/domain/report-submission";
 
 import { useReportViewModel } from "./useReportViewModel";
 import { ReportLocationPicker } from "./ReportLocationPicker";
@@ -85,6 +91,8 @@ export function ReportFormView() {
 
   const [reportType, setReportType] = useState<ReportType>("stray");
   const [species, setSpecies] = useState<ReportSpecies>("dog");
+  const [breed, setBreed] = useState("");
+  const [phoneDigits, setPhoneDigits] = useState("");
   const [urgency, setUrgency] = useState<UrgencyLevel>("medium");
   const [animalCount, setAnimalCount] = useState(1);
   const [description, setDescription] = useState("");
@@ -92,9 +100,14 @@ export function ReportFormView() {
   const [mapExpanded, setMapExpanded] = useState(false);
 
   const descriptionReady = description.trim().length >= 10;
+  const breedReady = species === "unknown" || breed.trim().length > 0;
+  const phoneReady =
+    phoneDigits.length === 0 || /^09\d{9}$/.test(phoneDigits);
   const canSubmit =
     Boolean(coordinates) &&
     descriptionReady &&
+    breedReady &&
+    phoneReady &&
     !submitting;
   const remainingPhotos = MAX_REPORT_PHOTOS - photos.length;
 
@@ -110,6 +123,8 @@ export function ReportFormView() {
     await submit({
       reportType,
       species,
+      breed: species === "unknown" ? undefined : breed.trim() || undefined,
+      reporterPhone: toPhilippinePhoneE164(phoneDigits),
       urgencyLevel: urgency,
       animalCount,
       description: description.trim(),
@@ -120,6 +135,8 @@ export function ReportFormView() {
   const handleAnother = () => {
     setReportType("stray");
     setSpecies("dog");
+    setBreed("");
+    setPhoneDigits("");
     setUrgency("medium");
     setAnimalCount(1);
     setDescription("");
@@ -342,7 +359,11 @@ export function ReportFormView() {
                       key={option.value}
                       accessibilityRole="button"
                       accessibilityState={{ selected }}
-                      onPress={() => setSpecies(option.value)}
+                      onPress={() => {
+                        if (option.value === species) return;
+                        setSpecies(option.value);
+                        setBreed("");
+                      }}
                       style={({ pressed }) => [
                         styles.chip,
                         selected && styles.chipActive,
@@ -362,6 +383,19 @@ export function ReportFormView() {
                 })}
               </View>
             </Field>
+
+            {species !== "unknown" ? (
+              <Field label="Breed">
+                <BreedCombobox
+                  value={breed}
+                  species={species === "cat" ? "cat" : "dog"}
+                  onChange={setBreed}
+                />
+                <Text style={styles.helper}>
+                  Required. Choose Unknown breed if you don't know it.
+                </Text>
+              </Field>
+            ) : null}
 
             <Field label="How urgent is it?">
               <View style={styles.chipRow}>
@@ -432,7 +466,7 @@ export function ReportFormView() {
               <TextInput
                 value={description}
                 onChangeText={setDescription}
-                placeholder="Injured aspin near the barangay hall, limping and thin."
+                placeholder="Injured dog near the barangay hall, limping and thin."
                 placeholderTextColor={Brand.ink55}
                 multiline
                 maxLength={5000}
@@ -498,6 +532,31 @@ export function ReportFormView() {
                 maxLength={255}
                 style={styles.input}
               />
+            </Field>
+
+            <Field label="Contact number (optional)">
+              <TextInput
+                value={formatNationalPhone(phoneDigits)}
+                onChangeText={(text) =>
+                  setPhoneDigits(toNationalPhoneDigits(text))
+                }
+                placeholder="0917 123 4567"
+                placeholderTextColor={Brand.ink55}
+                keyboardType="phone-pad"
+                autoComplete="tel"
+                maxLength={13}
+                style={[
+                  styles.input,
+                  phoneDigits.length > 0 &&
+                    !phoneReady &&
+                    styles.inputError,
+                ]}
+              />
+              <Text style={styles.helper}>
+                {phoneDigits.length > 0 && !phoneReady
+                  ? "Enter a complete 11-digit Philippine mobile number (09XXXXXXXXX)."
+                  : "Philippine mobile number, e.g. 0917 123 4567."}
+              </Text>
             </Field>
           </ScrollView>
 
@@ -870,6 +929,10 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.sans,
     fontSize: 14,
     color: Brand.ink,
+  },
+  inputError: {
+    borderColor: "rgba(180,70,47,0.55)",
+    backgroundColor: "rgba(180,70,47,0.04)",
   },
   helper: {
     marginTop: 6,

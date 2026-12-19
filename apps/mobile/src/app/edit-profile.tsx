@@ -20,6 +20,10 @@ import { CheckIcon, ChevronDownIcon, LockIcon } from "@/components/icons";
 import { Skeleton } from "@/components/skeleton";
 import { UserAvatar } from "@/components/user-avatar";
 import { Brand, FontFamily } from "@/constants/theme";
+import {
+  formatNationalPhone,
+  toNationalPhoneDigits,
+} from "@/domain/report-submission";
 import { RescuerScreenHeader } from "@/features/rescuer/RescuerScreenHeader";
 import { useEditProfileViewModel } from "@/features/rescuer/useEditProfileViewModel";
 
@@ -180,10 +184,12 @@ export default function EditProfileScreen() {
                   />
                   <Field
                     label="Phone number"
-                    value={form.phoneNumber}
-                    onChangeText={(value) => update("phoneNumber", value)}
+                    value={formatNationalPhone(form.phoneNumber)}
+                    onChangeText={(value) =>
+                      update("phoneNumber", toNationalPhoneDigits(value))
+                    }
                     keyboardType="phone-pad"
-                    placeholder="+639XXXXXXXXX"
+                    placeholder="0917 123 4567"
                   />
                 </View>
 

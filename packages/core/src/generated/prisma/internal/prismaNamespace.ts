@@ -2948,6 +2948,7 @@ export const ReportScalarFieldEnum = {
   reportType: 'reportType',
   species: 'species',
   breed: 'breed',
+  reporterPhone: 'reporterPhone',
   description: 'description',
   urgencyLevel: 'urgencyLevel',
   animalCount: 'animalCount',
@@ -3451,20 +3452,6 @@ export type EnumSpeciesFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaMo
  * Reference to a field of type 'Species[]'
  */
 export type ListEnumSpeciesFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Species[]'>
-    
-
-
-/**
- * Reference to a field of type 'BreedType'
- */
-export type EnumBreedTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BreedType'>
-    
-
-
-/**
- * Reference to a field of type 'BreedType[]'
- */
-export type ListEnumBreedTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BreedType[]'>
     
 
 

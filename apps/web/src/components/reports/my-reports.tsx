@@ -30,6 +30,7 @@ type ReportStatus =
 interface Person {
   id: string;
   name: string;
+  phoneNumber?: string | null;
 }
 
 interface ReportHistoryEntry {
@@ -537,20 +538,32 @@ function ReportCard({ report }: { report: MyReport }) {
               value={`${report.latitude.toFixed(5)}, ${report.longitude.toFixed(5)}`}
             />
             {report.verifier && (
-              <Detail
-                label="Verified by"
-                value={`${report.verifier.name}${
-                  report.verifiedAt ? ` · ${formatDate(report.verifiedAt)}` : ""
-                }`}
-              />
+              <>
+                <Detail
+                  label="Verified by"
+                  value={`${report.verifier.name}${
+                    report.verifiedAt ? ` · ${formatDate(report.verifiedAt)}` : ""
+                  }`}
+                />
+                <Detail
+                  label="Admin number"
+                  value={report.verifier.phoneNumber ?? "Not provided"}
+                />
+              </>
             )}
             {report.assignment?.rescuer && (
-              <Detail
-                label="Rescuer"
-                value={`${report.assignment.rescuer.name} · ${statusLabel(
-                  report.assignment.status,
-                )}`}
-              />
+              <>
+                <Detail
+                  label="Rescuer"
+                  value={`${report.assignment.rescuer.name} · ${statusLabel(
+                    report.assignment.status,
+                  )}`}
+                />
+                <Detail
+                  label="Rescuer number"
+                  value={report.assignment.rescuer.phoneNumber ?? "Not provided"}
+                />
+              </>
             )}
           </dl>
 

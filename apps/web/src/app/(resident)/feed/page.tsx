@@ -5,10 +5,16 @@ import { redirect } from "next/navigation";
 
 import { prisma } from "@furescue/core";
 
+import { AdoptAnimals } from "@/components/adoptions/adopt-animals";
 import { ChatDockProvider, MessageButton } from "@/components/messages/chat-dock";
+import { MyReports } from "@/components/reports/my-reports";
+import { FeedPostComposer } from "@/components/resident/feed-post-composer";
+import { ResidentFeedTabs } from "@/components/resident/feed-tabs";
 import { ResidentRightRail } from "@/components/resident-right-rail";
 import { Badge } from "@/components/ui/badge";
+import { ToastProvider } from "@/components/ui/toast";
 import { UserAvatar } from "@/components/ui/user-avatar";
+import { getResidentAdoptableAnimals } from "@/lib/resident/adoptables";
 import { readSession } from "@/lib/auth/session";
 import { getResidentOverview } from "@/lib/resident/overview";
 import { getAdoptablePets, getRecentChats } from "@/lib/resident/right-rail";
@@ -110,17 +116,31 @@ export default async function FeedPage() {
 
   const { user, stats } = overview;
 
-  const [posts, adoptablePets, chats] = await Promise.all([
+  const [posts, adoptablePets, chats, adoptable] = await Promise.all([
     getFeedPosts(),
     getAdoptablePets(),
     getRecentChats(overview.actor, user.id),
+    getResidentAdoptableAnimals(overview.actor),
   ]);
 
   return (
-    <ChatDockProvider currentUserId={user.id}>
+    <ToastProvider>
+      <ChatDockProvider currentUserId={user.id}>
       <div className="lg:pl-[284px] xl:pr-[312px]">
         <div className="mx-auto flex w-full max-w-[1120px] justify-center gap-5 px-3 pb-20 pt-4 sm:px-4 lg:pt-5">
           <main className="w-full min-w-0 max-w-[640px]">
+          <ResidentFeedTabs
+            counts={{
+              feed: posts.length,
+              report: stats.reportsSubmitted,
+              adoption: adoptable.animals.length,
+            }}
+            feed={
+              <>
+          <FeedPostComposer
+            userName={`${user.firstName} ${user.lastName}`.trim()}
+            userPhotoUrl={user.profilePhotoUrl}
+          />
           {posts.length === 0 ? (
             <div className="rounded-2xl border border-ink/[0.07] bg-white px-6 py-14 text-center">
               <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-clay/10 text-clay">
@@ -278,6 +298,17 @@ export default async function FeedPage() {
               })}
             </div>
           )}
+              </>
+            }
+            report={<MyReports />}
+            adoption={
+              <AdoptAnimals
+                animals={adoptable.animals}
+                initialApplications={adoptable.initialApplications}
+                variant="feed"
+              />
+            }
+          />
         </main>
 
         <ResidentRightRail
@@ -291,7 +322,8 @@ export default async function FeedPage() {
         />
         </div>
       </div>
-    </ChatDockProvider>
+      </ChatDockProvider>
+    </ToastProvider>
   );
 }
 

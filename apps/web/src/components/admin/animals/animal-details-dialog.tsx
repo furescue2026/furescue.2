@@ -3,19 +3,14 @@
 import { useEffect, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Combobox } from "@/components/ui/combobox";
 import { OverlayCard } from "@/components/ui/overlay-card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
+import { breedsForSpecies } from "@/lib/breeds";
 
 import type { AnimalRow } from "./animals-types";
-
-const BREEDS = [
-  { value: "aspin", label: "Aspin" },
-  { value: "puspin", label: "Puspin" },
-  { value: "mixed", label: "Mixed breed" },
-  { value: "other", label: "Other" },
-];
 
 const SEXES = [
   { value: "male", label: "Male" },
@@ -152,12 +147,14 @@ export function AnimalDetailsDialog({
               />
             </Field>
             <Field label="Breed type">
-              <Select
+              <Combobox
                 name="breedType"
-                options={BREEDS}
                 defaultValue={animal.breedType}
+                options={breedsForSpecies(
+                  animal.species === "cat" ? "cat" : "dog",
+                )}
+                placeholder="Type or select a breed"
                 size="compact"
-                className="mt-1"
               />
             </Field>
             <Field label="Sex">

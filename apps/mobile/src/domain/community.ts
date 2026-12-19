@@ -49,7 +49,7 @@ export interface CommunityFeed {
 }
 
 export type CommunitySpecies = "dog" | "cat";
-export type CommunityBreed = "aspin" | "puspin" | "mixed" | "other";
+export type CommunityBreed = string;
 export type CommunitySex = "male" | "female" | "unknown";
 export type CommunitySize = "small" | "medium" | "large";
 

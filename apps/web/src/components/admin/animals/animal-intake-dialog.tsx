@@ -13,12 +13,14 @@ import {
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Combobox } from "@/components/ui/combobox";
 import { DatePicker } from "@/components/ui/date-picker";
 import { FormAlert } from "@/components/ui/form-alert";
 import { OverlayCard } from "@/components/ui/overlay-card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
+import { breedsForSpecies } from "@/lib/breeds";
 
 import type {
   AnimalDraft,
@@ -41,12 +43,6 @@ interface AnimalIntakeDialogProps {
 const SPECIES = [
   { value: "dog", label: "Dog" },
   { value: "cat", label: "Cat" },
-];
-const BREEDS = [
-  { value: "aspin", label: "Aspin" },
-  { value: "puspin", label: "Puspin" },
-  { value: "mixed", label: "Mixed breed" },
-  { value: "other", label: "Other" },
 ];
 const SEXES = [
   { value: "male", label: "Male" },
@@ -270,7 +266,7 @@ export function AnimalIntakeDialog({
     const draft = {
       name: text("name"),
       species: (text("species") ?? "dog") as AnimalSpecies,
-      breedType: text("breedType") ?? "aspin",
+      breedType: text("breedType") ?? "Aspin",
       sex: text("sex") ?? "unknown",
       estimatedAgeMonths: number("estimatedAgeMonths"),
       size: text("size"),
@@ -488,12 +484,13 @@ export function AnimalIntakeDialog({
                   />
                 </Field>
                 <Field label="Breed" error={errors.breedType}>
-                  <Select
+                  <Combobox
+                    key={species}
                     name="breedType"
-                    options={BREEDS}
-                    defaultValue="aspin"
+                    defaultValue={species === "cat" ? "Puspin" : "Aspin"}
+                    options={breedsForSpecies(species)}
+                    placeholder="Type or select a breed"
                     size="compact"
-                    className="mt-1"
                   />
                 </Field>
                 <Field

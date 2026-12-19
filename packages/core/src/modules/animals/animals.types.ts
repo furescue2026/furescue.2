@@ -1,7 +1,6 @@
 import type { Prisma } from "../../generated/prisma/client.ts";
 import type {
   AnimalSize,
-  BreedType,
   LifecycleStatus,
   ListingStatus,
   OriginType,
@@ -133,7 +132,7 @@ export type CommunityFeedPost = Prisma.AnimalGetPayload<{
 export interface CreateAnimalInput {
   name?: string;
   species: Species;
-  breedType: BreedType;
+  breedType: string;
   sex: Sex;
   estimatedAgeMonths?: number;
   size?: AnimalSize;
@@ -152,7 +151,7 @@ export interface CreateAnimalInput {
 
 export interface UpdateAnimalInput {
   name?: string;
-  breedType?: BreedType;
+  breedType?: string;
   sex?: Sex;
   estimatedAgeMonths?: number;
   size?: AnimalSize;

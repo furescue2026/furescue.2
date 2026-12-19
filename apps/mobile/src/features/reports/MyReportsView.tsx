@@ -40,7 +40,13 @@ const STATUS_FILTERS: readonly { key: ReportStatusFilter; label: string }[] = [
  * Dedicated screen for the resident's report history. Kept separate from the
  * new-report form so following up on cases never competes with reporting.
  */
-export function MyReportsView({ showBack = true }: { showBack?: boolean }) {
+export function MyReportsView({
+  showBack = true,
+  embedded = false,
+}: {
+  showBack?: boolean;
+  embedded?: boolean;
+}) {
   const router = useRouter();
   const {
     filteredReports,
@@ -70,25 +76,27 @@ export function MyReportsView({ showBack = true }: { showBack?: boolean }) {
 
   return (
     <View style={styles.root}>
-      <SafeAreaView style={styles.flex} edges={["top"]}>
-        <View style={styles.header}>
-          {showBack ? <BackButton onPress={() => router.back()} /> : null}
-          <View style={styles.headerTitles}>
-            <Text style={styles.title}>My reports</Text>
+      <SafeAreaView style={styles.flex} edges={embedded ? [] : ["top"]}>
+        {!embedded ? (
+          <View style={styles.header}>
+            {showBack ? <BackButton onPress={() => router.back()} /> : null}
+            <View style={styles.headerTitles}>
+              <Text style={styles.title}>My reports</Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Send a new report"
+              onPress={openReportForm}
+              style={({ pressed }) => [
+                styles.newReport,
+                pressed && styles.pressed,
+              ]}
+            >
+              <PlusCircleIcon size={15} color={Brand.paper} />
+              <Text style={styles.newReportText}>Report</Text>
+            </Pressable>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Send a new report"
-            onPress={openReportForm}
-            style={({ pressed }) => [
-              styles.newReport,
-              pressed && styles.pressed,
-            ]}
-          >
-            <PlusCircleIcon size={15} color={Brand.paper} />
-            <Text style={styles.newReportText}>Report</Text>
-          </Pressable>
-        </View>
+        ) : null}
 
         <ScrollView
           contentContainerStyle={styles.content}
