@@ -180,14 +180,7 @@ export function AuditConsole({
     });
   }
 
-  const domainCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: data.summary.total };
-    for (const option of data.facets.actions) {
-      const domain = auditActionMeta(option.value).domain;
-      counts[domain] = (counts[domain] ?? 0) + option.count;
-    }
-    return counts;
-  }, [data.facets.actions, data.summary.total]);
+  const domainCounts = data.domainCounts;
 
   const actionOptions = useMemo(
     () => [

@@ -7,6 +7,7 @@ import {
   Map as MapIcon,
   MapPin,
   MessageSquare,
+  Settings,
   UserRound,
   type LucideIcon,
 } from "lucide-react";
@@ -143,6 +144,7 @@ export function RescuerSidebar({
           unseen: unreadMessages,
         },
         { href: "/rescuer/profile", label: "Profile", icon: UserRound },
+        { href: "/rescuer/settings", label: "Settings", icon: Settings },
       ],
     },
   ];

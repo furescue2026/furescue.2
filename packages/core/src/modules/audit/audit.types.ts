@@ -149,4 +149,6 @@ export interface AuditListResult {
   meta: PageMeta;
   summary: AuditSummary;
   facets: AuditFacets;
+  /** Per-domain totals ignoring the selected domain tab, so tab counts stay stable. */
+  domainCounts: Record<AuditDomain, number>;
 }

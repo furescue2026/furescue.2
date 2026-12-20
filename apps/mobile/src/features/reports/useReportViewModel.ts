@@ -1,5 +1,5 @@
 import * as Location from "expo-location";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
   ApiError,
@@ -9,6 +9,7 @@ import {
 } from "@/data";
 import type { ReportSubmissionDataSource } from "@/data";
 import type { Barangay } from "@/domain/auth";
+import { inferBarangay } from "@/domain/barangay-location";
 import type { AuthRepository } from "@/domain/ports";
 import type {
   OfflineReportSync,
@@ -184,6 +185,18 @@ export function useReportViewModel(
     setPhotos((current) => current.filter((item) => item.uri !== uri));
   }, []);
 
+  const detectedBarangayId = useMemo(
+    () =>
+      coordinates
+        ? (inferBarangay(
+            coordinates.latitude,
+            coordinates.longitude,
+            barangays,
+          )?.id ?? null)
+        : null,
+    [coordinates, barangays],
+  );
+
   const submit = useCallback(
     async (draft: ReportDraft): Promise<ReportSubmitResult | null> => {
       if (!coordinates) {
@@ -254,6 +267,7 @@ export function useReportViewModel(
     retryLocation: locate,
     barangays,
     barangaysLoading,
+    detectedBarangayId,
     submitting,
     error,
     created,

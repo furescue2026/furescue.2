@@ -15,7 +15,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { Select } from "@/components/ui/select";
+import { inferBarangay, MATI_BARANGAYS } from "@/lib/barangay-location";
 import { breedsForSpecies } from "@/lib/breeds";
 
 import { ReportLocationMap } from "./report-location-map";
@@ -101,10 +101,7 @@ export function ReportForm({
   const [animalCount, setAnimalCount] = useState(1);
   const [description, setDescription] = useState("");
   const [landmark, setLandmark] = useState("");
-  const [barangays, setBarangays] = useState<BarangayOption[]>([]);
-  const [barangayId, setBarangayId] = useState(
-    defaultBarangayId ? String(defaultBarangayId) : "",
-  );
+  const [barangays, setBarangays] = useState<BarangayOption[]>(MATI_BARANGAYS);
   const [latitude, setLatitude] = useState("");
   const [longitude, setLongitude] = useState("");
   const [locating, setLocating] = useState(false);
@@ -122,10 +119,11 @@ export function ReportForm({
       .then((response) => response.json())
       .then((json) => {
         if (!active || !json?.ok) return;
-        setBarangays(json.data.barangays as BarangayOption[]);
+        const list = json.data.barangays as BarangayOption[];
+        if (list.length > 0) setBarangays(list);
       })
       .catch(() => {
-        // Barangay is optional; the server falls back to the reporter's account.
+        // Offline or endpoint down: keep the local Mati list.
       });
 
     return () => {
@@ -133,17 +131,15 @@ export function ReportForm({
     };
   }, []);
 
-  const barangayOptions = barangays.map((barangay) => ({
-    value: String(barangay.id),
-    label: barangay.name,
-  }));
-
   const descriptionReady = description.trim().length >= 10;
   const hasLocation =
     Number.isFinite(Number(latitude)) &&
     Number.isFinite(Number(longitude)) &&
     latitude.trim() !== "" &&
     longitude.trim() !== "";
+  const detectedBarangay = hasLocation
+    ? inferBarangay(Number(latitude), Number(longitude), barangays)
+    : null;
   const breedReady = species === "unknown" || breed.trim().length > 0;
   const phoneReady =
     phoneDigits.length === 0 || /^09\d{9}$/.test(phoneDigits);
@@ -254,7 +250,7 @@ export function ReportForm({
           animalCount,
           description: description.trim(),
           locationLandmark: landmark.trim() || undefined,
-          barangayId: barangayId ? Number(barangayId) : undefined,
+          barangayId: detectedBarangay?.id ?? defaultBarangayId,
           latitude: Number(latitude),
           longitude: Number(longitude),
           media: photos.map((item) => ({
@@ -288,7 +284,6 @@ export function ReportForm({
     setAnimalCount(1);
     setDescription("");
     setLandmark("");
-    setBarangayId(defaultBarangayId ? String(defaultBarangayId) : "");
     setPhotos([]);
     setCreated(null);
     setError(null);
@@ -345,15 +340,14 @@ export function ReportForm({
 
         <Field
           label="Barangay"
-          hint="Pick the barangay where you saw the animal."
+          hint="Detected automatically from the pinned location — no need to pick one."
         >
-          <Select
-            name="barangayId"
-            options={barangayOptions}
-            value={barangayId}
-            onChange={setBarangayId}
-            placeholder="Select a barangay"
-          />
+          <div className="flex h-10 items-center rounded-xl border border-ink/12 bg-ink/[0.02] px-3.5 text-[0.875rem] text-ink/70">
+            {detectedBarangay?.name ??
+              (hasLocation
+                ? "Detecting barangay…"
+                : "Pin a location to detect the barangay")}
+          </div>
         </Field>
 
         <Field label="What did you see?">

@@ -5,6 +5,7 @@ import { normalizePagination } from "../../shared/pagination.ts";
 import type { Actor } from "../../shared/types.ts";
 import { AuditRepository, auditRepository, type AuditLogWithActor } from "./audit.repository.ts";
 import type {
+  AuditDomain,
   AuditEntryRow,
   AuditFacets,
   AuditFieldChange,
@@ -14,6 +15,13 @@ import type {
   AuditSummary,
   ListAuditQuery,
 } from "./audit.types.ts";
+import { AUDIT_DOMAIN_ACTIONS, AUDIT_DOMAIN_VALUES } from "./audit.types.ts";
+
+const ACTION_DOMAIN = new Map<string, AuditDomain>(
+  (Object.entries(AUDIT_DOMAIN_ACTIONS) as Array<[AuditDomain, readonly string[]]>).flatMap(
+    ([domain, actions]) => actions.map((action) => [action, domain] as const),
+  ),
+);
 
 const SENSITIVE_KEY = /password|secret|token|authorization|api[-_]?key|hash|salt/i;
 
@@ -162,11 +170,23 @@ export class AuditService {
     this.assertAdmin(actor);
     const pagination = normalizePagination({ page: query.page, pageSize: query.pageSize ?? 50 });
 
-    const [page, summaryCounts, facets] = await Promise.all([
+    const domainQuery: ListAuditQuery = { ...query, domain: "all" };
+    const [page, summaryCounts, facets, domainFacets, domainTotal] = await Promise.all([
       this.repo.list(query, pagination),
       this.repo.summary(query),
       this.repo.facets(query),
+      this.repo.facets(domainQuery),
+      this.repo.count(domainQuery),
     ]);
+
+    const domainCounts = Object.fromEntries(
+      AUDIT_DOMAIN_VALUES.map((domain) => [domain, 0]),
+    ) as Record<AuditDomain, number>;
+    domainCounts.all = domainTotal;
+    for (const option of domainFacets.actions) {
+      const domain = ACTION_DOMAIN.get(option.value) ?? "accounts";
+      domainCounts[domain] += option.count;
+    }
 
     const records = await this.resolveRecords(page.items);
 
@@ -179,6 +199,7 @@ export class AuditService {
       meta: page.meta,
       summary: { total: page.meta.total, ...summaryCounts },
       facets,
+      domainCounts,
     };
   }
 

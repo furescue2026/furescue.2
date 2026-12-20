@@ -29,6 +29,7 @@ import {
   PlayIcon,
 } from "@/components/icons";
 import { Brand, FontFamily } from "@/constants/theme";
+import { breedsForSpecies } from "@/domain/breeds";
 import type {
   ReportSpecies,
   ReportType,
@@ -51,6 +52,7 @@ const REPORT_TYPES: Array<{ value: ReportType; label: string }> = [
 const SPECIES: Array<{ value: ReportSpecies; label: string }> = [
   { value: "dog", label: "Dog" },
   { value: "cat", label: "Cat" },
+  { value: "unknown", label: "Not sure" },
 ];
 
 const URGENCY: Array<{ value: UrgencyLevel; label: string }> = [
@@ -81,6 +83,7 @@ export default function NewReportScreen({
     retryLocation,
     barangays,
     barangaysLoading,
+    detectedBarangayId,
     submitting,
     error,
     created,
@@ -99,23 +102,32 @@ export default function NewReportScreen({
   const [mapExpanded, setMapExpanded] = useState(false);
   const [reportType, setReportType] = useState<ReportType>("stray");
   const [species, setSpecies] = useState<ReportSpecies>("dog");
+  const [breed, setBreed] = useState("");
+  const [speciesOpen, setSpeciesOpen] = useState(false);
+  const [breedOpen, setBreedOpen] = useState(false);
+  const [breedQuery, setBreedQuery] = useState("");
   const [urgency, setUrgency] = useState<UrgencyLevel>("medium");
   const [description, setDescription] = useState("");
   const [landmark, setLandmark] = useState("");
-  const [barangayId, setBarangayId] = useState<number | null>(null);
-  const [barangayOpen, setBarangayOpen] = useState(false);
-  const [barangayQuery, setBarangayQuery] = useState("");
+  const selectedBarangay = barangays.find(
+    (item) => item.id === detectedBarangayId,
+  );
 
-  const selectedBarangay = barangays.find((item) => item.id === barangayId);
-  const filteredBarangays = barangayQuery.trim()
-    ? barangays.filter((item) =>
-        item.name.toLowerCase().includes(barangayQuery.trim().toLowerCase()),
+  const selectedSpecies = SPECIES.find((item) => item.value === species);
+  const breedOptions =
+    species === "unknown"
+      ? []
+      : breedsForSpecies(species === "cat" ? "cat" : "dog");
+  const filteredBreeds = breedQuery.trim()
+    ? breedOptions.filter((item) =>
+        item.toLowerCase().includes(breedQuery.trim().toLowerCase()),
       )
-    : barangays;
+    : breedOptions;
 
   const canSubmit =
     Boolean(coordinates) &&
-    barangayId != null &&
+    detectedBarangayId != null &&
+    (species === "unknown" || breed.trim().length > 0) &&
     description.trim().length >= 10 &&
     !submitting;
 
@@ -157,11 +169,12 @@ export default function NewReportScreen({
     await submit({
       reportType,
       species,
+      breed: species === "unknown" ? undefined : breed.trim() || undefined,
       urgencyLevel: urgency,
       animalCount: 1,
       description: description.trim(),
       locationLandmark: landmark.trim() || undefined,
-      barangayId: barangayId ?? undefined,
+      barangayId: detectedBarangayId ?? undefined,
     });
   };
 
@@ -191,11 +204,11 @@ export default function NewReportScreen({
   const startAnother = () => {
     setReportType("stray");
     setSpecies("dog");
+    setBreed("");
+    setBreedQuery("");
     setUrgency("medium");
     setDescription("");
     setLandmark("");
-    setBarangayId(null);
-    setBarangayQuery("");
     reset();
   };
 
@@ -343,27 +356,23 @@ export default function NewReportScreen({
             </View>
 
             <Text style={styles.label}>Barangay</Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Select barangay"
-              onPress={() => setBarangayOpen(true)}
-              style={({ pressed }) => [
-                styles.select,
-                pressed && styles.pressed,
-              ]}
-            >
+            <View style={styles.select}>
               <Text
                 style={[
                   styles.selectValue,
                   selectedBarangay ? null : styles.selectPlaceholder,
                 ]}
               >
-                {barangaysLoading
-                  ? "Loading barangays…"
-                  : (selectedBarangay?.name ?? "Select barangay")}
+                {selectedBarangay
+                  ? selectedBarangay.name
+                  : locating || barangaysLoading
+                    ? "Detecting barangay…"
+                    : "Barangay not detected"}
               </Text>
-              <ChevronDownIcon size={16} color={Brand.ink55} />
-            </Pressable>
+            </View>
+            <Text style={styles.helper}>
+              Detected automatically from the report location. Works offline.
+            </Text>
 
             <Text style={styles.label}>What did you see?</Text>
             <View style={styles.options}>
@@ -378,16 +387,48 @@ export default function NewReportScreen({
             </View>
 
             <Text style={styles.label}>Species</Text>
-            <View style={styles.options}>
-              {SPECIES.map((option) => (
-                <Chip
-                  key={option.value}
-                  label={option.label}
-                  active={species === option.value}
-                  onPress={() => setSpecies(option.value)}
-                />
-              ))}
-            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Select species"
+              onPress={() => setSpeciesOpen(true)}
+              style={({ pressed }) => [
+                styles.select,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={styles.selectValue}>
+                {selectedSpecies?.label ?? "Select species"}
+              </Text>
+              <ChevronDownIcon size={16} color={Brand.ink55} />
+            </Pressable>
+
+            {species !== "unknown" ? (
+              <>
+                <Text style={styles.label}>Breed</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Select breed"
+                  onPress={() => setBreedOpen(true)}
+                  style={({ pressed }) => [
+                    styles.select,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.selectValue,
+                      breed ? null : styles.selectPlaceholder,
+                    ]}
+                  >
+                    {breed || "Select breed"}
+                  </Text>
+                  <ChevronDownIcon size={16} color={Brand.ink55} />
+                </Pressable>
+                <Text style={styles.helper}>
+                  Required. Choose Unknown breed if you don't know it.
+                </Text>
+              </>
+            ) : null}
 
             <Text style={styles.label}>Urgency</Text>
             <View style={styles.options}>
@@ -568,23 +609,74 @@ export default function NewReportScreen({
       </Modal>
 
       <Modal
-        visible={barangayOpen}
+        visible={speciesOpen}
         transparent
         animationType="slide"
-        onRequestClose={() => setBarangayOpen(false)}
+        onRequestClose={() => setSpeciesOpen(false)}
       >
         <View style={styles.modalRoot}>
           <Pressable
             style={styles.backdrop}
-            onPress={() => setBarangayOpen(false)}
-            accessibilityLabel="Close barangay picker"
+            onPress={() => setSpeciesOpen(false)}
+            accessibilityLabel="Close species picker"
           />
           <View style={styles.sheet}>
             <View style={styles.sheetHandle} />
             <View style={styles.sheetHeader}>
-              <Text style={styles.sheetTitle}>Select barangay</Text>
+              <Text style={styles.sheetTitle}>Select species</Text>
               <Pressable
-                onPress={() => setBarangayOpen(false)}
+                onPress={() => setSpeciesOpen(false)}
+                hitSlop={10}
+                accessibilityRole="button"
+              >
+                <Text style={styles.sheetDone}>Done</Text>
+              </Pressable>
+            </View>
+            {SPECIES.map((option) => {
+              const selected = species === option.value;
+              return (
+                <Pressable
+                  key={option.value}
+                  onPress={() => {
+                    if (option.value !== species) {
+                      setSpecies(option.value);
+                      setBreed("");
+                      setBreedQuery("");
+                    }
+                    setSpeciesOpen(false);
+                  }}
+                  style={({ pressed }) => [
+                    styles.optionRow,
+                    pressed && styles.optionPressed,
+                  ]}
+                >
+                  <Text style={styles.optionText}>{option.label}</Text>
+                  {selected ? <CheckIcon size={16} color={Brand.clay} /> : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={breedOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setBreedOpen(false)}
+      >
+        <View style={styles.modalRoot}>
+          <Pressable
+            style={styles.backdrop}
+            onPress={() => setBreedOpen(false)}
+            accessibilityLabel="Close breed picker"
+          />
+          <View style={styles.sheet}>
+            <View style={styles.sheetHandle} />
+            <View style={styles.sheetHeader}>
+              <Text style={styles.sheetTitle}>Select breed</Text>
+              <Pressable
+                onPress={() => setBreedOpen(false)}
                 hitSlop={10}
                 accessibilityRole="button"
               >
@@ -592,9 +684,9 @@ export default function NewReportScreen({
               </Pressable>
             </View>
             <TextInput
-              value={barangayQuery}
-              onChangeText={setBarangayQuery}
-              placeholder="Search barangay"
+              value={breedQuery}
+              onChangeText={setBreedQuery}
+              placeholder="Search breed"
               placeholderTextColor={Brand.ink55}
               autoCapitalize="none"
               autoCorrect={false}
@@ -602,31 +694,29 @@ export default function NewReportScreen({
               style={styles.search}
             />
             <FlatList
-              data={filteredBarangays}
-              keyExtractor={(item) => String(item.id)}
+              data={filteredBreeds}
+              keyExtractor={(item) => item}
               keyboardShouldPersistTaps="handled"
               style={styles.sheetList}
               ListEmptyComponent={
                 <Text style={styles.emptyText}>
-                  {barangaysLoading
-                    ? "Loading barangays…"
-                    : "No barangay matches that name."}
+                  No breed matches that name.
                 </Text>
               }
               renderItem={({ item }) => {
-                const selected = barangayId === item.id;
+                const selected = breed === item;
                 return (
                   <Pressable
                     onPress={() => {
-                      setBarangayId(item.id);
-                      setBarangayOpen(false);
+                      setBreed(item);
+                      setBreedOpen(false);
                     }}
                     style={({ pressed }) => [
                       styles.optionRow,
                       pressed && styles.optionPressed,
                     ]}
                   >
-                    <Text style={styles.optionText}>{item.name}</Text>
+                    <Text style={styles.optionText}>{item}</Text>
                     {selected ? (
                       <CheckIcon size={16} color={Brand.clay} />
                     ) : null}

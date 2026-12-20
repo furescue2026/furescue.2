@@ -8,6 +8,7 @@ import {
   Menu,
   MessageSquare,
   ShieldCheck,
+  Settings as SettingsIcon,
   UserRound,
 } from "lucide-react";
 import Link from "next/link";
@@ -211,6 +212,15 @@ export function RescuerNavbar({
                   >
                     <MessageSquare className="h-4 w-4 text-ink/40" strokeWidth={1.8} />
                     Chat
+                  </Link>
+                  <Link
+                    href="/rescuer/settings"
+                    role="menuitem"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[0.8125rem] text-ink/70 transition-colors hover:bg-ink/[0.04] hover:text-ink"
+                  >
+                    <SettingsIcon className="h-4 w-4 text-ink/40" strokeWidth={1.8} />
+                    Settings
                   </Link>
                 </div>
 

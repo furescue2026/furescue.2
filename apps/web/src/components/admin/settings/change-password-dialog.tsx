@@ -64,7 +64,13 @@ function PasswordField({
   );
 }
 
-export function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
+export function ChangePasswordDialog({
+  onClose,
+  endpoint = "/api/admin/settings/password",
+}: {
+  onClose: () => void;
+  endpoint?: string;
+}) {
   const toast = useToast();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -95,7 +101,7 @@ export function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
 
     setPending(true);
     try {
-      const response = await fetch("/api/admin/settings/password", {
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ currentPassword, newPassword }),
