@@ -49,6 +49,12 @@ function distanceKm(
   return 2 * earthRadiusKm * Math.asin(Math.sqrt(a));
 }
 
+/** Published center for a barangay, used when the user picks one manually. */
+export function barangayCenter(name: string): { latitude: number; longitude: number } | null {
+  const center = BARANGAY_CENTERS[name];
+  return center ? { ...center } : null;
+}
+
 /** Picks the barangay whose published center is closest to the GPS pin. */
 export function inferBarangay(
   latitude: number,

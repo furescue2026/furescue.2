@@ -11,6 +11,8 @@ interface ReportLocationMapProps {
   latitude: string;
   longitude: string;
   onChange: (latitude: number, longitude: number) => void;
+  /** Tailwind sizing classes; defaults to the compact form height. */
+  className?: string;
 }
 
 /**
@@ -21,6 +23,7 @@ export function ReportLocationMap({
   latitude,
   longitude,
   onChange,
+  className = "h-[230px]",
 }: ReportLocationMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
@@ -124,7 +127,7 @@ export function ReportLocationMap({
       ref={containerRef}
       role="application"
       aria-label="Map for pinning the report location"
-      className="report-map relative isolate z-0 h-[230px] w-full rounded-xl bg-[#eef6ef]"
+      className={`report-map relative isolate z-0 w-full rounded-xl bg-[#eef6ef] ${className}`}
     />
   );
 }

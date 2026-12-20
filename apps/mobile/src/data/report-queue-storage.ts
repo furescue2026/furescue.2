@@ -112,6 +112,24 @@ async function deletePhotos(id: string): Promise<void> {
   }
 }
 
+/** Deletes the offline report queue and any persisted attachments. */
+export async function clearLocalReportStorage(): Promise<void> {
+  await withLock(async () => {
+    if (Platform.OS === "web") {
+      if (typeof localStorage !== "undefined") {
+        localStorage.removeItem(WEB_KEY);
+      }
+      return;
+    }
+
+    const file = queueFile();
+    if (file.exists) file.delete();
+
+    const dir = new Directory(Paths.document, UPLOAD_DIR);
+    if (dir.exists) dir.delete();
+  });
+}
+
 /** File/localStorage-backed queue. Survives app restarts and cache purges. */
 export class LocalReportQueue implements ReportQueue {
   list(): Promise<QueuedReport[]> {

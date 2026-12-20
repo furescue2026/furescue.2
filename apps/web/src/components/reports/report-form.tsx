@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Loader2,
   MapPin,
+  Maximize2,
   Minus,
   PawPrint,
   Plus,
@@ -15,7 +16,12 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { inferBarangay, MATI_BARANGAYS } from "@/lib/barangay-location";
+import { Select } from "@/components/ui/select";
+import {
+  barangayCenter,
+  inferBarangay,
+  MATI_BARANGAYS,
+} from "@/lib/barangay-location";
 import { breedsForSpecies } from "@/lib/breeds";
 
 import { ReportLocationMap } from "./report-location-map";
@@ -104,6 +110,7 @@ export function ReportForm({
   const [barangays, setBarangays] = useState<BarangayOption[]>(MATI_BARANGAYS);
   const [latitude, setLatitude] = useState("");
   const [longitude, setLongitude] = useState("");
+  const [mapExpanded, setMapExpanded] = useState(false);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [photos, setPhotos] = useState<UploadedMedia[]>([]);
@@ -131,6 +138,15 @@ export function ReportForm({
     };
   }, []);
 
+  useEffect(() => {
+    if (!mapExpanded) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMapExpanded(false);
+    };
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  }, [mapExpanded]);
+
   const descriptionReady = description.trim().length >= 10;
   const hasLocation =
     Number.isFinite(Number(latitude)) &&
@@ -155,6 +171,13 @@ export function ReportForm({
     setLatitude(nextLatitude.toFixed(6));
     setLongitude(nextLongitude.toFixed(6));
     setLocationError(null);
+  }
+
+  function selectBarangay(barangayId: string) {
+    const barangay = barangays.find((item) => String(item.id) === barangayId);
+    if (!barangay) return;
+    const center = barangayCenter(barangay.name);
+    if (center) setCoordinates(center.latitude, center.longitude);
   }
 
   function locate() {
@@ -331,23 +354,41 @@ export function ReportForm({
           label="Pin the location"
           hint="Tap the map or drag the pin to mark exactly where you saw the animal."
         >
-          <ReportLocationMap
-            latitude={latitude}
-            longitude={longitude}
-            onChange={setCoordinates}
-          />
+          <div className="relative">
+            <ReportLocationMap
+              latitude={latitude}
+              longitude={longitude}
+              onChange={setCoordinates}
+            />
+            <button
+              type="button"
+              aria-label="Open full-screen map"
+              onClick={() => setMapExpanded(true)}
+              className="absolute left-2 top-2 z-[1000] grid h-9 w-9 place-items-center rounded-lg border border-ink/10 bg-white/95 text-ink shadow-sm transition-colors hover:bg-white"
+            >
+              <Maximize2 className="h-4 w-4" strokeWidth={2} />
+            </button>
+          </div>
         </Field>
 
         <Field
           label="Barangay"
-          hint="Detected automatically from the pinned location — no need to pick one."
+          hint="Detected from the pin. Choose a barangay to move the pin to its center."
         >
-          <div className="flex h-10 items-center rounded-xl border border-ink/12 bg-ink/[0.02] px-3.5 text-[0.875rem] text-ink/70">
-            {detectedBarangay?.name ??
-              (hasLocation
+          <Select
+            name="barangayId"
+            options={barangays.map((barangay) => ({
+              value: String(barangay.id),
+              label: barangay.name,
+            }))}
+            value={detectedBarangay ? String(detectedBarangay.id) : ""}
+            placeholder={
+              hasLocation
                 ? "Detecting barangay…"
-                : "Pin a location to detect the barangay")}
-          </div>
+                : "Select barangay"
+            }
+            onChange={selectBarangay}
+          />
         </Field>
 
         <Field label="What did you see?">
@@ -567,6 +608,58 @@ export function ReportForm({
           />
         </Field>
       </div>
+
+      {mapExpanded && (
+        <div
+          className="fixed inset-0 z-[1200] flex items-center justify-center bg-ink/60 p-3 sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pin the report location"
+        >
+          <div className="flex h-[88dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between gap-3 border-b border-ink/10 px-4 py-3 sm:px-5">
+              <div className="min-w-0">
+                <p className="text-[0.8125rem] font-semibold text-ink">
+                  Pin the location
+                </p>
+                <p className="mt-0.5 truncate text-[0.75rem] text-ink/50">
+                  {hasLocation
+                    ? `${Number(latitude).toFixed(5)}, ${Number(longitude).toFixed(5)}`
+                    : "Waiting for your location"}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close full-screen map"
+                onClick={() => setMapExpanded(false)}
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-moss/[0.1] text-ink transition-colors hover:bg-moss/[0.18]"
+              >
+                <X className="h-4 w-4" strokeWidth={2.2} />
+              </button>
+            </div>
+            <div className="min-h-0 flex-1 p-3 sm:p-4">
+              <ReportLocationMap
+                latitude={latitude}
+                longitude={longitude}
+                onChange={setCoordinates}
+                className="h-full min-h-[300px] rounded-xl"
+              />
+            </div>
+            <div className="flex items-center justify-between gap-3 border-t border-ink/10 px-4 py-3 sm:px-5">
+              <p className="text-[0.75rem] leading-relaxed text-ink/50">
+                Tap the map or drag the pin, then close to keep it.
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => setMapExpanded(false)}
+              >
+                Use this location
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <aside className="scrollbar-on-hover space-y-4 xl:sticky xl:top-[96px] xl:max-h-[calc(100dvh-120px)] xl:overflow-y-auto xl:overscroll-contain xl:pr-1">
         <section className="rounded-2xl border border-ink/[0.07] bg-white p-5">

@@ -20,6 +20,8 @@ export interface MapMarkerInput {
   label?: string;
   /** Keep the tooltip open instead of showing it only on tap. */
   permanentLabel?: boolean;
+  /** Let the user drag the pin (or tap the map) to move it. */
+  draggable?: boolean;
 }
 
 export interface LeafletReportMapHandle {
@@ -54,6 +56,8 @@ interface LeafletReportMapProps {
   selectedId?: string | null;
   mode: MapMode;
   onSelect?: (id: string) => void;
+  /** Fired when a draggable pin is dragged or the map is tapped to move it. */
+  onMarkerMove?: (id: string, latitude: number, longitude: number) => void;
   onReady?: () => void;
   /** Asymmetric padding for overlaid chrome; keep symmetric for small previews. */
   fitPadding?: FitPadding;
@@ -82,6 +86,7 @@ export const LeafletReportMap = forwardRef<
     selectedId = null,
     mode,
     onSelect,
+    onMarkerMove,
     onReady,
     fitPadding = DEFAULT_FIT_PADDING,
     maxFitZoom = 16,
@@ -93,6 +98,7 @@ export const LeafletReportMap = forwardRef<
   const webRef = useRef<WebView<{}>>(null);
   const [ready, setReady] = useState(false);
   const lastSignature = useRef("");
+  const lastIds = useRef("");
   const { online } = useNetworkStatus();
   // Building the HTML embeds the bundled basemap, so keep it stable across
   // renders instead of rebuilding half a megabyte of data URIs.
@@ -122,8 +128,15 @@ export const LeafletReportMap = forwardRef<
     const signature = markers
       .map((marker) => `${marker.id}:${marker.latitude}:${marker.longitude}`)
       .join("|");
-    const fit = signature !== lastSignature.current;
+    const idsSignature = markers.map((marker) => marker.id).join("|");
+    const hasDraggable = markers.some((marker) => marker.draggable);
+    // A dragged pin updates its coordinates every drop; only refit when a new
+    // pin appears so the camera never jumps while the user is adjusting it.
+    const fit =
+      idsSignature !== lastIds.current ||
+      (!hasDraggable && signature !== lastSignature.current);
     lastSignature.current = signature;
+    lastIds.current = idsSignature;
 
     const payload = {
       mode,
@@ -138,6 +151,7 @@ export const LeafletReportMap = forwardRef<
         color: marker.color ?? "#5f7a6b",
         label: marker.label ?? "",
         permanentLabel: marker.permanentLabel ?? false,
+        draggable: marker.draggable ?? false,
       })),
     };
 
@@ -155,7 +169,12 @@ export const LeafletReportMap = forwardRef<
   }, [ready, online]);
 
   const handleMessage = (event: WebViewMessageEvent) => {
-    let message: { type?: string; id?: string };
+    let message: {
+      type?: string;
+      id?: string;
+      latitude?: number;
+      longitude?: number;
+    };
     try {
       message = JSON.parse(event.nativeEvent.data);
     } catch {
@@ -170,6 +189,15 @@ export const LeafletReportMap = forwardRef<
 
     if (message.type === "select" && message.id) {
       onSelect?.(message.id);
+    }
+
+    if (
+      message.type === "move" &&
+      message.id &&
+      typeof message.latitude === "number" &&
+      typeof message.longitude === "number"
+    ) {
+      onMarkerMove?.(message.id, message.latitude, message.longitude);
     }
   };
 
@@ -239,6 +267,7 @@ const MAP_HTML = (zoomControls: boolean) => `<!DOCTYPE html>
         var layer;
         var userLayer;
         var userDot = null;
+        var pinsById = {};
         var last = null;
 
         var heatCanvas = document.getElementById("heat");
@@ -376,13 +405,27 @@ const MAP_HTML = (zoomControls: boolean) => `<!DOCTYPE html>
             icon: icon,
             zIndexOffset: selected ? 1000 : 0,
             alt: marker.label || "",
+            draggable: !!marker.draggable,
           }).addTo(layer);
+          pinsById[marker.id] = pin;
 
           if (marker.label) {
             pin.bindTooltip(marker.label, {
               direction: "top",
               offset: [0, -10],
               permanent: !!marker.permanentLabel,
+            });
+          }
+
+          if (marker.draggable) {
+            pin.on("dragend", function () {
+              var position = pin.getLatLng();
+              post({
+                type: "move",
+                id: marker.id,
+                latitude: position.lat,
+                longitude: position.lng,
+              });
             });
           }
 
@@ -497,6 +540,7 @@ const MAP_HTML = (zoomControls: boolean) => `<!DOCTYPE html>
 
         function setData(data) {
           last = data;
+          pinsById = {};
           layer.clearLayers();
 
           if (data.mode === "heatmap") {
@@ -553,9 +597,31 @@ const MAP_HTML = (zoomControls: boolean) => `<!DOCTYPE html>
             heatPaused = false;
           });
 
+          // Pins mode: tapping the map moves a draggable pin to that spot.
           // Heat mode has no pins, so a tap selects the nearest case.
           map.on("click", function (event) {
-            if (!last || last.mode !== "heatmap") return;
+            if (!last) return;
+            if (last.mode === "pins") {
+              var movable = last.markers.filter(function (marker) {
+                return marker.draggable;
+              })[0];
+              if (!movable) return;
+              var pin = pinsById[movable.id];
+              if (pin) {
+                pin.setLatLng(event.latlng);
+              } else {
+                movable.lat = event.latlng.lat;
+                movable.lng = event.latlng.lng;
+              }
+              post({
+                type: "move",
+                id: movable.id,
+                latitude: event.latlng.lat,
+                longitude: event.latlng.lng,
+              });
+              return;
+            }
+            if (last.mode !== "heatmap") return;
             var nearestId = null;
             var nearestDistance = 30;
             for (var index = 0; index < last.markers.length; index += 1) {

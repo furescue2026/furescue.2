@@ -1,11 +1,12 @@
 import type { ErrorBoundaryProps } from "expo-router";
 import { useRouter, type Href } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
   Image,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -15,6 +16,7 @@ import {
   Text,
   TextInput,
   View,
+  type LayoutChangeEvent,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -29,6 +31,7 @@ import {
   PlayIcon,
 } from "@/components/icons";
 import { Brand, FontFamily } from "@/constants/theme";
+import { barangayCenter } from "@/domain/barangay-location";
 import { breedsForSpecies } from "@/domain/breeds";
 import type {
   ReportSpecies,
@@ -78,6 +81,7 @@ export default function NewReportScreen({
   const router = useRouter();
   const {
     coordinates,
+    setCoordinates,
     locating,
     locationError,
     retryLocation,
@@ -98,13 +102,17 @@ export default function NewReportScreen({
 
   const mapRef = useRef<LeafletReportMapHandle | null>(null);
   const fullMapRef = useRef<LeafletReportMapHandle | null>(null);
+  const scrollRef = useRef<ScrollView>(null);
+  const fieldY = useRef<Record<string, number>>({});
 
   const [mapExpanded, setMapExpanded] = useState(false);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [reportType, setReportType] = useState<ReportType>("stray");
   const [species, setSpecies] = useState<ReportSpecies>("dog");
   const [breed, setBreed] = useState("");
   const [speciesOpen, setSpeciesOpen] = useState(false);
   const [breedOpen, setBreedOpen] = useState(false);
+  const [barangayOpen, setBarangayOpen] = useState(false);
   const [breedQuery, setBreedQuery] = useState("");
   const [urgency, setUrgency] = useState<UrgencyLevel>("medium");
   const [description, setDescription] = useState("");
@@ -112,6 +120,32 @@ export default function NewReportScreen({
   const selectedBarangay = barangays.find(
     (item) => item.id === detectedBarangayId,
   );
+
+  useEffect(() => {
+    const show = Keyboard.addListener("keyboardDidShow", () =>
+      setKeyboardOpen(true),
+    );
+    const hide = Keyboard.addListener("keyboardDidHide", () =>
+      setKeyboardOpen(false),
+    );
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+
+  const rememberFieldY =
+    (key: string) => (event: LayoutChangeEvent) => {
+      fieldY.current[key] = event.nativeEvent.layout.y;
+    };
+
+  const revealField = (key: string) => {
+    setTimeout(() => {
+      const y = fieldY.current[key];
+      if (y === undefined) return;
+      scrollRef.current?.scrollTo({ y: Math.max(0, y - 24), animated: true });
+    }, 250);
+  };
 
   const selectedSpecies = SPECIES.find((item) => item.value === species);
   const breedOptions =
@@ -142,9 +176,28 @@ export default function NewReportScreen({
           color: Brand.clay,
           label: "Report pin",
           permanentLabel: true,
+          draggable: true,
         },
       ]
     : [];
+
+  const handlePinMove = (
+    id: string,
+    latitude: number,
+    longitude: number,
+  ) => {
+    if (id === "report") setCoordinates({ latitude, longitude });
+  };
+
+  const selectBarangay = (name: string) => {
+    const center = barangayCenter(name);
+    if (center) {
+      setCoordinates(center);
+      mapRef.current?.flyTo(center.latitude, center.longitude);
+      fullMapRef.current?.flyTo(center.latitude, center.longitude);
+    }
+    setBarangayOpen(false);
+  };
 
   const locateMe = async () => {
     if (locating) return;
@@ -272,9 +325,11 @@ export default function NewReportScreen({
           behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
           <ScrollView
+            ref={scrollRef}
             contentContainerStyle={[
               styles.content,
               embedded && styles.embeddedContent,
+              keyboardOpen && styles.keyboardContent,
             ]}
             keyboardShouldPersistTaps="handled"
           >
@@ -304,6 +359,7 @@ export default function NewReportScreen({
                   ref={mapRef}
                   markers={mapMarkers}
                   mode="pins"
+                  onMarkerMove={handlePinMove}
                   fitPadding={MAP_FIT_PADDING}
                   maxFitZoom={16}
                   style={StyleSheet.absoluteFill}
@@ -350,13 +406,21 @@ export default function NewReportScreen({
                 </Text>
               )}
               <Text style={styles.mapHint}>
-                The pin marks where this report will be sent. Tap the locate
-                button to center the map on you.
+                Tap the map or drag the pin to adjust the exact spot. The pin
+                marks where this report will be sent.
               </Text>
             </View>
 
             <Text style={styles.label}>Barangay</Text>
-            <View style={styles.select}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Select barangay"
+              onPress={() => setBarangayOpen(true)}
+              style={({ pressed }) => [
+                styles.select,
+                pressed && styles.pressed,
+              ]}
+            >
               <Text
                 style={[
                   styles.selectValue,
@@ -367,11 +431,13 @@ export default function NewReportScreen({
                   ? selectedBarangay.name
                   : locating || barangaysLoading
                     ? "Detecting barangay…"
-                    : "Barangay not detected"}
+                    : "Select barangay"}
               </Text>
-            </View>
+              <ChevronDownIcon size={16} color={Brand.ink55} />
+            </Pressable>
             <Text style={styles.helper}>
-              Detected automatically from the report location. Works offline.
+              Detected from the pin. Choose a barangay to move the pin to its
+              center.
             </Text>
 
             <Text style={styles.label}>What did you see?</Text>
@@ -446,6 +512,8 @@ export default function NewReportScreen({
             <TextInput
               value={description}
               onChangeText={setDescription}
+              onLayout={rememberFieldY("description")}
+              onFocus={() => revealField("description")}
               placeholder="Describe the animal and the situation (at least 10 characters)."
               placeholderTextColor={Brand.ink55}
               multiline
@@ -509,6 +577,8 @@ export default function NewReportScreen({
             <TextInput
               value={landmark}
               onChangeText={setLandmark}
+              onLayout={rememberFieldY("landmark")}
+              onFocus={() => revealField("landmark")}
               placeholder="e.g. near the barangay hall"
               placeholderTextColor={Brand.ink55}
               style={styles.input}
@@ -581,6 +651,7 @@ export default function NewReportScreen({
               ref={fullMapRef}
               markers={mapMarkers}
               mode="pins"
+              onMarkerMove={handlePinMove}
               fitPadding={MAP_FIT_PADDING}
               maxFitZoom={16}
               style={StyleSheet.absoluteFill}
@@ -601,11 +672,69 @@ export default function NewReportScreen({
 
           <View style={styles.fullFooter}>
             <Text style={styles.fullHint}>
-              This pin marks where the report will be sent. Tap the locate
-              button to center the map on you.
+              Tap the map or drag the pin to adjust the exact spot. The pin
+              marks where the report will be sent.
             </Text>
           </View>
         </SafeAreaView>
+      </Modal>
+
+      <Modal
+        visible={barangayOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setBarangayOpen(false)}
+      >
+        <View style={styles.modalRoot}>
+          <Pressable
+            style={styles.backdrop}
+            onPress={() => setBarangayOpen(false)}
+            accessibilityLabel="Close barangay picker"
+          />
+          <View style={styles.sheet}>
+            <View style={styles.sheetHandle} />
+            <View style={styles.sheetHeader}>
+              <Text style={styles.sheetTitle}>Select barangay</Text>
+              <Pressable
+                onPress={() => setBarangayOpen(false)}
+                hitSlop={10}
+                accessibilityRole="button"
+              >
+                <Text style={styles.sheetDone}>Done</Text>
+              </Pressable>
+            </View>
+            <FlatList
+              data={barangays}
+              keyExtractor={(item) => String(item.id)}
+              keyboardShouldPersistTaps="handled"
+              style={styles.sheetList}
+              ListEmptyComponent={
+                <Text style={styles.emptyText}>
+                  {barangaysLoading
+                    ? "Loading barangays…"
+                    : "No barangays available."}
+                </Text>
+              }
+              renderItem={({ item }) => {
+                const selected = detectedBarangayId === item.id;
+                return (
+                  <Pressable
+                    onPress={() => selectBarangay(item.name)}
+                    style={({ pressed }) => [
+                      styles.optionRow,
+                      pressed && styles.optionPressed,
+                    ]}
+                  >
+                    <Text style={styles.optionText}>{item.name}</Text>
+                    {selected ? (
+                      <CheckIcon size={16} color={Brand.clay} />
+                    ) : null}
+                  </Pressable>
+                );
+              }}
+            />
+          </View>
+        </View>
       </Modal>
 
       <Modal
@@ -788,6 +917,10 @@ const styles = StyleSheet.create({
   embeddedContent: {
     // Leave room for the floating tab bar so the submit button stays reachable.
     paddingBottom: 124,
+  },
+  keyboardContent: {
+    // Extra scroll room so the focused field can sit above the keyboard.
+    paddingBottom: 320,
   },
   head: {
     flexDirection: "row",
