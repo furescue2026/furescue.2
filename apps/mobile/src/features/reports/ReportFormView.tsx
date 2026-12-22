@@ -108,6 +108,7 @@ export function ReportFormView() {
     descriptionReady &&
     breedReady &&
     phoneReady &&
+    photos.length > 0 &&
     !submitting;
   const remainingPhotos = MAX_REPORT_PHOTOS - photos.length;
 
@@ -477,10 +478,10 @@ export function ReportFormView() {
               </Text>
             </Field>
 
-            <Field label="Photos (optional)">
+            <Field label="Photos (required)">
               <Text style={styles.photoHint}>
-                Add up to {MAX_REPORT_PHOTOS} photos so responders know what to
-                expect.
+                Add at least 1 and up to {MAX_REPORT_PHOTOS} photos so
+                responders know what to expect.
               </Text>
               <View style={styles.photoGrid}>
                 {photos.map((photo) => (

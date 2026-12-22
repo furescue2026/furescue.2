@@ -13,12 +13,12 @@ import { broadcastAdminChange } from "@/lib/admin/realtime-broadcast";
 const RANGES: AnalyticsRange[] = ["7d", "30d", "90d", "12m", "all"];
 const SPECIES: AnalyticsSpeciesFilter[] = ["all", "dog", "cat", "unknown"];
 const KINDS = [
+  "all",
   "adoption_trends",
   "rescue_efficiency",
   "geographic_distribution",
   "health_summary",
 ] as const;
-const FORMATS = ["pdf", "xlsx", "csv"] as const;
 
 export async function GET(request: Request) {
   const auth = await requireAdminActor();
@@ -61,8 +61,8 @@ export async function POST(request: Request) {
   if (!KINDS.includes(body.kind as (typeof KINDS)[number])) {
     return validationError("Choose a valid report kind");
   }
-  if (!FORMATS.includes(body.format as (typeof FORMATS)[number])) {
-    return validationError("Choose a valid report format");
+  if (body.format !== "pdf") {
+    return validationError("Generated reports are available as PDF only");
   }
   const from = body.from ? new Date(body.from) : null;
   const to = body.to ? new Date(body.to) : null;

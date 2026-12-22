@@ -285,6 +285,29 @@ input[type="range"].ledger-range::-moz-range-thumb {
   background-color: rgba(16, 36, 26, 0.45);
 }
 
+/* Scrollbar that stays visible even when the card is not hovered. */
+.scrollbar-visible {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(16, 36, 26, 0.28) transparent;
+}
+.scrollbar-visible::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.scrollbar-visible::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 6px 0;
+}
+.scrollbar-visible::-webkit-scrollbar-thumb {
+  background-color: rgba(16, 36, 26, 0.28);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+.scrollbar-visible::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(16, 36, 26, 0.45);
+}
+
 /* Report detail dialog --------------------------------------------------- */
 .dialog-overlay {
   animation: dialog-fade 180ms ease-out both;

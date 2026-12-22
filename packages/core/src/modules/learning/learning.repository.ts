@@ -59,6 +59,23 @@ export class LearningRepository {
       },
     });
   }
+
+  completedResidentProgress() {
+    return this.db.userLearningProgress.findMany({
+      where: {
+        status: "completed",
+        user: {
+          deletedAt: null,
+          role: { roleName: "community_user" },
+        },
+      },
+      select: {
+        userId: true,
+        lessonId: true,
+        lesson: { select: { moduleId: true } },
+      },
+    });
+  }
 }
 
 export const learningRepository = new LearningRepository();

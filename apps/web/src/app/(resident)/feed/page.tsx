@@ -60,12 +60,15 @@ function formatDate(date: Date) {
   }).format(date);
 }
 
-async function getFeedPosts() {
+async function getFeedPosts(userId: string) {
   return prisma.animal.findMany({
     where: {
       deletedAt: null,
       originType: "community_post",
-      listingStatus: "published",
+      OR: [
+        { listingStatus: "published" },
+        { listingStatus: "pending_review", postedByUserId: userId },
+      ],
     },
     orderBy: { createdAt: "desc" },
     take: 20,
@@ -75,6 +78,7 @@ async function getFeedPosts() {
       name: true,
       species: true,
       breedType: true,
+      listingStatus: true,
       sex: true,
       estimatedAgeMonths: true,
       size: true,
@@ -117,7 +121,7 @@ export default async function FeedPage() {
   const { user, stats } = overview;
 
   const [posts, adoptablePets, chats, adoptable] = await Promise.all([
-    getFeedPosts(),
+    getFeedPosts(user.id),
     getAdoptablePets(),
     getRecentChats(overview.actor, user.id),
     getResidentAdoptableAnimals(overview.actor),
@@ -208,9 +212,15 @@ export default async function FeedPage() {
                           </span>
                         </p>
                       </div>
-                      <Badge tone="info" surface="light" className="shrink-0">
-                        For adoption
-                      </Badge>
+                      {post.listingStatus === "pending_review" ? (
+                        <Badge tone="pending" surface="light" className="shrink-0">
+                          Pending review
+                        </Badge>
+                      ) : (
+                        <Badge tone="info" surface="light" className="shrink-0">
+                          For adoption
+                        </Badge>
+                      )}
                     </header>
 
                     {post.description && (
@@ -277,7 +287,9 @@ export default async function FeedPage() {
 
                     <footer className="flex items-center justify-between gap-3 border-t border-ink/[0.06] px-4 py-2.5">
                       <span className="text-[0.75rem] text-ink/40">
-                        Posted by the community and reviewed by FuRescue
+                        {post.listingStatus === "pending_review"
+                          ? "Only you can see this until FuRescue approves it."
+                          : "Posted by the community and reviewed by FuRescue"}
                       </span>
                       {post.postedBy && post.postedBy.id !== user.id && (
                         <MessageButton

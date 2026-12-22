@@ -22,7 +22,7 @@ export interface QueuedReport {
   attemptCount: number;
   lastError: string | null;
   draft: QueuedReportDraft;
-  /** Local, persistent copies of the photos/videos picked on the device. */
+  /** Local, persistent copies of the photos picked on the device. */
   photos: ReportPhotoUpload[];
 }
 

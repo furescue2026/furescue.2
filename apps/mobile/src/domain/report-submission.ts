@@ -40,15 +40,8 @@ export type UrgencyLevel = (typeof URGENCY_LEVELS)[number];
 
 export const MAX_REPORT_PHOTOS = 4;
 
-/** A report attachment is either a still image or a short video. */
-export type ReportMediaType = "photo" | "video";
-
-const VIDEO_URL_PATTERN = /\.(mp4|m4v|mov|webm)(?:[?#]|$)/i;
-
-/** Classifies an uploaded media URL by its stored file extension. */
-export function reportMediaTypeFromUrl(url: string): ReportMediaType {
-  return VIDEO_URL_PATTERN.test(url) ? "video" : "photo";
-}
+/** Report attachments are photos only. */
+export type ReportMediaType = "photo";
 
 export interface Coordinates {
   latitude: number;

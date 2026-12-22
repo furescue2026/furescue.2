@@ -34,7 +34,7 @@ function lessonDto(lesson: ModuleRow["lessons"][number]): LearningLessonDto {
   };
 }
 
-function moduleDto(row: ModuleRow): LearningModuleDto {
+function moduleDto(row: ModuleRow, completedCount = 0): LearningModuleDto {
   return {
     id: row.id,
     title: row.title,
@@ -42,10 +42,53 @@ function moduleDto(row: ModuleRow): LearningModuleDto {
     description: row.description,
     coverImageUrl: row.coverImageUrl,
     isPublished: row.isPublished,
+    completedCount,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     lessons: row.lessons.map(lessonDto),
   };
+}
+
+type CompletedProgressRow = {
+  userId: string;
+  lessonId: number;
+  lesson: { moduleId: number };
+};
+
+/** Residents who completed every lesson of each module, keyed by module id. */
+function completionCountsByModule(
+  progress: CompletedProgressRow[],
+  modules: Array<{ id: number; lessons: unknown[] }>,
+): Map<number, number> {
+  const byModule = new Map<number, Map<string, Set<number>>>();
+  for (const row of progress) {
+    const moduleId = row.lesson.moduleId;
+    let users = byModule.get(moduleId);
+    if (!users) {
+      users = new Map();
+      byModule.set(moduleId, users);
+    }
+    let lessons = users.get(row.userId);
+    if (!lessons) {
+      lessons = new Set();
+      users.set(row.userId, lessons);
+    }
+    lessons.add(row.lessonId);
+  }
+
+  const counts = new Map<number, number>();
+  for (const module of modules) {
+    const users = byModule.get(module.id);
+    const lessonCount = module.lessons.length;
+    let completed = 0;
+    if (users && lessonCount > 0) {
+      for (const lessons of users.values()) {
+        if (lessons.size >= lessonCount) completed += 1;
+      }
+    }
+    counts.set(module.id, completed);
+  }
+  return counts;
 }
 
 function sumMinutes(lessons: Array<{ durationMinutes: number | null }>): number {
@@ -73,15 +116,23 @@ export class LearningService {
 
   async listModules(actor?: Actor): Promise<LearningModuleDto[]> {
     requireRole(actor, "admin");
-    const modules = await this.repo.listModules();
-    return modules.map((module) => moduleDto(module));
+    const [modules, progress] = await Promise.all([
+      this.repo.listModules(),
+      this.repo.completedResidentProgress(),
+    ]);
+    const counts = completionCountsByModule(progress, modules);
+    return modules.map((module) => moduleDto(module, counts.get(module.id) ?? 0));
   }
 
   async getModule(id: number, actor?: Actor): Promise<LearningModuleDto> {
     requireRole(actor, "admin");
-    const row = await this.repo.findModule(id);
+    const [row, progress] = await Promise.all([
+      this.repo.findModule(id),
+      this.repo.completedResidentProgress(),
+    ]);
     if (!row) throw new NotFoundError("Course");
-    return moduleDto(row);
+    const counts = completionCountsByModule(progress, [row]);
+    return moduleDto(row, counts.get(row.id) ?? 0);
   }
 
   async saveModule(input: SaveModuleInput, actor?: Actor): Promise<LearningModuleDto> {

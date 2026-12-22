@@ -28,7 +28,6 @@ import {
   CloseIcon,
   ExpandIcon,
   PawIcon,
-  PlayIcon,
 } from "@/components/icons";
 import { Brand, FontFamily } from "@/constants/theme";
 import { barangayCenter } from "@/domain/barangay-location";
@@ -38,7 +37,7 @@ import type {
   ReportType,
   UrgencyLevel,
 } from "@/domain/report-submission";
-import { MAX_REPORT_PHOTOS, reportMediaTypeFromUrl } from "@/domain/report-submission";
+import { MAX_REPORT_PHOTOS } from "@/domain/report-submission";
 import {
   LeafletReportMap,
   type LeafletReportMapHandle,
@@ -163,6 +162,7 @@ export default function NewReportScreen({
     detectedBarangayId != null &&
     (species === "unknown" || breed.trim().length > 0) &&
     description.trim().length >= 10 &&
+    photos.length > 0 &&
     !submitting;
 
   const remainingPhotos = MAX_REPORT_PHOTOS - photos.length;
@@ -238,7 +238,7 @@ export default function NewReportScreen({
     if (!permission.granted) return;
 
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images", "videos"],
+      mediaTypes: ["images"],
       allowsMultipleSelection: true,
       selectionLimit: remainingPhotos,
       quality: 0.8,
@@ -342,8 +342,8 @@ export default function NewReportScreen({
 
             <Text style={styles.title}>Report an animal</Text>
             <Text style={styles.intro}>
-              Share what you saw and where. Photos and videos help the City Vet
-              team respond faster.
+              Share what you saw and where. Photos help the City Vet team
+              respond faster.
             </Text>
 
             <View style={styles.card}>
@@ -521,27 +521,20 @@ export default function NewReportScreen({
               style={styles.input}
             />
 
-            <Text style={styles.label}>Photos & videos (optional)</Text>
+            <Text style={styles.label}>Photos (required)</Text>
             <Text style={styles.photoHint}>
-              Add up to {MAX_REPORT_PHOTOS} photos or videos so responders know
-              what to expect.
+              Add at least 1 and up to {MAX_REPORT_PHOTOS} photos so responders
+              know what to expect.
             </Text>
             <View style={styles.photoGrid}>
               {photos.map((photo) => {
                 const url = photo.uri;
-                const isVideo = reportMediaTypeFromUrl(url) === "video";
                 return (
                   <View key={url} style={styles.photoTile}>
-                    {isVideo ? (
-                      <View style={styles.videoTile}>
-                        <PlayIcon size={22} color={Brand.paper} />
-                      </View>
-                    ) : (
-                      <Image source={{ uri: url }} style={styles.photoImage} />
-                    )}
+                    <Image source={{ uri: url }} style={styles.photoImage} />
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel="Remove attachment"
+                      accessibilityLabel="Remove photo"
                       onPress={() => removePhoto(url)}
                       style={({ pressed }) => [
                         styles.photoRemove,
@@ -557,7 +550,7 @@ export default function NewReportScreen({
               {remainingPhotos > 0 ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Add photos or videos"
+                  accessibilityLabel="Add photos"
                   onPress={() => void handlePickPhotos()}
                   style={({ pressed }) => [
                     styles.photoAdd,
@@ -570,7 +563,7 @@ export default function NewReportScreen({
               ) : null}
             </View>
             <Text style={styles.helper}>
-              {photos.length} of {MAX_REPORT_PHOTOS} attachments
+              {photos.length} of {MAX_REPORT_PHOTOS} photos
             </Text>
 
             <Text style={styles.label}>Nearby landmark (optional)</Text>
@@ -1148,13 +1141,6 @@ const styles = StyleSheet.create({
     backgroundColor: Brand.paper,
   },
   photoImage: { width: "100%", height: "100%" },
-  videoTile: {
-    width: "100%",
-    height: "100%",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(16,36,26,0.82)",
-  },
   photoRemove: {
     position: "absolute",
     top: 4,

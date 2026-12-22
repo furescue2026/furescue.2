@@ -54,6 +54,8 @@ export interface LearningModuleDto {
   description: string | null;
   coverImageUrl: string | null;
   isPublished: boolean;
+  /** Residents who have completed every lesson in this course. */
+  completedCount: number;
   createdAt: string;
   updatedAt: string;
   lessons: LearningLessonDto[];

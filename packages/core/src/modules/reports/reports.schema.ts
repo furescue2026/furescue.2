@@ -13,7 +13,7 @@ export const reportStatusValues = [
   "rejected",
   "closed",
 ] as const;
-export const mediaTypeValues = ["photo", "video"] as const;
+export const mediaTypeValues = ["photo"] as const;
 
 const latitude = z.coerce.number().min(-90).max(90);
 const longitude = z.coerce.number().min(-180).max(180);
@@ -43,8 +43,8 @@ export const createReportSchema = z.object({
         fileSizeKb: z.coerce.number().int().positive().optional(),
       }),
     )
-    .max(10)
-    .optional(),
+    .min(1, "Attach at least one photo")
+    .max(10),
 });
 
 export const listReportsSchema = z.object({

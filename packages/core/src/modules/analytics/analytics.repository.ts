@@ -155,6 +155,29 @@ export class AnalyticsRepository {
   createGeneratedReport(data: Prisma.GeneratedReportUncheckedCreateInput) {
     return this.db.generatedReport.create({ data });
   }
+
+  findGeneratedReportById(id: string) {
+    return this.db.generatedReport.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        reportKind: true,
+        dateFrom: true,
+        dateTo: true,
+        format: true,
+        fileUrl: true,
+        createdAt: true,
+        author: { select: { firstName: true, lastName: true } },
+      },
+    });
+  }
+
+  updateGeneratedReportFileUrl(id: string, fileUrl: string) {
+    return this.db.generatedReport.update({
+      where: { id },
+      data: { fileUrl },
+    });
+  }
 }
 
 export const analyticsRepository = new AnalyticsRepository();

@@ -11,7 +11,6 @@ import type {
   ReportPhotoUpload,
   ReportMedia,
 } from "@/domain/report-submission";
-import { reportMediaTypeFromUrl } from "@/domain/report-submission";
 import type { SessionStorage } from "@/domain/ports";
 
 import { ApiError } from "./http";
@@ -110,7 +109,7 @@ export class ReportSyncCoordinator implements OfflineReportSync {
         for (const photo of report.photos) {
           const fileUrl = await this.gateway.uploadPhoto(photo);
           media.push({
-            mediaType: reportMediaTypeFromUrl(photo.uri),
+            mediaType: "photo",
             fileUrl,
           });
         }

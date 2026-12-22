@@ -1,5 +1,7 @@
+import { NotFoundError } from "../../shared/errors.ts";
 import type { Actor } from "../../shared/types.ts";
 import { requireRole } from "../../shared/authz.ts";
+import { renderAnalyticsReportPdf } from "./analytics-report-pdf.ts";
 import {
   analyticsRepository,
   type AnalyticsRepository,
@@ -121,6 +123,10 @@ function delta(current: number, previous: number): AnalyticsDelta {
 
 function nameOf(person: { firstName: string; lastName: string }): string {
   return `${person.firstName} ${person.lastName}`.trim();
+}
+
+function formatDateOnly(date: Date): string {
+  return date.toISOString().slice(0, 10);
 }
 
 function slicesFromCounts(counts: Record<string, number>, labels: Record<string, string>): AnalyticsSlice[] {
@@ -588,16 +594,18 @@ export class AnalyticsService {
     requireRole(actor, "admin");
 
     const { from, to } = resolveRange(input.range);
-    const species = input.species ?? "all";
     const filters: AnalyticsFilters = {
       range: input.range,
       from,
       to,
       barangayId: input.barangayId,
-      species,
+      species: input.species ?? "all",
     };
+    return this.buildDashboard(filters);
+  }
 
-    const previous = previousRange(from, to);
+  private async buildDashboard(filters: AnalyticsFilters): Promise<AnalyticsDashboardDto> {
+    const previous = previousRange(filters.from, filters.to);
     const previousFilters: AnalyticsFilters = { ...filters, from: previous.from, to: previous.to };
 
     const [current, prior, barangays, generated] = await Promise.all([
@@ -612,11 +620,11 @@ export class AnalyticsService {
 
     return {
       filters: {
-        range: input.range,
-        from: from.toISOString(),
-        to: to.toISOString(),
-        barangayId: input.barangayId ?? null,
-        species,
+        range: filters.range,
+        from: filters.from.toISOString(),
+        to: filters.to.toISOString(),
+        barangayId: filters.barangayId ?? null,
+        species: filters.species,
       },
       overview: {
         ...overview,
@@ -646,9 +654,11 @@ export class AnalyticsService {
       reportKind: input.kind,
       dateFrom: input.from,
       dateTo: input.to,
-      format: input.format,
+      format: "pdf",
       generatedBy: admin.userId,
     });
+    const fileUrl = `/api/admin/analytics/reports/${row.id}/download`;
+    await this.repo.updateGeneratedReportFileUrl(row.id, fileUrl);
     return {
       id: row.id,
       kind: row.reportKind,
@@ -656,9 +666,40 @@ export class AnalyticsService {
       dateTo: row.dateTo.toISOString(),
       format: row.format,
       generatedBy: null,
-      fileUrl: row.fileUrl,
+      fileUrl,
       createdAt: row.createdAt.toISOString(),
     };
+  }
+
+  async generateReportPdf(
+    id: string,
+    actor?: Actor,
+  ): Promise<{ filename: string; content: Uint8Array }> {
+    requireRole(actor, "admin");
+    const row = await this.repo.findGeneratedReportById(id);
+    if (!row) throw new NotFoundError("Generated report not found");
+
+    const from = new Date(row.dateFrom);
+    from.setHours(0, 0, 0, 0);
+    const to = new Date(row.dateTo);
+    to.setHours(23, 59, 59, 999);
+
+    const dashboard = await this.buildDashboard({
+      range: "all",
+      from,
+      to,
+      species: "all",
+    });
+    const content = renderAnalyticsReportPdf({
+      kind: row.reportKind,
+      from,
+      to,
+      generatedBy: row.author ? nameOf(row.author) : null,
+      generatedAt: row.createdAt,
+      dashboard,
+    });
+    const filename = `furescue-${row.reportKind.replace(/_/g, "-")}-${formatDateOnly(from)}-to-${formatDateOnly(to)}.pdf`;
+    return { filename, content };
   }
 
   async exportCsv(

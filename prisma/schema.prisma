@@ -298,6 +298,7 @@ enum AnalyticsSpecies {
 }
 
 enum GeneratedReportKind {
+  all
   adoption_trends
   rescue_efficiency
   geographic_distribution

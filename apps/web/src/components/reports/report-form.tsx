@@ -78,7 +78,7 @@ const MAX_MEDIA = 4;
 
 interface UploadedMedia {
   url: string;
-  mediaType: "photo" | "video";
+  mediaType: "photo";
 }
 
 interface CreatedReport {
@@ -164,6 +164,7 @@ export function ReportForm({
     breedReady &&
     phoneReady &&
     hasLocation &&
+    photos.length > 0 &&
     !submitting &&
     !uploading;
 
@@ -219,6 +220,9 @@ export function ReportForm({
 
     try {
       for (const file of Array.from(fileList).slice(0, remaining)) {
+        if (!file.type.startsWith("image/")) {
+          throw new Error("Only image files can be attached to a report.");
+        }
         const form = new FormData();
         form.append("file", file);
         const response = await fetch("/api/community/uploads", {
@@ -229,10 +233,9 @@ export function ReportForm({
         if (!response.ok || !json?.ok) {
           throw new Error(json?.error?.message ?? "Could not upload that file");
         }
-        const mediaType = file.type.startsWith("video/") ? "video" : "photo";
         setPhotos((current) => [
           ...current,
-          { url: json.data.url as string, mediaType },
+          { url: json.data.url as string, mediaType: "photo" },
         ]);
       }
     } catch (cause) {
@@ -254,6 +257,10 @@ export function ReportForm({
     }
     if (!hasLocation) {
       setError("We need a location before sending the report.");
+      return;
+    }
+    if (photos.length === 0) {
+      setError("Add at least one photo of the animal.");
       return;
     }
 
@@ -516,8 +523,8 @@ export function ReportForm({
         </Field>
 
         <Field
-          label="Photos & videos (optional)"
-          hint={`Add up to ${MAX_MEDIA} photos or videos so responders know what to expect.`}
+          label="Photos (required)"
+          hint={`Add at least 1 and up to ${MAX_MEDIA} photos so responders know what to expect.`}
         >
           <div className="flex flex-wrap gap-2.5">
             {photos.map((item) => (
@@ -525,24 +532,15 @@ export function ReportForm({
                 key={item.url}
                 className="relative h-20 w-20 overflow-hidden rounded-xl border border-ink/10 bg-ink/[0.04]"
               >
-                {item.mediaType === "video" ? (
-                  <video
-                    src={item.url}
-                    muted
-                    playsInline
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={item.url}
-                    alt=""
-                    className="h-full w-full object-cover"
-                  />
-                )}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={item.url}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
                 <button
                   type="button"
-                  aria-label="Remove attachment"
+                  aria-label="Remove photo"
                   onClick={() =>
                     setPhotos((current) =>
                       current.filter((media) => media.url !== item.url),
@@ -567,7 +565,7 @@ export function ReportForm({
                 )}
                 <input
                   type="file"
-                  accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"
+                  accept="image/jpeg,image/png,image/webp"
                   multiple
                   className="sr-only"
                   disabled={uploading}
@@ -580,7 +578,7 @@ export function ReportForm({
             )}
           </div>
           <p className="mt-1 text-[0.75rem] text-ink/40">
-            {photos.length} of {MAX_MEDIA} attachments
+            {photos.length} of {MAX_MEDIA} photos
           </p>
         </Field>
 

@@ -16,7 +16,7 @@ import type {
   QueuedReport,
   ReportSubmitResult,
 } from "@/domain/report-offline";
-import { MAX_REPORT_PHOTOS, reportMediaTypeFromUrl } from "@/domain/report-submission";
+import { MAX_REPORT_PHOTOS } from "@/domain/report-submission";
 import type {
   Coordinates,
   CreatedReport,
@@ -203,6 +203,10 @@ export function useReportViewModel(
         setError("We need your location before sending the report.");
         return null;
       }
+      if (photos.length === 0) {
+        setError("Add at least one photo of the animal before sending the report.");
+        return null;
+      }
 
       setSubmitting(true);
       setError(null);
@@ -224,7 +228,7 @@ export function useReportViewModel(
         for (const photo of photos) {
           const fileUrl = await data.uploadPhoto(photo);
           media.push({
-            mediaType: reportMediaTypeFromUrl(photo.uri),
+            mediaType: "photo",
             fileUrl,
           });
         }

@@ -66,4 +66,18 @@ export class HttpLearningGateway implements LearningDataSource {
         .sort((a, b) => a.sortOrder - b.sortOrder),
     };
   }
+
+  async completeLesson(moduleId: number, lessonId: number): Promise<void> {
+    const token = (await this.session.read())?.token;
+
+    await requestJson<{ lessonId: number; status: string }>(
+      `/api/learning/modules/${moduleId}/lessons/${lessonId}/complete`,
+      {
+        method: "POST",
+        token,
+        networkMessage: "Can't reach FuRescue. Check your connection.",
+        fallbackMessage: "Couldn't save your progress.",
+      },
+    );
+  }
 }

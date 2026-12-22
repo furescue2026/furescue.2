@@ -7,4 +7,5 @@ import type {
 export interface LearningDataSource {
   loadModules(): Promise<LearningModuleSummary[]>;
   loadModule(id: number): Promise<LearningModule>;
+  completeLesson(moduleId: number, lessonId: number): Promise<void>;
 }

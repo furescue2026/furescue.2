@@ -176,7 +176,11 @@ function ModuleCard({
           <Text style={styles.cardMeta}>
             {lessonMeta(module.lessonCount, module.totalMinutes)}
           </Text>
-          <Text style={styles.openLabel}>Open course →</Text>
+          {module.progress?.completed ? (
+            <Text style={styles.completedLabel}>✓ Completed</Text>
+          ) : (
+            <Text style={styles.openLabel}>Open course →</Text>
+          )}
         </View>
       </View>
     </Pressable>
@@ -310,6 +314,11 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.medium,
     fontSize: 11,
     color: Brand.clay,
+  },
+  completedLabel: {
+    fontFamily: FontFamily.medium,
+    fontSize: 11,
+    color: Brand.moss,
   },
   skeletonCard: {
     borderRadius: 22,

@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 
 import { Brand, FontFamily } from "@/constants/theme";
 import type { QueuedReport } from "@/domain/report-offline";
@@ -59,6 +59,13 @@ export function QueuedReportsSection({ reports }: { reports: QueuedReport[] }) {
             </View>
 
             <View style={styles.body}>
+              {report.photos[0]?.uri ? (
+                <Image
+                  source={{ uri: report.photos[0].uri }}
+                  style={styles.reportPhoto}
+                  resizeMode="cover"
+                />
+              ) : null}
               <Text style={styles.description} numberOfLines={2}>
                 {report.draft.description}
               </Text>
@@ -180,6 +187,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 13,
     paddingBottom: 14,
+  },
+  reportPhoto: {
+    width: "100%",
+    height: 150,
+    borderRadius: 14,
+    marginBottom: 10,
+    backgroundColor: Brand.sand,
   },
   description: {
     fontFamily: FontFamily.semibold,

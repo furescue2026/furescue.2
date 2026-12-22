@@ -314,6 +314,7 @@ export type AnalyticsSpecies = (typeof AnalyticsSpecies)[keyof typeof AnalyticsS
 
 
 export const GeneratedReportKind = {
+  all: 'all',
   adoption_trends: 'adoption_trends',
   rescue_efficiency: 'rescue_efficiency',
   geographic_distribution: 'geographic_distribution',

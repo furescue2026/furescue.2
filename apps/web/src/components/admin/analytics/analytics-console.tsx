@@ -3,6 +3,7 @@
 import {
   Clock,
   Download,
+  Eye,
   FileText,
   FileWarning,
   HeartHandshake,
@@ -15,6 +16,7 @@ import { useMemo, useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Pagination } from "@/components/ui/pagination";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select } from "@/components/ui/select";
 import { StatCard, type StatTone } from "@/components/ui/stat-card";
 import { useToast } from "@/components/ui/toast";
@@ -50,7 +52,6 @@ const SPECIES_OPTIONS: Array<{ value: AnalyticsSpeciesFilter; label: string }> =
   { value: "unknown", label: "Unknown" },
 ];
 
-type ExportTab = "adoptions" | "rescues" | "geography";
 
 /** Converts cumulative funnel counts into exclusive stage counts for a donut. */
 function stageMix(slices: AnalyticsSlice[]): AnalyticsSlice[] {
@@ -84,10 +85,9 @@ function deltaTone(delta: AnalyticsDelta): "up" | "down" | "flat" {
 export function AnalyticsConsole({ data }: { data: AnalyticsDashboardDto }) {
   const router = useRouter();
   const toast = useToast();
-  const [pending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
   const [generating, setGenerating] = useState(false);
-  const [reportKind, setReportKind] = useState("adoption_trends");
-  const [reportFormat, setReportFormat] = useState("csv");
+  const [reportKind, setReportKind] = useState("all");
   const [page, setPage] = useState(1);
 
   function applyFilters(patch: {
@@ -110,25 +110,26 @@ export function AnalyticsConsole({ data }: { data: AnalyticsDashboardDto }) {
 
   async function generateReport() {
     setGenerating(true);
+    const pendingToast = toast.loading("Generating PDF report…");
     try {
       const response = await fetch("/api/admin/analytics/reports", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           kind: reportKind,
-          format: reportFormat,
+          format: "pdf",
           from: data.filters.from,
           to: data.filters.to,
         }),
       });
       const body = await response.json().catch(() => null);
       if (!response.ok || !body?.ok) throw new Error();
-      toast.success("Report generated", {
-        description: "It is now listed in Generated reports.",
+      pendingToast.success("PDF report generated", {
+        description: "View or download it from Generated reports above.",
       });
       startTransition(() => router.refresh());
     } catch {
-      toast.error("Couldn't generate this report", {
+      pendingToast.error("Couldn't generate this report", {
         description: "Nothing was saved. Please try again.",
       });
     } finally {
@@ -148,13 +149,9 @@ export function AnalyticsConsole({ data }: { data: AnalyticsDashboardDto }) {
             geographic distribution of cases.
           </p>
         </div>
-        <span className="inline-flex h-9 items-center gap-2 rounded-lg border border-ink/10 bg-white px-3 text-[0.75rem] font-medium text-ink/55">
-          <Clock className="h-3.5 w-3.5 text-ink/35" strokeWidth={1.8} />
-          {pending ? "Updating…" : "Live from operations data"}
-        </span>
       </div>
 
-      <section className="min-w-0 overflow-hidden rounded-xl border border-ink/[0.08] bg-white p-3 shadow-[0_1px_2px_rgba(20,30,25,0.04)]">
+      <section className="relative z-20 min-w-0 rounded-xl border border-ink/[0.08] bg-white p-3 shadow-[0_1px_2px_rgba(20,30,25,0.04)]">
         <div className="flex flex-wrap items-center gap-2">
           <div
             role="group"
@@ -201,32 +198,6 @@ export function AnalyticsConsole({ data }: { data: AnalyticsDashboardDto }) {
             size="compact"
             className="w-36"
           />
-
-          <div className="ml-auto flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1.5 pr-1 text-[0.75rem] font-medium text-ink/40">
-              <Download className="h-3.5 w-3.5" strokeWidth={1.8} />
-              Export
-            </span>
-            {(
-              [
-                { tab: "adoptions", label: "Adoptions" },
-                { tab: "rescues", label: "Rescues" },
-                { tab: "geography", label: "Geography" },
-              ] as Array<{ tab: ExportTab; label: string }>
-            ).map((option) => (
-              <a
-                key={option.tab}
-                href={`/api/admin/analytics/export?tab=${option.tab}&range=${
-                  data.filters.range
-                }${data.filters.barangayId ? `&barangay=${data.filters.barangayId}` : ""}${
-                  data.filters.species !== "all" ? `&species=${data.filters.species}` : ""
-                }`}
-                className="inline-flex h-8 items-center rounded-lg border border-ink/12 bg-white px-2.5 text-[0.75rem] font-medium text-ink/60 transition-colors hover:border-ink/25 hover:text-ink"
-              >
-                {option.label}
-              </a>
-            ))}
-          </div>
         </div>
       </section>
 
@@ -286,6 +257,18 @@ export function AnalyticsConsole({ data }: { data: AnalyticsDashboardDto }) {
       </div>
 
       <SectionHeading
+        title="Generated reports"
+        caption="Save this range to the city vet archive"
+      />
+      <ReportsTab
+        data={data}
+        kind={reportKind}
+        onKindChange={setReportKind}
+        generating={generating}
+        onGenerate={generateReport}
+      />
+
+      <SectionHeading
         title="Overview"
         caption="Reports and adoptions at a glance for the selected range"
       />
@@ -299,7 +282,7 @@ export function AnalyticsConsole({ data }: { data: AnalyticsDashboardDto }) {
 
       <SectionHeading
         title="Rescue efficiency"
-        caption="Pipeline, stage durations, throughput, and rescuer workload"
+        caption="Pipeline, stage durations, outcomes, and rescuer workload"
       />
       <RescuesTab data={data} />
 
@@ -308,20 +291,6 @@ export function AnalyticsConsole({ data }: { data: AnalyticsDashboardDto }) {
         caption="Case volume, outcomes, and coverage by barangay"
       />
       <GeographyTab data={data} page={page} onPageChange={setPage} />
-
-      <SectionHeading
-        title="Generated reports"
-        caption="Save this range to the city vet archive"
-      />
-      <ReportsTab
-        data={data}
-        kind={reportKind}
-        format={reportFormat}
-        onKindChange={setReportKind}
-        onFormatChange={setReportFormat}
-        generating={generating}
-        onGenerate={generateReport}
-      />
     </div>
   );
 }
@@ -516,7 +485,6 @@ function RescuesTab({ data }: { data: AnalyticsDashboardDto }) {
           }))}
         />
       </div>
-      <ThroughputChart data={rescues.throughput} />
       <DataTable
         title="Rescue efficiency by barangay"
         caption="Volume, outcomes, and response time"
@@ -639,26 +607,22 @@ function GeographyTab({
 function ReportsTab({
   data,
   kind,
-  format,
   onKindChange,
-  onFormatChange,
   generating,
   onGenerate,
 }: {
   data: AnalyticsDashboardDto;
   kind: string;
-  format: string;
   onKindChange: (value: string) => void;
-  onFormatChange: (value: string) => void;
   generating: boolean;
   onGenerate: () => void;
 }) {
   return (
     <div className="space-y-3">
-      <section className="min-w-0 overflow-hidden rounded-xl border border-ink/[0.08] bg-white p-4 shadow-[0_1px_2px_rgba(20,30,25,0.04)]">
+      <section className="relative z-10 min-w-0 rounded-xl border border-ink/[0.08] bg-white p-4 shadow-[0_1px_2px_rgba(20,30,25,0.04)]">
         <h3 className="text-[0.8125rem] font-semibold text-ink">Generate a report</h3>
         <p className="mt-0.5 text-[0.75rem] text-ink/45">
-          Save the current range as a report record for the city vet archive.
+          Save the current range as a narrative PDF report for the city vet archive.
         </p>
         <div className="mt-3 flex flex-wrap items-end gap-2">
           <label className="block">
@@ -668,30 +632,22 @@ function ReportsTab({
               value={kind}
               onChange={onKindChange}
               options={[
+                { value: "all", label: "All data" },
                 { value: "adoption_trends", label: "Adoption trends" },
                 { value: "rescue_efficiency", label: "Rescue efficiency" },
                 { value: "geographic_distribution", label: "Geographic distribution" },
                 { value: "health_summary", label: "Health summary" },
               ]}
               size="compact"
-              className="mt-1 w-52"
+              className="mt-1 w-56"
             />
           </label>
-          <label className="block">
+          <div className="block">
             <span className="text-[0.75rem] font-medium text-ink/50">Format</span>
-            <Select
-              name="report-format"
-              value={format}
-              onChange={onFormatChange}
-              options={[
-                { value: "csv", label: "CSV" },
-                { value: "xlsx", label: "Excel" },
-                { value: "pdf", label: "PDF" },
-              ]}
-              size="compact"
-              className="mt-1 w-32"
-            />
-          </label>
+            <div className="mt-1 flex h-8 w-24 items-center rounded-lg border border-ink/15 bg-white px-2.5 text-[0.75rem] font-medium text-ink">
+              PDF
+            </div>
+          </div>
           <Button variant="primary" size="md" disabled={generating} onClick={onGenerate}>
             <FileText className="h-3.5 w-3.5" strokeWidth={1.9} />
             {generating ? "Generating…" : "Generate report"}
@@ -704,15 +660,18 @@ function ReportsTab({
           <h3 className="text-[0.8125rem] font-semibold text-ink">Report history</h3>
           <p className="mt-0.5 text-[0.75rem] text-ink/45">Recent generated reports</p>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] text-left text-[0.75rem]">
+        <ScrollArea className="max-h-[228px]" alwaysVisible>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[680px] text-left text-[0.75rem]">
             <thead className="bg-ink/[0.015] text-[0.75rem] uppercase tracking-[0.08em] text-ink/40">
               <tr>
-                {["Kind", "Range", "Format", "Generated by", "Created"].map((header) => (
-                  <th key={header} className="px-3 py-2 font-semibold">
-                    {header}
-                  </th>
-                ))}
+                {["Kind", "Range", "Format", "Generated by", "Created", ""].map(
+                  (header, index) => (
+                    <th key={`${header}-${index}`} className="px-3 py-2 font-semibold">
+                      {header}
+                    </th>
+                  ),
+                )}
               </tr>
             </thead>
             <tbody className="divide-y divide-ink/[0.05]">
@@ -727,18 +686,45 @@ function ReportsTab({
                   <td className="px-3 py-2 uppercase text-ink/55">{report.format ?? "—"}</td>
                   <td className="px-3 py-2 text-ink/55">{report.generatedBy ?? "—"}</td>
                   <td className="px-3 py-2 text-ink/45">{report.createdAt.slice(0, 10)}</td>
+                  <td className="px-3 py-2 text-right">
+                    <div className="inline-flex items-center gap-1.5">
+                      <a
+                        href={`${
+                          report.fileUrl ??
+                          `/api/admin/analytics/reports/${report.id}/download`
+                        }?inline=1`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-white px-2.5 py-1 text-[0.75rem] font-semibold text-ink/70 transition-colors hover:border-ink/25 hover:text-ink"
+                      >
+                        <Eye className="h-3.5 w-3.5" strokeWidth={1.9} />
+                        View PDF
+                      </a>
+                      <a
+                        href={
+                          report.fileUrl ??
+                          `/api/admin/analytics/reports/${report.id}/download`
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-moss/25 bg-moss/[0.06] px-2.5 py-1 text-[0.75rem] font-semibold text-moss transition-colors hover:bg-moss/10"
+                      >
+                        <Download className="h-3.5 w-3.5" strokeWidth={1.9} />
+                        Download PDF
+                      </a>
+                    </div>
+                  </td>
                 </tr>
               ))}
               {data.generatedReports.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-3 py-8 text-center text-ink/40">
+                  <td colSpan={6} className="px-3 py-8 text-center text-ink/40">
                     No reports generated yet.
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
-        </div>
+          </div>
+        </ScrollArea>
       </section>
     </div>
   );
@@ -803,36 +789,6 @@ function AdoptionChart({ data }: { data: AnalyticsDashboardDto["adoptions"]["ser
             rejected: point.rejected,
           },
         }))}
-      />
-    </Panel>
-  );
-}
-
-function ThroughputChart({ data }: { data: AnalyticsDashboardDto["rescues"]["throughput"] }) {
-  return (
-    <Panel
-      title="Weekly throughput"
-      caption="Reports resolved vs operations completed"
-      note="Shows how much work is getting done each week. A widening gap between the lines means resolutions are falling behind operations."
-      legend={
-        <>
-          <Legend color="#1f7a4d" label="Resolved" />
-          <Legend color="#247a54" label="Completed" />
-        </>
-      }
-    >
-      <AnalyticsAreaChart
-        ariaLabel="Reports resolved and operations completed"
-        series={[
-          { key: "resolved", label: "Resolved", color: "#1f7a4d" },
-          { key: "completed", label: "Completed", color: "#247a54" },
-        ]}
-        data={data.map((point) => ({
-          label: point.label,
-          fullLabel: point.fullLabel,
-          values: { resolved: point.resolved, completed: point.completed },
-        }))}
-        height={190}
       />
     </Panel>
   );

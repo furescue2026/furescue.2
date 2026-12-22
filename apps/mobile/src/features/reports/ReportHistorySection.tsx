@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -201,6 +202,13 @@ function ReportCard({
       </View>
 
       <View style={styles.cardBody}>
+        {report.media[0]?.fileUrl ? (
+          <Image
+            source={{ uri: report.media[0].fileUrl }}
+            style={styles.reportPhoto}
+            resizeMode="cover"
+          />
+        ) : null}
         <Text style={styles.description} numberOfLines={2}>
           {report.description}
         </Text>
@@ -402,6 +410,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 14,
     paddingBottom: 14,
+  },
+  reportPhoto: {
+    width: "100%",
+    height: 150,
+    borderRadius: 14,
+    marginBottom: 10,
+    backgroundColor: Brand.sand,
   },
   description: {
     fontFamily: FontFamily.semibold,

@@ -26,6 +26,12 @@ export interface LearningLesson {
   sortOrder: number;
 }
 
+/** The signed-in resident's saved progress for one course. */
+export interface LearnerProgress {
+  completedLessonIds: number[];
+  completed: boolean;
+}
+
 /** Card-level course data shown in the module list. */
 export interface LearningModuleSummary {
   id: number;
@@ -35,6 +41,7 @@ export interface LearningModuleSummary {
   coverImageUrl: string | null;
   lessonCount: number;
   totalMinutes: number;
+  progress: LearnerProgress | null;
 }
 
 /** A course with its full lesson content. */

@@ -10,6 +10,7 @@ import {
   Pencil,
   Plus,
   Trash2,
+  Users,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -132,6 +133,7 @@ export function LearningConsole({ modules }: LearningConsoleProps) {
         ? URL.createObjectURL(payload.thumbnail)
         : payload.input.coverImageUrl,
       isPublished: payload.input.isPublished,
+      completedCount: target?.completedCount ?? 0,
       createdAt: target?.createdAt ?? new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       lessons: payload.input.lessons.map((lesson, index) => ({
@@ -502,6 +504,24 @@ export function LearningConsole({ modules }: LearningConsoleProps) {
                       </span>
                       <span>{formatMinutes(totalMinutes)}</span>
                     </p>
+
+                    <div className="mt-2 flex items-center gap-2.5 overflow-hidden rounded-xl border border-moss/15 bg-gradient-to-r from-[#0F3A24] via-[#16603B] to-[#2E9A63] px-3 py-2.5 text-paper shadow-[0_8px_18px_-12px_rgba(15,58,36,0.7)]">
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/15 ring-1 ring-inset ring-white/20">
+                        <Users className="h-4 w-4" strokeWidth={2} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[0.8125rem] font-semibold leading-tight tabular-nums">
+                          {module.completedCount}{" "}
+                          {module.completedCount === 1 ? "resident" : "residents"}
+                        </p>
+                        <p className="mt-0.5 text-[0.6875rem] leading-tight text-white/65">
+                          Completed all lessons
+                        </p>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-white/15 px-2 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-white/85">
+                        Completed
+                      </span>
+                    </div>
                   </div>
 
                   <div className="relative z-10 flex items-center gap-1 border-t border-ink/[0.06] px-3 py-2">
@@ -712,9 +732,13 @@ function CourseDetail({
             {course.description || "No summary has been added for this course yet."}
           </p>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             <DetailStat label="Lessons" value={course.lessons.length} />
             <DetailStat label="Duration" value={formatMinutes(totalMinutes)} />
+            <DetailStat
+              label="Residents completed"
+              value={course.completedCount}
+            />
           </div>
 
           <div>
