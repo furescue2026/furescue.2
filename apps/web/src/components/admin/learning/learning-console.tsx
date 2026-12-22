@@ -505,22 +505,19 @@ export function LearningConsole({ modules }: LearningConsoleProps) {
                       <span>{formatMinutes(totalMinutes)}</span>
                     </p>
 
-                    <div className="mt-2 flex items-center gap-2.5 overflow-hidden rounded-xl border border-moss/15 bg-gradient-to-r from-[#0F3A24] via-[#16603B] to-[#2E9A63] px-3 py-2.5 text-paper shadow-[0_8px_18px_-12px_rgba(15,58,36,0.7)]">
-                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/15 ring-1 ring-inset ring-white/20">
-                        <Users className="h-4 w-4" strokeWidth={2} />
+                    <div className="mt-2 flex items-center gap-2.5 rounded-lg border border-ink/[0.07] bg-ink/[0.015] px-3 py-2">
+                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-moss/10 text-moss">
+                        <Users className="h-3.5 w-3.5" strokeWidth={1.9} />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="text-[0.8125rem] font-semibold leading-tight tabular-nums">
+                        <p className="text-[0.75rem] font-semibold leading-tight tabular-nums text-ink/75">
                           {module.completedCount}{" "}
                           {module.completedCount === 1 ? "resident" : "residents"}
                         </p>
-                        <p className="mt-0.5 text-[0.6875rem] leading-tight text-white/65">
+                        <p className="mt-0.5 text-[0.6875rem] leading-tight text-ink/40">
                           Completed all lessons
                         </p>
                       </div>
-                      <span className="shrink-0 rounded-full bg-white/15 px-2 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-white/85">
-                        Completed
-                      </span>
                     </div>
                   </div>
 

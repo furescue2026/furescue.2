@@ -4,14 +4,17 @@ import type {
   AssignmentStatus,
   ReportStatus,
 } from "../../generated/prisma/enums.ts";
+import { analyticsRepository } from "../analytics/analytics.repository.ts";
+import type { GeneratedReportDto } from "../analytics/analytics.types.ts";
 import { animalsService } from "../animals/animals.service.ts";
 import { notificationsService } from "../notifications/notifications.service.ts";
 import { messagingService } from "../messaging/messaging.service.ts";
 import { writeAuditLog } from "../../shared/audit.ts";
 import { requireRole } from "../../shared/authz.ts";
-import { BadRequestError, ConflictError, ForbiddenError } from "../../shared/errors.ts";
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from "../../shared/errors.ts";
 import type { Actor } from "../../shared/types.ts";
 import { RescuesRepository, rescuesRepository } from "./rescues.repository.ts";
+import { renderRescuerAnalyticsReportPdf } from "./rescuer-analytics-pdf.ts";
 import type {
   OperationWithRelations,
   ReportMarkerWithRelations,
@@ -681,6 +684,7 @@ export class RescuesService {
     );
 
     const operations = await this.repo.listMine(rescuer.userId, 1000);
+    const generated = await analyticsRepository.generatedReportsBy(rescuer.userId);
     const inRange = operations.filter(
       (operation) =>
         operation.assignedAt >= from && operation.assignedAt <= to,
@@ -762,6 +766,20 @@ export class RescuesService {
         assignedAt: operation.assignedAt.toISOString(),
         completedAt: operation.completedAt?.toISOString() ?? null,
       }));
+    const toReport = (
+      row: (typeof generated)[number],
+    ): GeneratedReportDto => ({
+      id: row.id,
+      kind: row.reportKind,
+      dateFrom: row.dateFrom.toISOString(),
+      dateTo: row.dateTo.toISOString(),
+      format: row.format,
+      generatedBy: row.author
+        ? `${row.author.firstName} ${row.author.lastName}`.trim()
+        : null,
+      fileUrl: row.fileUrl,
+      createdAt: row.createdAt.toISOString(),
+    });
 
     return {
       filters: {
@@ -812,6 +830,72 @@ export class RescuesService {
         }))
         .sort((a, b) => b.assigned - a.assigned),
       recent,
+      generatedReports: generated.map(toReport),
+    };
+  }
+
+  async createAnalyticsReport(
+    input: { from: Date; to: Date },
+    actor?: Actor,
+  ): Promise<GeneratedReportDto> {
+    const rescuer = requireRole(actor, "rescuer");
+    const row = await analyticsRepository.createGeneratedReport({
+      reportKind: "all",
+      dateFrom: input.from,
+      dateTo: input.to,
+      format: "pdf",
+      generatedBy: rescuer.userId,
+    });
+    const fileUrl = `/api/rescuer/analytics/reports/${row.id}/download`;
+    await analyticsRepository.updateGeneratedReportFileUrl(row.id, fileUrl);
+    return {
+      id: row.id,
+      kind: row.reportKind,
+      dateFrom: row.dateFrom.toISOString(),
+      dateTo: row.dateTo.toISOString(),
+      format: row.format,
+      generatedBy: null,
+      fileUrl,
+      createdAt: row.createdAt.toISOString(),
+    };
+  }
+
+  async generateAnalyticsReportPdf(
+    id: string,
+    actor?: Actor,
+  ): Promise<{ filename: string; content: Uint8Array }> {
+    const rescuer = requireRole(actor, "rescuer");
+    const row = await analyticsRepository.findGeneratedReportById(id);
+    if (!row) throw new NotFoundError("Generated report not found");
+    if (row.generatedBy !== rescuer.userId) {
+      throw new ForbiddenError("This report belongs to another account");
+    }
+
+    const from = new Date(row.dateFrom);
+    from.setHours(0, 0, 0, 0);
+    const to = new Date(row.dateTo);
+    to.setHours(23, 59, 59, 999);
+    const fromInput = from.toISOString().slice(0, 10);
+    const toInput = to.toISOString().slice(0, 10);
+
+    const data = await this.rescuerAnalytics(actor, {
+      range: "all",
+      from: fromInput,
+      to: toInput,
+    });
+    const generatedBy = row.author
+      ? `${row.author.firstName} ${row.author.lastName}`.trim()
+      : null;
+    const content = renderRescuerAnalyticsReportPdf({
+      from,
+      to,
+      generatedBy,
+      generatedAt: row.createdAt,
+      data,
+    });
+    return {
+      filename: `furescue-rescuer-report-${fromInput}-to-${toInput}.pdf`,
+      content,
     };
   }
 

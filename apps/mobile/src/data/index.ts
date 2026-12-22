@@ -17,6 +17,7 @@ import { LocalReportQueue } from "./report-queue-storage";
 import { ReportSyncCoordinator } from "./report-sync";
 import { HttpReportsGateway } from "./reports-gateway";
 import { HttpRescuerGateway } from "./rescuer-gateway";
+import type { RescuerAnalyticsDataSource } from "./rescuer-analytics";
 import { HttpResidentProfileGateway } from "./resident-profile";
 import { SecureSessionStorage } from "./session-storage";
 
@@ -77,6 +78,10 @@ export const rescuerHomeDataSource: RescuerHomeDataSource = httpRescuerGateway;
  * owned by the signed-in rescuer, including declined and completed ones).
  */
 export const rescuerAssignmentsDataSource: RescuerHomeDataSource =
+  httpRescuerGateway;
+
+/** Personal performance analytics: `GET /api/rescuer/analytics`. */
+export const rescuerAnalyticsDataSource: RescuerAnalyticsDataSource =
   httpRescuerGateway;
 
 /** Verified queue: `GET /api/reports?status=verified`. */
@@ -168,6 +173,7 @@ export type {
 } from "./reports";
 export type { RescuerHomeDataSource } from "./rescuer-home";
 export type { RescuerQueueDataSource } from "./rescuer-queue";
+export type { RescuerAnalyticsDataSource } from "./rescuer-analytics";
 export type { RescuerHistoryDataSource } from "./rescuer-history";
 export type {
   ChatPreviewDataSource,

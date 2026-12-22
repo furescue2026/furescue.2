@@ -1,29 +1,36 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import { rescuerAssignmentsDataSource } from "@/data";
-import {
-  selectRescuerReportInsights,
-  type RescuerReportInsights,
-} from "@/domain/rescuer-reports";
-
-import type { RescuerHomeDataSource } from "@/data/rescuer-home";
+import { rescuerAnalyticsDataSource } from "@/data";
+import type { RescuerAnalyticsDataSource } from "@/data/rescuer-analytics";
+import type {
+  RescuerAnalyticsData,
+  RescuerAnalyticsRange,
+} from "@/domain/rescuer-analytics";
 import { useLiveRefresh } from "@/hooks/use-live-refresh";
 
 interface Options {
-  data?: RescuerHomeDataSource;
+  data?: RescuerAnalyticsDataSource;
 }
 
-/** Loads the rescuer's operations and derives all-time report insights. */
+function loadErrorMessage(cause: unknown): string {
+  if (cause instanceof Error && cause.message) return cause.message;
+  return "Couldn't load your reports.";
+}
+
+/** Loads the rescuer's personal analytics for the selected range. */
 export function useRescuerReportsViewModel({
-  data = rescuerAssignmentsDataSource,
+  data = rescuerAnalyticsDataSource,
 }: Options = {}) {
-  const [insights, setInsights] = useState<RescuerReportInsights | null>(null);
+  const [range, setRange] = useState<RescuerAnalyticsRange>("all");
+  const [analytics, setAnalytics] = useState<RescuerAnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const rangeRef = useRef(range);
+  rangeRef.current = range;
 
   const load = useCallback(async () => {
-    const snapshot = await data.loadHome();
-    setInsights(selectRescuerReportInsights(snapshot.assignments));
+    const result = await data.loadAnalytics({ range: rangeRef.current });
+    setAnalytics(result);
     setError(null);
   }, [data]);
 
@@ -31,8 +38,8 @@ export function useRescuerReportsViewModel({
     let active = true;
 
     load()
-      .catch(() => {
-        if (active) setError("Couldn't load your reports.");
+      .catch((cause) => {
+        if (active) setError(loadErrorMessage(cause));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -41,19 +48,28 @@ export function useRescuerReportsViewModel({
     return () => {
       active = false;
     };
-  }, [load]);
+  }, [load, range]);
 
   const reload = useCallback(async () => {
     try {
       await load();
-    } catch {
-      setError("Couldn't load your reports.");
+    } catch (cause) {
+      setError(loadErrorMessage(cause));
     }
   }, [load]);
 
   const { refreshing, refresh } = useLiveRefresh(load, {
-    onError: () => setError("Couldn't load your reports."),
+    onError: (cause) => setError(loadErrorMessage(cause)),
   });
 
-  return { insights, loading, refreshing, refresh, error, reload };
+  return {
+    analytics,
+    range,
+    setRange,
+    loading,
+    refreshing,
+    refresh,
+    error,
+    reload,
+  };
 }

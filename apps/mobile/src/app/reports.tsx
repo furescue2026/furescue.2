@@ -1,6 +1,6 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter, type Href } from "expo-router";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import type { ReactNode } from "react";
 import {
   Pressable,
@@ -20,28 +20,79 @@ import {
 } from "@/components/icons";
 import { Skeleton } from "@/components/skeleton";
 import { Brand, FontFamily } from "@/constants/theme";
-import type { RescuerAssignment, UrgencyLevel } from "@/domain/rescuer";
-import type { ReportSegment } from "@/domain/rescuer-reports";
+import type {
+  RescuerAnalyticsData,
+  RescuerAnalyticsRange,
+  RescuerAnalyticsSlice,
+} from "@/domain/rescuer-analytics";
 import {
+  capitalize,
   formatShortDate,
-  speciesLabel,
 } from "@/features/rescuer/presentation";
 import { RescuerScreenHeader } from "@/features/rescuer/RescuerScreenHeader";
 import { useRescuerReportsViewModel } from "@/features/rescuer/useRescuerReportsViewModel";
 
-const URGENCY_TONE: Record<UrgencyLevel, string> = {
-  critical: "#B4462F",
-  high: "#C4791B",
-  medium: Brand.clay,
-  low: Brand.ink55,
+const RANGE_OPTIONS: Array<{ value: RescuerAnalyticsRange; label: string }> = [
+  { value: "7d", label: "7 days" },
+  { value: "30d", label: "30 days" },
+  { value: "90d", label: "90 days" },
+  { value: "12m", label: "12 months" },
+  { value: "all", label: "All time" },
+];
+
+const RANGE_SUBTITLE: Record<RescuerAnalyticsRange, string> = {
+  "7d": "Last 7 days",
+  "30d": "Last 30 days",
+  "90d": "Last 90 days",
+  "12m": "Last 12 months",
+  all: "All-time performance",
 };
 
-const SPECIES_TONE = [Brand.moss, "#6B4FC2", Brand.claySoft];
+const STATUS_COLORS: Record<string, string> = {
+  "Pending offer": "#c99a4e",
+  Accepted: "#3b7ea1",
+  "En route": "#c4791b",
+  "On site": "#1f7a4d",
+  Completed: "#165b37",
+  Failed: "#b4462f",
+  Declined: "#5f7a6b",
+};
+
+const URGENCY_COLORS: Record<string, string> = {
+  Critical: "#B4462F",
+  High: "#C4791B",
+  Medium: Brand.clay,
+  Low: Brand.ink55,
+};
+
+const SPECIES_COLORS: Record<string, string> = {
+  Dog: Brand.moss,
+  Cat: "#7cc79a",
+  Unknown: Brand.claySoft,
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  pending: "Pending",
+  accepted: "Accepted",
+  en_route: "En route",
+  on_site: "On site",
+  completed: "Completed",
+  failed: "Failed",
+  declined: "Declined",
+};
 
 export default function ReportsScreen() {
   const router = useRouter();
-  const { insights, loading, refreshing, refresh, error, reload } =
-    useRescuerReportsViewModel();
+  const {
+    analytics,
+    range,
+    setRange,
+    loading,
+    refreshing,
+    refresh,
+    error,
+    reload,
+  } = useRescuerReportsViewModel();
 
   useFocusEffect(
     useCallback(() => {
@@ -53,17 +104,12 @@ export default function ReportsScreen() {
     router.push(`/assignments/${id}` as Href);
   };
 
-  const chartMax = Math.max(
-    1,
-    ...(insights?.months.map((point) => point.completed + point.failed) ?? []),
-  );
-
   return (
     <View style={styles.root}>
       <SafeAreaView style={styles.flex} edges={["top"]}>
         <RescuerScreenHeader
           title="Reports"
-          subtitle="All-time performance"
+          subtitle={RANGE_SUBTITLE[range]}
           onBack={() => router.back()}
         />
 
@@ -79,179 +125,377 @@ export default function ReportsScreen() {
             />
           }
         >
-          {loading && !insights ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.rangeRow}
+          >
+            {RANGE_OPTIONS.map((option) => {
+              const active = range === option.value;
+              return (
+                <Pressable
+                  key={option.value}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  onPress={() => setRange(option.value)}
+                  style={[styles.rangeChip, active && styles.rangeChipActive]}
+                >
+                  <Text
+                    style={[
+                      styles.rangeChipText,
+                      active && styles.rangeChipTextActive,
+                    ]}
+                  >
+                    {option.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+
+          {loading && !analytics ? (
             <ReportsSkeleton />
-          ) : error && !insights ? (
+          ) : error && !analytics ? (
             <Text style={styles.error}>{error}</Text>
-          ) : insights ? (
-            <>
-              <LinearGradient
-                colors={["#0B2E1C", "#165B37"]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.hero}
-              >
-                <View style={styles.heroOrb} />
-                <View style={styles.heroTop}>
-                  <View>
-                    <Text style={styles.heroEyebrow}>All-time rescues</Text>
-                    <Text style={styles.heroValue}>
-                      {insights.totalCompleted}
-                    </Text>
-                    <Text style={styles.heroCaption}>
-                      completed field operations
-                    </Text>
-                  </View>
-                  <View style={styles.heroBadge}>
-                    <ShieldIcon size={15} color={Brand.sage} />
-                    <Text style={styles.heroBadgeText}>
-                      {insights.successRate}% success
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={styles.heroRule} />
-
-                <View style={styles.heroMeta}>
-                  <HeroFact
-                    label="This month"
-                    value={`${insights.thisMonthCompleted}`}
-                  />
-                  <HeroFact
-                    label="Avg. completion"
-                    value={formatHours(insights.avgCompletionHours)}
-                  />
-                  <HeroFact label="Active now" value={`${insights.activeCount}`} />
-                </View>
-              </LinearGradient>
-
-              <View style={styles.metricGrid}>
-                <Metric
-                  label="Failed"
-                  value={insights.totalFailed}
-                  tone="#B4462F"
-                />
-                <Metric
-                  label="Declined"
-                  value={insights.totalDeclined}
-                  tone={Brand.ink55}
-                />
-                <Metric
-                  label="Success rate"
-                  value={`${insights.successRate}%`}
-                  tone={Brand.moss}
-                />
-              </View>
-
-              <Section
-                title="Last 6 months"
-                meta={`${insights.totalCompleted + insights.totalFailed} outcomes`}
-              >
-                <View style={styles.chart}>
-                  {insights.months.map((month) => {
-                    const total = month.completed + month.failed;
-                    return (
-                      <View key={month.key} style={styles.chartColumn}>
-                        <Text style={styles.chartTotal}>
-                          {total > 0 ? total : ""}
-                        </Text>
-                        <View style={styles.chartBarTrack}>
-                          {month.failed > 0 ? (
-                            <View
-                              style={[
-                                styles.chartBarFailed,
-                                {
-                                  height: Math.max(
-                                    3,
-                                    Math.round((month.failed / chartMax) * 62),
-                                  ),
-                                },
-                              ]}
-                            />
-                          ) : null}
-                          {month.completed > 0 ? (
-                            <View
-                              style={[
-                                styles.chartBarCompleted,
-                                {
-                                  height: Math.max(
-                                    3,
-                                    Math.round((month.completed / chartMax) * 62),
-                                  ),
-                                },
-                              ]}
-                            />
-                          ) : null}
-                          {total === 0 ? (
-                            <View style={styles.chartBarEmpty} />
-                          ) : null}
-                        </View>
-                        <Text style={styles.chartLabel}>{month.label}</Text>
-                      </View>
-                    );
-                  })}
-                </View>
-                <View style={styles.legend}>
-                  <Legend color={Brand.moss} label="Completed" />
-                  <Legend color="#B4462F" label="Failed" />
-                </View>
-              </Section>
-
-              <Section title="Rescues by species" meta="Completed">
-                <View style={styles.breakdown}>
-                  {insights.species.map((segment, index) => (
-                    <BreakdownRow
-                      key={segment.key}
-                      segment={segment}
-                      tone={SPECIES_TONE[index % SPECIES_TONE.length] ?? Brand.moss}
-                    />
-                  ))}
-                </View>
-              </Section>
-
-              <Section title="By urgency" meta="Completed">
-                <View style={styles.breakdown}>
-                  {insights.urgency.map((segment) => (
-                    <BreakdownRow
-                      key={segment.key}
-                      segment={segment}
-                      tone={
-                        URGENCY_TONE[segment.key as UrgencyLevel] ?? Brand.clay
-                      }
-                    />
-                  ))}
-                </View>
-              </Section>
-
-              <Section title="Recent rescues" meta="Latest 5">
-                {insights.recent.length > 0 ? (
-                  <View style={styles.recentList}>
-                    {insights.recent.map((entry) => (
-                      <RecentRescue
-                        key={entry.id}
-                        entry={entry}
-                        onOpen={openAssignment}
-                      />
-                    ))}
-                  </View>
-                ) : (
-                  <View style={styles.emptyCard}>
-                    <View style={styles.emptyIcon}>
-                      <PawIcon size={18} color={Brand.moss} />
-                    </View>
-                    <Text style={styles.emptyTitle}>No completed rescues yet</Text>
-                    <Text style={styles.emptyBody}>
-                      Your first completed assignment will start building this
-                      report.
-                    </Text>
-                  </View>
-                )}
-              </Section>
-            </>
+          ) : analytics ? (
+            <AnalyticsContent
+              analytics={analytics}
+              onOpenAssignment={openAssignment}
+            />
           ) : null}
         </ScrollView>
       </SafeAreaView>
     </View>
+  );
+}
+
+function AnalyticsContent({
+  analytics,
+  onOpenAssignment,
+}: {
+  analytics: RescuerAnalyticsData;
+  onOpenAssignment: (id: string) => void;
+}) {
+  const { kpis, deltas } = analytics;
+
+  const statusSegments = useMemo(
+    () => withShares(analytics.statusMix),
+    [analytics.statusMix],
+  );
+  const urgencySegments = useMemo(
+    () => withShares(analytics.urgencyMix),
+    [analytics.urgencyMix],
+  );
+  const speciesSegments = useMemo(
+    () => withShares(analytics.speciesMix),
+    [analytics.speciesMix],
+  );
+  const outcomeSegments = useMemo(
+    () =>
+      withShares([
+        { label: "Completed", value: kpis.completed },
+        { label: "Active", value: kpis.active },
+        { label: "Failed", value: kpis.failed },
+        { label: "Declined", value: kpis.declined },
+      ]),
+    [kpis.active, kpis.completed, kpis.declined, kpis.failed],
+  );
+
+  const activityMax = Math.max(
+    1,
+    ...analytics.activity.map((point) =>
+      Math.max(point.assigned, point.completed),
+    ),
+  );
+  const averageAreaResponse =
+    analytics.barangayTable.length > 0
+      ? analytics.barangayTable.reduce(
+          (sum, row) => sum + row.avgResponseHours,
+          0,
+        ) / analytics.barangayTable.length
+      : 0;
+
+  return (
+    <>
+      <View style={styles.hero}>
+        <LinearGradient
+          colors={["#0B2E1C", "#165B37"]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.heroInner}
+        >
+          <View style={styles.heroOrb} />
+          <View style={styles.heroTop}>
+            <View>
+              <Text style={styles.heroEyebrow}>Assigned to you</Text>
+              <Text style={styles.heroValue}>{kpis.assigned}</Text>
+              <Text style={styles.heroCaption}>
+                {deltaHint(deltas.assigned)} vs previous period
+              </Text>
+            </View>
+            <View style={styles.heroBadge}>
+              <ShieldIcon size={15} color={Brand.sage} />
+              <Text style={styles.heroBadgeText}>
+                {kpis.completionRate}% completion
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.heroRule} />
+
+          <View style={styles.heroMeta}>
+            <HeroFact label="Completed" value={`${kpis.completed}`} />
+            <HeroFact
+              label="Avg. response"
+              value={formatHours(kpis.avgResponseHours)}
+            />
+            <HeroFact
+              label="Avg. resolution"
+              value={formatHours(kpis.avgCompletionHours)}
+            />
+          </View>
+        </LinearGradient>
+      </View>
+
+      <View style={styles.metricGrid}>
+        <Metric
+          label="Completed"
+          value={kpis.completed}
+          hint={deltaHint(deltas.completed)}
+          tone={Brand.moss}
+        />
+        <Metric
+          label="Completion rate"
+          value={`${kpis.completionRate}%`}
+          hint={deltaHint(deltas.completionRate, "%")}
+          tone="#165b37"
+        />
+        <Metric
+          label="Active now"
+          value={kpis.active}
+          hint="Accepted, en route, on site"
+          tone="#c4791b"
+        />
+        <Metric
+          label="Animals rescued"
+          value={kpis.animalsRescued}
+          hint="On completed rescues"
+          tone={Brand.moss}
+        />
+        <Metric
+          label="Barangays covered"
+          value={kpis.activeBarangays}
+          hint="Distinct areas in range"
+          tone={Brand.clay}
+        />
+        <Metric
+          label="Failed / declined"
+          value={`${kpis.failed} / ${kpis.declined}`}
+          hint="Cases not completed"
+          tone="#B4462F"
+        />
+      </View>
+
+      <Section title="Assignment activity" meta="Assigned vs completed">
+        <View style={styles.chartCard}>
+          <View style={styles.legend}>
+            <Legend color="#1f7a4d" label="Assigned" />
+            <Legend color="#c99a4e" label="Completed" />
+          </View>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.chartScroll}
+          >
+            {analytics.activity.map((point, index) => (
+              <View key={`${point.label}-${index}`} style={styles.chartColumn}>
+                <View style={styles.chartBarTrack}>
+                  <View
+                    style={[
+                      styles.chartBar,
+                      {
+                        height: Math.max(
+                          2,
+                          Math.round((point.assigned / activityMax) * 96),
+                        ),
+                        backgroundColor: "#1f7a4d",
+                      },
+                    ]}
+                  />
+                  <View
+                    style={[
+                      styles.chartBar,
+                      {
+                        height: Math.max(
+                          2,
+                          Math.round((point.completed / activityMax) * 96),
+                        ),
+                        backgroundColor: "#c99a4e",
+                      },
+                    ]}
+                  />
+                </View>
+                <Text style={styles.chartLabel} numberOfLines={1}>
+                  {point.label}
+                </Text>
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+      </Section>
+
+      <Section title="Status mix" meta="Assignments by status">
+        {statusSegments.length > 0 ? (
+          <BreakdownList
+            segments={statusSegments}
+            colorFor={(segment) =>
+              STATUS_COLORS[segment.label] ?? Brand.ink55
+            }
+          />
+        ) : (
+          <EmptyState message="No assignments in this range." />
+        )}
+      </Section>
+
+      <Section title="Urgency handled" meta="Reports by urgency">
+        {urgencySegments.length > 0 ? (
+          <BreakdownList
+            segments={urgencySegments}
+            colorFor={(segment) =>
+              URGENCY_COLORS[segment.label] ?? Brand.clay
+            }
+          />
+        ) : (
+          <EmptyState message="No urgent cases in range." />
+        )}
+      </Section>
+
+      <Section title="Species mix" meta="Cases in range">
+        {speciesSegments.length > 0 ? (
+          <BreakdownList
+            segments={speciesSegments}
+            colorFor={(segment) =>
+              SPECIES_COLORS[segment.label] ?? Brand.claySoft
+            }
+          />
+        ) : (
+          <EmptyState message="No species recorded in range." />
+        )}
+      </Section>
+
+      <Section title="Performance" meta="Response & resolution">
+        <View style={styles.card}>
+          <PerformanceRow
+            label="Avg response time"
+            value={formatHours(kpis.avgResponseHours)}
+            hint={deltaHint(deltas.avgResponseHours, "h")}
+          />
+          <PerformanceRow
+            label="Avg resolution time"
+            value={formatHours(kpis.avgCompletionHours)}
+            hint="From assignment to completion"
+          />
+          <PerformanceRow
+            label="Failed / declined"
+            value={`${kpis.failed} / ${kpis.declined}`}
+            hint="Cases you could not complete"
+          />
+          <PerformanceRow
+            label="Avg response by area"
+            value={formatHours(averageAreaResponse)}
+            hint={`${analytics.barangayTable.length} barangay${
+              analytics.barangayTable.length === 1 ? "" : "s"
+            } represented`}
+            last
+          />
+        </View>
+      </Section>
+
+      <Section title="Case outcomes" meta="How assignments ended">
+        <BreakdownList
+          segments={outcomeSegments}
+          colorFor={(segment) => {
+            if (segment.label === "Completed") return "#165b37";
+            if (segment.label === "Active") return "#c4791b";
+            if (segment.label === "Failed") return "#b4462f";
+            return "#5f7a6b";
+          }}
+        />
+      </Section>
+
+      <Section title="Coverage by barangay" meta="Where cases come from">
+        {analytics.barangayTable.length > 0 ? (
+          <View style={styles.card}>
+            {analytics.barangayTable.map((row, index) => (
+              <View
+                key={row.barangay}
+                style={[
+                  styles.barangayRow,
+                  index === analytics.barangayTable.length - 1 && styles.lastRow,
+                ]}
+              >
+                <View style={styles.barangayHead}>
+                  <Text style={styles.barangayName}>{row.barangay}</Text>
+                  <Text style={styles.barangayRate}>
+                    {row.completionRate}% completed
+                  </Text>
+                </View>
+                <View style={styles.barangayStats}>
+                  <MiniStat label="Assigned" value={`${row.assigned}`} />
+                  <MiniStat label="Completed" value={`${row.completed}`} />
+                  <MiniStat
+                    label="Response"
+                    value={formatHours(row.avgResponseHours)}
+                  />
+                </View>
+              </View>
+            ))}
+          </View>
+        ) : (
+          <EmptyState message="No barangay activity in range." />
+        )}
+      </Section>
+
+      <Section title="Recent assignments" meta="Latest in range">
+        {analytics.recent.length > 0 ? (
+          <View style={styles.recentList}>
+            {analytics.recent.map((entry) => (
+              <Pressable
+                key={entry.id}
+                accessibilityRole="button"
+                onPress={() => onOpenAssignment(entry.id)}
+                style={({ pressed }) => [
+                  styles.recentRow,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <View style={styles.recentIcon}>
+                  <CheckIcon size={13} color={Brand.moss} />
+                </View>
+                <View style={styles.recentBody}>
+                  <View style={styles.recentTop}>
+                    <Text style={styles.recentCode}>{entry.reportCode}</Text>
+                    <Text style={styles.recentDate}>
+                      {formatShortDate(entry.assignedAt)}
+                    </Text>
+                  </View>
+                  <Text style={styles.recentMeta} numberOfLines={1}>
+                    {STATUS_LABELS[entry.status] ?? entry.status} ·{" "}
+                    {entry.urgency} · {capitalize(entry.species)}
+                  </Text>
+                  <Text style={styles.recentDescription} numberOfLines={1}>
+                    {entry.barangay ?? "Location shared"}
+                  </Text>
+                </View>
+                <ArrowUpRightIcon size={13} color={Brand.ink55} />
+              </Pressable>
+            ))}
+          </View>
+        ) : (
+          <EmptyState message="No assignments in this range." />
+        )}
+      </Section>
+    </>
   );
 }
 
@@ -261,14 +505,17 @@ function ReportsSkeleton() {
       <Skeleton height={196} borderRadius={26} />
 
       <View style={styles.skelGrid}>
-        <Skeleton width="auto" height={70} borderRadius={18} style={styles.skelMetric} />
-        <Skeleton width="auto" height={70} borderRadius={18} style={styles.skelMetric} />
-        <Skeleton width="auto" height={70} borderRadius={18} style={styles.skelMetric} />
+        <Skeleton width="auto" height={92} borderRadius={18} style={styles.skelMetric} />
+        <Skeleton width="auto" height={92} borderRadius={18} style={styles.skelMetric} />
+      </View>
+      <View style={styles.skelGrid}>
+        <Skeleton width="auto" height={92} borderRadius={18} style={styles.skelMetric} />
+        <Skeleton width="auto" height={92} borderRadius={18} style={styles.skelMetric} />
       </View>
 
       <View style={styles.skelSection}>
         <Skeleton width={128} height={14} borderRadius={7} />
-        <Skeleton height={116} borderRadius={20} />
+        <Skeleton height={150} borderRadius={20} />
       </View>
 
       <View style={styles.skelSection}>
@@ -279,15 +526,6 @@ function ReportsSkeleton() {
       <View style={styles.skelSection}>
         <Skeleton width={128} height={14} borderRadius={7} />
         <Skeleton height={148} borderRadius={20} />
-      </View>
-
-      <View style={styles.skelSection}>
-        <Skeleton width={128} height={14} borderRadius={7} />
-        <View style={styles.skelList}>
-          <Skeleton height={74} borderRadius={18} />
-          <Skeleton height={74} borderRadius={18} />
-          <Skeleton height={74} borderRadius={18} />
-        </View>
       </View>
     </View>
   );
@@ -305,16 +543,21 @@ function HeroFact({ label, value }: { label: string; value: string }) {
 function Metric({
   label,
   value,
+  hint,
   tone,
 }: {
   label: string;
   value: number | string;
+  hint: string;
   tone: string;
 }) {
   return (
-    <View style={styles.metric}>
-      <Text style={[styles.metricValue, { color: tone }]}>{value}</Text>
+    <View style={[styles.metric, styles.metricHalf]}>
       <Text style={styles.metricLabel}>{label}</Text>
+      <Text style={[styles.metricValue, { color: tone }]}>{value}</Text>
+      <Text style={styles.metricHint} numberOfLines={1}>
+        {hint}
+      </Text>
     </View>
   );
 }
@@ -348,71 +591,112 @@ function Legend({ color, label }: { color: string; label: string }) {
   );
 }
 
-function BreakdownRow({
-  segment,
-  tone,
+interface SegmentWithShare extends RescuerAnalyticsSlice {
+  share: number;
+}
+
+function withShares(slices: RescuerAnalyticsSlice[]): SegmentWithShare[] {
+  const total = slices.reduce((sum, slice) => sum + slice.value, 0);
+  return slices
+    .filter((slice) => slice.value > 0)
+    .map((slice) => ({
+      ...slice,
+      share: total > 0 ? Math.round((slice.value / total) * 100) : 0,
+    }));
+}
+
+function BreakdownList({
+  segments,
+  colorFor,
 }: {
-  segment: ReportSegment;
-  tone: string;
+  segments: SegmentWithShare[];
+  colorFor: (segment: SegmentWithShare) => string;
 }) {
-  const filled = Math.max(0, Math.min(100, segment.share));
   return (
-    <View style={styles.breakdownRow}>
-      <View style={styles.breakdownHead}>
-        <Text style={styles.breakdownLabel}>{segment.label}</Text>
-        <Text style={styles.breakdownValue}>
-          {segment.value}
-          <Text style={styles.breakdownShare}>, {segment.share}%</Text>
-        </Text>
-      </View>
-      <View style={styles.track}>
-        <View style={[styles.fill, { flex: filled, backgroundColor: tone }]} />
-        <View style={{ flex: Math.max(0, 100 - filled) }} />
-      </View>
+    <View style={styles.breakdownCard}>
+      {segments.map((segment, index) => (
+        <View
+          key={segment.label}
+          style={[
+            styles.breakdownRow,
+            index === segments.length - 1 && styles.lastRow,
+          ]}
+        >
+          <View style={styles.breakdownHead}>
+            <Text style={styles.breakdownLabel}>{segment.label}</Text>
+            <Text style={styles.breakdownValue}>
+              {segment.value}
+              <Text style={styles.breakdownShare}>, {segment.share}%</Text>
+            </Text>
+          </View>
+          <View style={styles.track}>
+            <View
+              style={{
+                flex: Math.max(0, Math.min(100, segment.share)),
+                backgroundColor: colorFor(segment),
+                borderRadius: 999,
+              }}
+            />
+            <View style={{ flex: Math.max(0, 100 - segment.share) }} />
+          </View>
+        </View>
+      ))}
     </View>
   );
 }
 
-function RecentRescue({
-  entry,
-  onOpen,
+function PerformanceRow({
+  label,
+  value,
+  hint,
+  last = false,
 }: {
-  entry: RescuerAssignment;
-  onOpen: (id: string) => void;
+  label: string;
+  value: string;
+  hint: string;
+  last?: boolean;
 }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => onOpen(entry.id)}
-      style={({ pressed }) => [styles.recentRow, pressed && styles.pressed]}
-    >
-      <View style={styles.recentIcon}>
-        <CheckIcon size={13} color={Brand.moss} />
+    <View style={[styles.perfRow, last && styles.lastRow]}>
+      <View style={styles.perfBody}>
+        <Text style={styles.perfLabel}>{label}</Text>
+        <Text style={styles.perfHint}>{hint}</Text>
       </View>
-      <View style={styles.recentBody}>
-        <View style={styles.recentTop}>
-          <Text style={styles.recentCode}>{entry.reportCode}</Text>
-          <Text style={styles.recentDate}>
-            {formatShortDate(entry.completedAt ?? entry.assignedAt)}
-          </Text>
-        </View>
-        <Text style={styles.recentDescription} numberOfLines={1}>
-          {entry.description}
-        </Text>
-        <Text style={styles.recentMeta} numberOfLines={1}>
-          {speciesLabel(entry)}, {entry.barangay ?? "Unmapped"}
-        </Text>
+      <Text style={styles.perfValue}>{value}</Text>
+    </View>
+  );
+}
+
+function MiniStat({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.miniStat}>
+      <Text style={styles.miniStatValue}>{value}</Text>
+      <Text style={styles.miniStatLabel}>{label}</Text>
+    </View>
+  );
+}
+
+function EmptyState({ message }: { message: string }) {
+  return (
+    <View style={styles.emptyCard}>
+      <View style={styles.emptyIcon}>
+        <PawIcon size={18} color={Brand.moss} />
       </View>
-      <ArrowUpRightIcon size={13} color={Brand.ink55} />
-    </Pressable>
+      <Text style={styles.emptyBody}>{message}</Text>
+    </View>
   );
 }
 
 function formatHours(hours: number | null): string {
-  if (hours == null) return "—";
+  if (hours == null || hours <= 0) return "—";
   if (hours < 1) return `${Math.max(1, Math.round(hours * 60))}m`;
   if (hours < 24) return `${hours.toFixed(1)}h`;
   return `${(hours / 24).toFixed(1)}d`;
+}
+
+function deltaHint(value: number, suffix = ""): string {
+  if (value === 0) return "No change";
+  return `${value > 0 ? "+" : ""}${value}${suffix}`;
 }
 
 const styles = StyleSheet.create({
@@ -426,22 +710,37 @@ const styles = StyleSheet.create({
     paddingTop: 4,
     paddingBottom: 130,
   },
+  rangeRow: { gap: 8, paddingVertical: 4, paddingBottom: 12 },
+  rangeChip: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: Brand.line,
+    backgroundColor: Brand.paper,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  rangeChipActive: {
+    borderColor: Brand.clay,
+    backgroundColor: Brand.clay,
+  },
+  rangeChipText: {
+    fontFamily: FontFamily.medium,
+    fontSize: 11,
+    color: Brand.ink55,
+  },
+  rangeChipTextActive: { color: Brand.paper },
   skeleton: { gap: 10 },
-  skelGrid: { flexDirection: "row", gap: 10 },
+  skelGrid: { flexDirection: "row", gap: 10, marginTop: 10 },
   skelMetric: { flex: 1 },
   skelSection: { marginTop: 18, gap: 10 },
-  skelList: { gap: 8 },
   error: {
     marginTop: 16,
     fontFamily: FontFamily.medium,
     fontSize: 12,
     color: "#B4462F",
   },
-  hero: {
-    borderRadius: 26,
-    padding: 20,
-    overflow: "hidden",
-  },
+  hero: { borderRadius: 26, overflow: "hidden" },
+  heroInner: { borderRadius: 26, padding: 20, overflow: "hidden" },
   heroOrb: {
     position: "absolute",
     width: 150,
@@ -518,10 +817,10 @@ const styles = StyleSheet.create({
   metricGrid: {
     marginTop: 10,
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: 10,
   },
   metric: {
-    flex: 1,
     borderRadius: 18,
     borderWidth: 1,
     borderColor: Brand.line,
@@ -529,17 +828,24 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     paddingHorizontal: 12,
   },
-  metricValue: {
-    fontFamily: FontFamily.display,
-    fontSize: 26,
-    lineHeight: 28,
-  },
+  metricHalf: { width: "48%", flexGrow: 1 },
   metricLabel: {
-    marginTop: 2,
     fontFamily: FontFamily.medium,
     fontSize: 9,
     letterSpacing: 0.7,
     textTransform: "uppercase",
+    color: Brand.ink55,
+  },
+  metricValue: {
+    marginTop: 4,
+    fontFamily: FontFamily.display,
+    fontSize: 26,
+    lineHeight: 28,
+  },
+  metricHint: {
+    marginTop: 2,
+    fontFamily: FontFamily.sans,
+    fontSize: 9.5,
     color: Brand.ink55,
   },
   section: { marginTop: 24 },
@@ -561,80 +867,66 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     color: Brand.ink55,
   },
-  chart: {
+  chartCard: {
     borderRadius: 20,
     borderWidth: 1,
     borderColor: Brand.line,
     backgroundColor: Brand.paper,
     paddingHorizontal: 14,
-    paddingTop: 14,
+    paddingTop: 12,
     paddingBottom: 12,
-    flexDirection: "row",
-    alignItems: "flex-end",
-    gap: 8,
   },
-  chartColumn: { flex: 1, alignItems: "center" },
-  chartTotal: {
-    height: 14,
-    fontFamily: FontFamily.medium,
-    fontSize: 9,
-    color: Brand.ink55,
-  },
-  chartBarTrack: {
-    height: 64,
-    width: "100%",
-    justifyContent: "flex-end",
-    alignItems: "center",
-    gap: 3,
-  },
-  chartBarCompleted: {
-    width: "62%",
-    borderRadius: 5,
-    backgroundColor: Brand.moss,
-  },
-  chartBarFailed: {
-    width: "62%",
-    borderRadius: 5,
-    backgroundColor: "rgba(180,70,47,0.55)",
-  },
-  chartBarEmpty: {
-    width: "62%",
-    height: 3,
-    borderRadius: 2,
-    backgroundColor: "rgba(16,36,26,0.08)",
-  },
-  chartLabel: {
-    marginTop: 7,
-    fontFamily: FontFamily.medium,
-    fontSize: 9.5,
-    color: Brand.ink55,
-  },
-  legend: {
-    marginTop: 10,
-    flexDirection: "row",
-    gap: 16,
-    paddingHorizontal: 2,
-  },
-  legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
-  legendDot: { width: 7, height: 7, borderRadius: 4 },
+  legend: { flexDirection: "row", gap: 14, marginBottom: 10 },
+  legendItem: { flexDirection: "row", alignItems: "center", gap: 5 },
+  legendDot: { width: 8, height: 8, borderRadius: 4 },
   legendText: {
     fontFamily: FontFamily.medium,
-    fontSize: 10.5,
+    fontSize: 10,
     color: Brand.ink55,
   },
-  breakdown: {
+  chartScroll: { gap: 6, alignItems: "flex-end", paddingRight: 4 },
+  chartColumn: { width: 26, alignItems: "center" },
+  chartBarTrack: {
+    height: 100,
+    flexDirection: "row",
+    alignItems: "flex-end",
+    justifyContent: "center",
+    gap: 2,
+  },
+  chartBar: { width: 8, borderRadius: 3 },
+  chartLabel: {
+    marginTop: 6,
+    fontFamily: FontFamily.medium,
+    fontSize: 8,
+    color: Brand.ink55,
+    textAlign: "center",
+  },
+  breakCard: {},
+  card: {
     borderRadius: 20,
     borderWidth: 1,
     borderColor: Brand.line,
     backgroundColor: Brand.paper,
-    padding: 15,
-    gap: 14,
+    paddingHorizontal: 14,
   },
-  breakdownRow: { gap: 7 },
+  breakdownCard: {
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: Brand.line,
+    backgroundColor: Brand.paper,
+    paddingHorizontal: 14,
+  },
+  breakdownRow: {
+    paddingVertical: 11,
+    borderBottomWidth: 1,
+    borderBottomColor: Brand.line,
+  },
+  lastRow: { borderBottomWidth: 0 },
   breakdownHead: {
     flexDirection: "row",
     alignItems: "baseline",
     justifyContent: "space-between",
+    marginBottom: 7,
   },
   breakdownLabel: {
     fontFamily: FontFamily.medium,
@@ -642,100 +934,162 @@ const styles = StyleSheet.create({
     color: Brand.ink,
   },
   breakdownValue: {
-    fontFamily: FontFamily.semibold,
+    fontFamily: FontFamily.medium,
     fontSize: 12,
     color: Brand.ink,
   },
   breakdownShare: {
-    fontFamily: FontFamily.medium,
+    fontFamily: FontFamily.sans,
     fontSize: 10,
     color: Brand.ink55,
   },
   track: {
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: "rgba(16,36,26,0.06)",
+    height: 6,
     flexDirection: "row",
+    borderRadius: 999,
+    backgroundColor: "rgba(16,36,26,0.07)",
     overflow: "hidden",
   },
-  fill: { borderRadius: 4 },
-  recentList: { gap: 9 },
+  perfRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: Brand.line,
+  },
+  perfBody: { flex: 1 },
+  perfLabel: {
+    fontFamily: FontFamily.medium,
+    fontSize: 12,
+    color: Brand.ink,
+  },
+  perfHint: {
+    marginTop: 2,
+    fontFamily: FontFamily.sans,
+    fontSize: 10,
+    color: Brand.ink55,
+  },
+  perfValue: {
+    fontFamily: FontFamily.display,
+    fontSize: 20,
+    color: Brand.ink,
+  },
+  barangayRow: {
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: Brand.line,
+  },
+  barangayHead: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    marginBottom: 8,
+  },
+  barangayName: {
+    fontFamily: FontFamily.medium,
+    fontSize: 12.5,
+    color: Brand.ink,
+  },
+  barangayRate: {
+    fontFamily: FontFamily.medium,
+    fontSize: 10,
+    color: Brand.moss,
+  },
+  barangayStats: { flexDirection: "row", gap: 8 },
+  miniStat: {
+    flex: 1,
+    borderRadius: 12,
+    backgroundColor: Brand.paper2,
+    paddingHorizontal: 8,
+    paddingVertical: 7,
+  },
+  miniStatValue: {
+    fontFamily: FontFamily.display,
+    fontSize: 16,
+    color: Brand.ink,
+  },
+  miniStatLabel: {
+    marginTop: 1,
+    fontFamily: FontFamily.medium,
+    fontSize: 8,
+    letterSpacing: 0.6,
+    textTransform: "uppercase",
+    color: Brand.ink55,
+  },
+  recentList: { gap: 8 },
   recentRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 11,
+    gap: 10,
     borderRadius: 18,
     borderWidth: 1,
     borderColor: Brand.line,
     backgroundColor: Brand.paper,
-    padding: 13,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
   },
+  pressed: { opacity: 0.72 },
   recentIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "rgba(31,122,77,0.10)",
   },
-  recentBody: { flex: 1 },
+  recentBody: { flex: 1, minWidth: 0 },
   recentTop: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "baseline",
     justifyContent: "space-between",
     gap: 8,
   },
   recentCode: {
     fontFamily: FontFamily.medium,
-    fontSize: 10,
-    letterSpacing: 0.6,
-    color: Brand.ink55,
+    fontSize: 12,
+    color: Brand.ink,
   },
   recentDate: {
-    fontFamily: FontFamily.medium,
+    fontFamily: FontFamily.sans,
     fontSize: 10,
+    color: Brand.ink55,
+  },
+  recentMeta: {
+    marginTop: 2,
+    fontFamily: FontFamily.medium,
+    fontSize: 10.5,
     color: Brand.ink55,
   },
   recentDescription: {
-    marginTop: 3,
-    fontFamily: FontFamily.medium,
-    fontSize: 13,
-    color: Brand.ink,
-  },
-  recentMeta: {
-    marginTop: 3,
+    marginTop: 2,
     fontFamily: FontFamily.sans,
     fontSize: 10.5,
     color: Brand.ink55,
   },
   emptyCard: {
+    alignItems: "center",
     borderRadius: 20,
     borderWidth: 1,
     borderColor: Brand.line,
     backgroundColor: Brand.paper,
-    padding: 20,
-    alignItems: "flex-start",
+    paddingHorizontal: 20,
+    paddingVertical: 24,
+    gap: 8,
   },
   emptyIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "rgba(31,122,77,0.10)",
   },
-  emptyTitle: {
-    marginTop: 10,
-    fontFamily: FontFamily.medium,
-    fontSize: 14,
-    color: Brand.ink,
-  },
   emptyBody: {
-    marginTop: 4,
     fontFamily: FontFamily.sans,
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: 11.5,
+    textAlign: "center",
     color: Brand.ink55,
   },
-  pressed: { opacity: 0.7 },
 });

@@ -5,6 +5,7 @@ import type {
   ReportType,
   UrgencyLevel,
 } from "../../generated/prisma/enums.ts";
+import type { GeneratedReportDto } from "../analytics/analytics.types.ts";
 
 export interface RescueOperationRow {
   id: string;
@@ -183,6 +184,7 @@ export interface RescuerAnalyticsDto {
     assignedAt: string;
     completedAt: string | null;
   }>;
+  generatedReports: GeneratedReportDto[];
 }
 
 export interface RescueConsoleCounts {

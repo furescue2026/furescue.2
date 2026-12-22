@@ -1,5 +1,8 @@
 import type { SessionStorage } from "@/domain/ports";
 import type {
+  RescuerAnalyticsData,
+} from "@/domain/rescuer-analytics";
+import type {
   AssignmentTransition,
   QueuedReport,
   RescuerAssignment,
@@ -7,6 +10,10 @@ import type {
   RescuerHomeData,
 } from "@/domain/rescuer";
 
+import type {
+  RescuerAnalyticsDataSource,
+  RescuerAnalyticsQuery,
+} from "./rescuer-analytics";
 import type { RescuerHistoryDataSource } from "./rescuer-history";
 import type { RescuerHomeDataSource } from "./rescuer-home";
 import type { RescuerQueueDataSource } from "./rescuer-queue";
@@ -51,7 +58,8 @@ export class HttpRescuerGateway
     RescuerHomeDataSource,
     RescuerAssignmentRepository,
     RescuerQueueDataSource,
-    RescuerHistoryDataSource
+    RescuerHistoryDataSource,
+    RescuerAnalyticsDataSource
 {
   constructor(private readonly session: SessionStorage) {}
 
@@ -78,6 +86,22 @@ export class HttpRescuerGateway
       },
     );
     return payload.assignments;
+  }
+
+  async loadAnalytics(
+    query: RescuerAnalyticsQuery = {},
+  ): Promise<RescuerAnalyticsData> {
+    const search = query.range
+      ? `?range=${encodeURIComponent(query.range)}`
+      : "";
+    return requestJson<RescuerAnalyticsData>(
+      `/api/rescuer/analytics${search}`,
+      {
+        token: await this.token(),
+        networkMessage: "Can't reach FuRescue. Check your connection.",
+        fallbackMessage: "We couldn't load your reports.",
+      },
+    );
   }
 
   async loadQueue(): Promise<QueuedReport[]> {

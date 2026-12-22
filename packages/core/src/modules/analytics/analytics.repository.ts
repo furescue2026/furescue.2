@@ -137,6 +137,30 @@ export class AnalyticsRepository {
 
   generatedReports() {
     return this.db.generatedReport.findMany({
+      where: {
+        OR: [
+          { generatedBy: null },
+          { author: { role: { roleName: "admin" } } },
+        ],
+      },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+      select: {
+        id: true,
+        reportKind: true,
+        dateFrom: true,
+        dateTo: true,
+        format: true,
+        fileUrl: true,
+        createdAt: true,
+        author: { select: { firstName: true, lastName: true } },
+      },
+    });
+  }
+
+  generatedReportsBy(authorId: string) {
+    return this.db.generatedReport.findMany({
+      where: { generatedBy: authorId },
       orderBy: { createdAt: "desc" },
       take: 50,
       select: {
@@ -167,6 +191,7 @@ export class AnalyticsRepository {
         format: true,
         fileUrl: true,
         createdAt: true,
+        generatedBy: true,
         author: { select: { firstName: true, lastName: true } },
       },
     });
