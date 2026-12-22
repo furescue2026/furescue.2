@@ -153,10 +153,9 @@ export default function ReportsScreen() {
             })}
           </ScrollView>
 
+          {error ? <Text style={styles.error}>{error}</Text> : null}
           {loading && !analytics ? (
             <ReportsSkeleton />
-          ) : error && !analytics ? (
-            <Text style={styles.error}>{error}</Text>
           ) : analytics ? (
             <AnalyticsContent
               analytics={analytics}

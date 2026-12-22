@@ -27,11 +27,19 @@ export function useRescuerReportsViewModel({
   const [error, setError] = useState<string | null>(null);
   const rangeRef = useRef(range);
   rangeRef.current = range;
+  const requestId = useRef(0);
 
   const load = useCallback(async () => {
-    const result = await data.loadAnalytics({ range: rangeRef.current });
-    setAnalytics(result);
-    setError(null);
+    const id = ++requestId.current;
+    try {
+      const result = await data.loadAnalytics({ range: rangeRef.current });
+      if (id !== requestId.current) return;
+      setAnalytics(result);
+      setError(null);
+    } catch (cause) {
+      if (id !== requestId.current) return;
+      throw cause;
+    }
   }, [data]);
 
   useEffect(() => {
