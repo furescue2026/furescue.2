@@ -302,21 +302,6 @@ function ShiftBanner({
         />
       </View>
 
-      <View style={styles.rateBlock}>
-        <View style={styles.rateHead}>
-          <Text style={styles.rateLabel}>Completion rate</Text>
-          <Text style={styles.rateValue}>{stats?.completionRate ?? 0}%</Text>
-        </View>
-        <View style={styles.rateTrack}>
-          <View
-            style={[
-              styles.rateFill,
-              { width: `${Math.min(100, Math.max(0, stats?.completionRate ?? 0))}%` },
-            ]}
-          />
-        </View>
-      </View>
-
       {home.activeAssignment ? (
         <ActiveAssignmentStrip
           assignment={home.activeAssignment}
@@ -953,39 +938,6 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.sans,
     fontSize: 10,
     color: "rgba(255,255,255,0.55)",
-  },
-  rateBlock: {
-    marginTop: 14,
-    paddingHorizontal: 2,
-  },
-  rateHead: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    justifyContent: "space-between",
-  },
-  rateLabel: {
-    fontFamily: FontFamily.medium,
-    fontSize: 9.5,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
-    color: "rgba(255,255,255,0.6)",
-  },
-  rateValue: {
-    fontFamily: FontFamily.display,
-    fontSize: 16,
-    color: Brand.paper,
-  },
-  rateTrack: {
-    marginTop: 7,
-    height: 6,
-    borderRadius: 3,
-    overflow: "hidden",
-    backgroundColor: "rgba(255,255,255,0.12)",
-  },
-  rateFill: {
-    height: "100%",
-    borderRadius: 3,
-    backgroundColor: Brand.sage,
   },
   pressed: {
     opacity: 0.6,
