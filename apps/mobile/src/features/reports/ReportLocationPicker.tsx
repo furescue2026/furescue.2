@@ -166,7 +166,7 @@ const PICKER_HTML = `<!DOCTYPE html>
             return;
           }
 
-          map = L.map("map", { zoomControl: true }).setView([7.0731, 125.6128], 13);
+          map = L.map("map", { zoomControl: true }).setView([6.9577, 126.2071], 13);
           map.createPane("offlineBasemap").style.zIndex = 150;
           ${JSON.stringify(OFFLINE_BASEMAPS)}.forEach(function (entry) {
             L.imageOverlay(entry.url, entry.bounds, {

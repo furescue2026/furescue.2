@@ -9,7 +9,6 @@ import {
   Image,
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -904,7 +903,8 @@ function ComposerSheet({
     >
       <KeyboardAvoidingView
         style={styles.sheetBackdrop}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior="padding"
+        keyboardVerticalOffset={0}
       >
         <Pressable
           style={StyleSheet.absoluteFill}
@@ -934,6 +934,7 @@ function ComposerSheet({
             style={styles.sheetScroll}
             contentContainerStyle={styles.form}
             keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets
             showsVerticalScrollIndicator={false}
           >
             <FormSection

@@ -567,7 +567,7 @@ const MAP_HTML = (zoomControls: boolean) => `<!DOCTYPE html>
           map = L.map("map", {
             zoomControl: ${zoomControls ? "true" : "false"},
           }).setView(
-            [7.0731, 125.6128],
+            [6.9577, 126.2071],
             12,
           );
           // Bundled Mati City imagery paints underneath the live tiles. When
