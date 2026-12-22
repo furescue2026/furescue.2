@@ -286,7 +286,7 @@ export default async function AdminDashboardPage() {
           <h1 className="font-display text-[clamp(1.9rem,4.5vw,2.6rem)] leading-[1.04] tracking-[-0.03em] text-ink">
             Welcome back,{" "}
             <span className="font-display-italic text-clay">
-              {admin?.firstName?.toLowerCase() ?? "admin"}.
+              {admin?.fullName ?? "Admin"}.
             </span>
           </h1>
           <p className="mt-2 max-w-[56ch] text-[0.9375rem] leading-[1.65] text-ink/55">

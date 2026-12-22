@@ -4,10 +4,16 @@ import type { ReactNode } from "react";
 
 import { Reveal } from "@/components/ui/reveal";
 
-
+import mobileApp from "../../../mobile/app.json";
 
 const APK_HREF =
-  "https://github.com/Krisytyiiii/rescue/releases/latest/download/FuRescue.apk";
+  "https://drive.google.com/uc?export=download&id=1LfqUp22Gp6Nx6yVloBcvtYZqbPjfEfju";
+
+const APP_VERSION = mobileApp.expo.version;
+const APP_VERSION_CODE = mobileApp.expo.android?.versionCode;
+const APP_VERSION_LABEL = APP_VERSION_CODE
+  ? `v${APP_VERSION} (${APP_VERSION_CODE})`
+  : `v${APP_VERSION}`;
 
 export function AppShowcase() {
   return (
@@ -22,7 +28,7 @@ export function AppShowcase() {
           <div className="flex items-center justify-between border-b border-ink/15 pb-5">
             <span className="label text-ink/55">In your pocket</span>
             <span className="label hidden text-ink/40 sm:block">
-              Android · v1.0.0
+              Android · {APP_VERSION_LABEL}
             </span>
           </div>
         </Reveal>
@@ -78,7 +84,7 @@ export function AppShowcase() {
                     Download the Android app
                   </span>
                   <span className="mt-0.5 block text-xs text-paper/60">
-                    APK · v1.0.0 · 125 MB
+                    APK · {APP_VERSION_LABEL} · 125 MB
                   </span>
                 </span>
                 <ArrowUpRight
